@@ -29,7 +29,7 @@
     <marker id="dev_launch_banner" hash="6b3e7beb9d60845bb0c52ade8b3e5dab7d0678b5" filepath="src/dev/banner.js" line="1" endline="36"></marker>
     <marker id="harden_session" hash="b002abfddccabbc0eb96da3507ccfdd3d6577313" filepath="src/sandbox/security.js" line="1" endline="14"></marker>
     <marker id="mcp_edit_app_file" hash="9d3dccba57455cc0fc6ee68812fac48232f1e301" filepath="src/mcp/tools.js" line="176" endline="188"></marker>
-    <marker id="mcp_host" hash="eb06e0737e8122ef6db8dff151d014ff3cecd88e" filepath="src/mcp/host.js" line="6" endline="49"></marker>
+    <marker id="mcp_host" hash="f1bfcd841b9e0247176b09f197007db1a352d8c8" filepath="src/mcp/host.js" line="4" endline="46"></marker>
     <marker id="mcp_list_app_files" hash="ebc34438f63b91a4ce70a0ee11019e6d88a796b9" filepath="src/mcp/tools.js" line="123" endline="137"></marker>
     <marker id="mcp_list_apps" hash="406fc785859cf3ceb5e5e3e3bc35e2d88b89787a" filepath="src/mcp/tools.js" line="91" endline="102"></marker>
     <marker id="mcp_path_guard" hash="ad7793dca209a557902d1ec5b10ebb8c49873860" filepath="src/mcp/paths.js" line="10" endline="31"></marker>

@@ -1,8 +1,6 @@
 const http = require("node:http");
 const { createMcpServer } = require("./server");
 
-const MAX_BODY_BYTES = 5 * 1024 * 1024;
-
 // d~start(+mcp_host, :mcp.server)
 function startMcpHost({ tools, host = "127.0.0.1", port = 0 } = {}) {
   const server = createMcpServer({ tools });
@@ -17,7 +15,6 @@ function startMcpHost({ tools, host = "127.0.0.1", port = 0 } = {}) {
     let body = "";
     request.on("data", (chunk) => {
       body += chunk;
-      if (body.length > MAX_BODY_BYTES) request.destroy();
     });
     request.on("end", async () => {
       let message;
