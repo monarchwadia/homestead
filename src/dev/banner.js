@@ -15,7 +15,7 @@ function printLaunchBanner() {
   // Bright cyan shifting toward blue as the wordmark descends.
   const shades = [51, 45, 39, 33, 63, 99];
 
-  const url = "https://localhost:6080";
+  const url = "http://localhost:6080";
   // OSC 8 makes the URL clickable in terminals that support it.
   const link = `\x1b]8;;${url}\x1b\\${esc("4")}${esc("38;5;222")}${url}${reset}\x1b]8;;\x1b\\`;
 

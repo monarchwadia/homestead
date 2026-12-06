@@ -7,4 +7,4 @@ a packaged build.
 
 `printLaunchBanner` writes a colorized "HOMESTEAD" ASCII banner to the console.
 The banner names the running app and shows a clickable link to open the virtual
-desktop at https://localhost:6080.
+desktop at http://localhost:6080.

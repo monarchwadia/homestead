@@ -1,6 +1,6 @@
 <drift version="4">
   <specs>
-    <spec id="dev.launch_banner" hash="0cad580daf9318fe640825d05c8e91344ff7ea7c" filepath="src/dev/dev.drift.md" line="0"></spec>
+    <spec id="dev.launch_banner" hash="a41c079da0cee087f1c986e4ab2ba889dbf5fee8" filepath="src/dev/dev.drift.md" line="0"></spec>
     <spec id="main.human_control" hash="01c6c931157298f36313c836092b85e5c3627e35" filepath="main.drift.md" line="0"></spec>
     <spec id="main.main_window" hash="e2c5b5ee0b5d35f683b48056a40bb7a726ad2540" filepath="main.drift.md" line="0"></spec>
     <spec id="main.purpose" hash="d8d7074641a06b5fa403c1f9c48ebc79fbf96742" filepath="main.drift.md" line="0"></spec>
@@ -27,7 +27,7 @@
     <marker id="app_list" hash="d5660288ccb25634003995f94856ec28f8298f45" filepath="src/store/index.js" line="29" endline="41"></marker>
     <marker id="app_window" hash="253d8203682964ad98666804648c605d4fccb67c" filepath="src/sandbox/app_window.js" line="6" endline="36"></marker>
     <marker id="content_protocol" hash="2b5bdd607fefac272eadce207c0d90948d9ed81a" filepath="src/sandbox/protocol.js" line="8" endline="24"></marker>
-    <marker id="dev_launch_banner" hash="6b3e7beb9d60845bb0c52ade8b3e5dab7d0678b5" filepath="src/dev/banner.js" line="1" endline="36"></marker>
+    <marker id="dev_launch_banner" hash="8c6b27a26ced21c895b6ca52371e908e44567a62" filepath="src/dev/banner.js" line="1" endline="36"></marker>
     <marker id="harden_session" hash="b002abfddccabbc0eb96da3507ccfdd3d6577313" filepath="src/sandbox/security.js" line="1" endline="14"></marker>
     <marker id="mcp_edit_app_file" hash="9d3dccba57455cc0fc6ee68812fac48232f1e301" filepath="src/mcp/tools.js" line="176" endline="188"></marker>
     <marker id="mcp_host" hash="9974332a59dcf6e65ced1ed56afacbcedd3852ef" filepath="src/mcp/host.js" line="4" endline="52"></marker>
