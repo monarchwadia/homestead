@@ -10,9 +10,8 @@ agents over loopback HTTP. The server is rooted at Homestead's applications
 folder and can reach no other part of the filesystem. Every tool names its
 target application by the `app` id.
 
-The host binds to `127.0.0.1` on a stable port and requires a bearer token that
-Homestead persists in its own data folder, so the connection is the same across
-restarts and a web page or another process on the machine cannot drive it.
+The host binds to `127.0.0.1` on a stable port, so the connection is the same
+across restarts.
 
 The agent can list and read applications, and can write files inside an existing
 application. It can never create, delete, open, or close an application. Those

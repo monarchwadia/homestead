@@ -9,5 +9,5 @@ applications and opens the one the user chooses.
 ## agent_panel
 
 The splash window offers a "Connect an agent" panel. It shows the MCP endpoint
-URL and bearer token, lets the user copy each one, and offers a ready-made MCP
-server configuration for the user's agent.
+URL, lets the user copy it, and offers a ready-made MCP server configuration for
+the user's agent.

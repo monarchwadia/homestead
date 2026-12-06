@@ -6,7 +6,6 @@ const { createAppWindow } = require("./sandbox/app_window");
 const { createSplashWindow } = require("./splash/window");
 const { createTools } = require("./mcp/tools");
 const { startMcpHost } = require("./mcp/host");
-const { loadOrCreateToken } = require("./mcp/token");
 
 // Privileged schemes must be declared before the app is ready. `app://` serves
 // isolated application content; `homestead://` serves Homestead's own UI.
@@ -41,7 +40,7 @@ function registerIpc() {
 
   ipcMain.handle("homestead:agent-info", () => {
     if (!agentHost) return null;
-    return { url: agentHost.url, token: agentHost.token };
+    return { url: agentHost.url };
   });
 
   ipcMain.handle("homestead:copy", (_event, text) => {
@@ -92,9 +91,8 @@ async function startAgentServer() {
     screenshotApp: screenshotApplication,
   });
 
-  const token = loadOrCreateToken(app.getPath("userData"));
   const port = Number(process.env.HOMESTEAD_MCP_PORT) || 4319;
-  agentHost = await startMcpHost({ tools, port, token });
+  agentHost = await startMcpHost({ tools, port });
 
   if (!app.isPackaged) {
     console.log(`Homestead MCP server: ${agentHost.url}`);

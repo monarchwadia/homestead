@@ -14,32 +14,22 @@ function fakeTools() {
   };
 }
 
-function post(url, token, body) {
+function post(url, body) {
   return fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 }
 
-test("host rejects a request without the bearer token", async () => {
-  const host = await startMcpHost({ tools: fakeTools(), token: "secret" });
-  try {
-    const res = await fetch(host.url, { method: "POST", body: "{}" });
-    assert.equal(res.status, 401);
-  } finally {
-    await host.close();
-  }
-});
-
 test("host round-trips initialize and tools/call", async () => {
-  const host = await startMcpHost({ tools: fakeTools(), token: "secret" });
+  const host = await startMcpHost({ tools: fakeTools() });
   try {
-    const init = await post(host.url, "secret", { jsonrpc: "2.0", id: 1, method: "initialize" });
+    const init = await post(host.url, { jsonrpc: "2.0", id: 1, method: "initialize" });
     assert.equal(init.status, 200);
     assert.equal((await init.json()).result.serverInfo.name, "homestead");
 
-    const call = await post(host.url, "secret", {
+    const call = await post(host.url, {
       jsonrpc: "2.0",
       id: 2,
       method: "tools/call",
@@ -52,9 +42,9 @@ test("host round-trips initialize and tools/call", async () => {
 });
 
 test("host answers a notification with 202 and no body", async () => {
-  const host = await startMcpHost({ tools: fakeTools(), token: "secret" });
+  const host = await startMcpHost({ tools: fakeTools() });
   try {
-    const res = await post(host.url, "secret", { jsonrpc: "2.0", method: "notifications/initialized" });
+    const res = await post(host.url, { jsonrpc: "2.0", method: "notifications/initialized" });
     assert.equal(res.status, 202);
   } finally {
     await host.close();

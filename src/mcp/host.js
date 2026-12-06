@@ -1,22 +1,16 @@
 const http = require("node:http");
-const crypto = require("node:crypto");
 const { createMcpServer } = require("./server");
 
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
 // d~start(+mcp_host, :mcp.server)
-function startMcpHost({ tools, host = "127.0.0.1", port = 0, token } = {}) {
+function startMcpHost({ tools, host = "127.0.0.1", port = 0 } = {}) {
   const server = createMcpServer({ tools });
-  const bearer = token || crypto.randomBytes(24).toString("hex");
 
   const httpServer = http.createServer((request, response) => {
     if (request.method !== "POST" || !(request.url || "").startsWith("/mcp")) {
       response.writeHead(405, { Allow: "POST" });
       response.end();
-      return;
-    }
-    if (request.headers.authorization !== `Bearer ${bearer}`) {
-      sendJson(response, 401, { jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized" } });
       return;
     }
 
@@ -48,7 +42,6 @@ function startMcpHost({ tools, host = "127.0.0.1", port = 0, token } = {}) {
     const { port: actual } = httpServer.address();
     return {
       url: `http://${host}:${actual}/mcp`,
-      token: bearer,
       close: () => new Promise((done) => httpServer.close(done)),
     };
   });

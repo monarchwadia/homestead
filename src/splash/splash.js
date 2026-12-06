@@ -7,7 +7,6 @@ const newError = document.getElementById("new-error");
 const appList = document.getElementById("app-list");
 const openEmpty = document.getElementById("open-empty");
 const agentUrl = document.getElementById("agent-url");
-const agentToken = document.getElementById("agent-token");
 
 function showMenu() {
   menu.hidden = false;
@@ -54,7 +53,6 @@ async function openExisting() {
 async function openAgent() {
   const info = await window.homestead.agentInfo();
   agentUrl.value = info ? info.url : "Starting…";
-  agentToken.value = info ? info.token : "";
   showPanel("agent");
 }
 
@@ -65,10 +63,7 @@ async function copyAgentConfig() {
   const config = JSON.stringify(
     {
       mcpServers: {
-        homestead: {
-          url: info.url,
-          headers: { Authorization: `Bearer ${info.token}` },
-        },
+        homestead: { url: info.url },
       },
     },
     null,
@@ -85,7 +80,6 @@ document.getElementById("new-cancel").addEventListener("click", showMenu);
 document.getElementById("open-cancel").addEventListener("click", showMenu);
 document.getElementById("agent-back").addEventListener("click", showMenu);
 document.getElementById("agent-url-copy").addEventListener("click", () => window.homestead.copy(agentUrl.value));
-document.getElementById("agent-token-copy").addEventListener("click", () => window.homestead.copy(agentToken.value));
 document.getElementById("agent-config").addEventListener("click", copyAgentConfig);
 
 document.getElementById("new-form").addEventListener("submit", async (event) => {
