@@ -1,9 +1,11 @@
 const { app, BrowserWindow, ipcMain, protocol } = require("electron");
 const { printLaunchBanner } = require("./dev");
-const { listApps, createApp, getApp } = require("./store");
+const { listApps, createApp, getApp, rootDir } = require("./store");
 const { registerContentProtocols } = require("./sandbox/protocol");
 const { createAppWindow } = require("./sandbox/app_window");
 const { createSplashWindow } = require("./splash/window");
+const { createTools } = require("./mcp/tools");
+const { startMcpHost } = require("./mcp/host");
 
 // Privileged schemes must be declared before the app is ready. `app://` serves
 // isolated application content; `homestead://` serves Homestead's own UI.
@@ -35,6 +37,40 @@ function registerIpc() {
   });
 }
 
+function appWindowFor(id) {
+  const record = getApp(id);
+  if (!record) return null;
+  return BrowserWindow.getAllWindows().find((win) => win.getTitle() === record.name) || null;
+}
+
+function reloadApplication(id) {
+  const win = appWindowFor(id);
+  if (!win) throw new Error(`Application "${id}" is not open.`);
+  win.webContents.reload();
+}
+
+async function screenshotApplication(id) {
+  const win = appWindowFor(id);
+  if (!win) throw new Error(`Application "${id}" is not open.`);
+  const image = await win.webContents.capturePage();
+  return { mimeType: "image/png", data: image.toPNG().toString("base64") };
+}
+
+async function startAgentServer() {
+  const tools = createTools({
+    root: rootDir(),
+    reloadApp: reloadApplication,
+    screenshotApp: screenshotApplication,
+  });
+  const agent = await startMcpHost({ tools });
+
+  if (!app.isPackaged) {
+    console.log(`Homestead MCP server: ${agent.url}`);
+    console.log(`  Authorization: Bearer ${agent.token}`);
+  }
+  return agent;
+}
+
 // d~start(+window, :main.main_window)
 function launch() {
   const splash = createSplashWindow();
@@ -49,6 +85,7 @@ app.whenReady().then(() => {
   registerContentProtocols();
   registerIpc();
   launch();
+  startAgentServer();
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) launch();

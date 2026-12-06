@@ -1,0 +1,86 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { createTools } = require("./tools");
+
+function fixture() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-mcp-"));
+  const app = path.join(root, "garden-planner");
+  fs.mkdirSync(app, { recursive: true });
+  fs.writeFileSync(
+    path.join(app, "homestead.json"),
+    JSON.stringify({ id: "garden-planner", name: "Garden Planner", createdAt: "2026-01-01T00:00:00.000Z" })
+  );
+  fs.writeFileSync(path.join(app, "index.html"), "<h1>Hello</h1>\n<p>world</p>\n");
+  return { root, app };
+}
+
+test("list_apps returns manifests sorted by name", () => {
+  const { root } = fixture();
+  const tools = createTools({ root });
+  const apps = tools.list_apps.call({});
+  assert.deepEqual(apps.map((a) => a.name), ["Garden Planner"]);
+});
+
+test("read_app_file returns contents and honors a line range", () => {
+  const { root } = fixture();
+  const tools = createTools({ root });
+  assert.match(tools.read_app_file.call({ app: "garden-planner", path: "index.html" }), /Hello/);
+  const range = tools.read_app_file.call({ app: "garden-planner", path: "index.html", offset: 2, limit: 1 });
+  assert.equal(range.trim(), "<p>world</p>");
+});
+
+test("write_app_file creates parent folders", () => {
+  const { root, app } = fixture();
+  const tools = createTools({ root });
+  tools.write_app_file.call({ app: "garden-planner", path: "assets/app.js", content: "console.log(1)" });
+  assert.equal(fs.readFileSync(path.join(app, "assets/app.js"), "utf-8"), "console.log(1)");
+});
+
+test("edit_app_file replaces a unique span and rejects an ambiguous or absent one", () => {
+  const { root, app } = fixture();
+  const tools = createTools({ root });
+  tools.edit_app_file.call({ app: "garden-planner", path: "index.html", old_text: "Hello", new_text: "Hi" });
+  assert.match(fs.readFileSync(path.join(app, "index.html"), "utf-8"), /Hi/);
+  assert.throws(() => tools.edit_app_file.call({ app: "garden-planner", path: "index.html", old_text: "<", new_text: "x" }));
+  assert.throws(() => tools.edit_app_file.call({ app: "garden-planner", path: "index.html", old_text: "nope", new_text: "x" }));
+});
+
+test("search_app_files returns path and line for each match", () => {
+  const { root } = fixture();
+  const tools = createTools({ root });
+  const hits = tools.search_app_files.call({ app: "garden-planner", query: "world" });
+  assert.ok(hits.some((h) => h.path === "index.html" && h.line === 2));
+});
+
+test("list_app_files returns app-relative paths", () => {
+  const { root } = fixture();
+  const tools = createTools({ root });
+  const files = tools.list_app_files.call({ app: "garden-planner" });
+  assert.ok(files.includes("index.html"));
+  assert.ok(files.includes("homestead.json"));
+});
+
+test("reload_app and screenshot_app delegate to the host", () => {
+  const { root } = fixture();
+  const calls = [];
+  const tools = createTools({
+    root,
+    reloadApp: (id) => calls.push(["reload", id]),
+    screenshotApp: () => ({ mimeType: "image/png", data: "AAA" }),
+  });
+  tools.reload_app.call({ app: "garden-planner" });
+  assert.deepEqual(calls, [["reload", "garden-planner"]]);
+  assert.equal(tools.screenshot_app.call({ app: "garden-planner" }).mimeType, "image/png");
+});
+
+test("annotations mark reads read-only and writes destructive", () => {
+  const { root } = fixture();
+  const tools = createTools({ root });
+  assert.equal(tools.read_app_file.annotations.readOnlyHint, true);
+  assert.equal(tools.list_apps.annotations.readOnlyHint, true);
+  assert.equal(tools.write_app_file.annotations.readOnlyHint, false);
+  assert.equal(tools.write_app_file.annotations.destructiveHint, true);
+});

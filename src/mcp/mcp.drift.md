@@ -5,9 +5,13 @@ existing application. It is the only interface an agent has to Homestead.
 
 ## server
 
-Homestead spawns a single MCP server over stdio and manages its connection. The
-server is rooted at Homestead's applications folder and can reach no other part
-of the filesystem. Every tool names its target application by the `app` id.
+Homestead hosts a single MCP server inside its main process and exposes it to
+agents over loopback HTTP. The server is rooted at Homestead's applications
+folder and can reach no other part of the filesystem. Every tool names its
+target application by the `app` id.
+
+The host binds to `127.0.0.1` and requires a bearer token, so a web page or
+another process on the machine cannot drive it.
 
 The agent can list and read applications, and can write files inside an existing
 application. It can never create, delete, open, or close an application. Those
