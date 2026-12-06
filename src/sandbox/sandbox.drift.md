@@ -1,0 +1,17 @@
+# sandbox
+
+## local_isolation
+
+Each application runs in its own content window. It is embedded in an iframe
+with a restricted sandbox and no same-origin access, it has no Node or Electron
+access, and it uses its own session separate from Homestead's own interface.
+
+The point is simple: code inside an application stays inside its sandbox and
+cannot modify or run anything outside it. Reading is allowed. This is a
+lightweight first pass; isolation will be tightened over time.
+
+## content_protocol
+
+The `app://<id>/<path>` protocol serves files from one application's own folder,
+and the `homestead://<area>/<path>` protocol serves Homestead's own interface
+files. Both reject any path that escapes its base folder.

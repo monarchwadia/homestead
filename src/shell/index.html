@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src app:"
+    />
+    <title>Application</title>
+    <link rel="stylesheet" href="./shell.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <button id="home" type="button" class="home">← Homestead</button>
+      <span class="app-name" id="app-name"></span>
+      <span class="badge" title="This application cannot reach your local machine.">Sandboxed</span>
+    </header>
+    <iframe
+      id="app-frame"
+      class="frame"
+      title="Application"
+      sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads allow-pointer-lock"
+      referrerpolicy="no-referrer"
+    ></iframe>
+    <script src="./shell.js"></script>
+  </body>
+</html>

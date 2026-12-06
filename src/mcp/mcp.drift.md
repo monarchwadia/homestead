@@ -1,0 +1,64 @@
+# mcp
+
+The Homestead MCP server lets an LLM agent read and modify the contents of an
+existing application. It is the only interface an agent has to Homestead.
+
+## server
+
+Homestead spawns a single MCP server over stdio and manages its connection. The
+server is rooted at Homestead's applications folder and can reach no other part
+of the filesystem. Every tool names its target application by the `app` id.
+
+The agent can list and read applications, and can write files inside an existing
+application. It can never create, delete, open, or close an application. Those
+actions stay with the human, as [human_control](../../main.drift.md#human_control)
+requires.
+
+All paths are relative to the application folder. The server rejects an absolute
+path, a `..` segment, and a symlink that resolves outside the application folder.
+Read tools are marked read-only and write tools are marked destructive.
+
+## list_apps
+
+`list_apps` returns every application as `{ id, name, createdAt }`, sorted by
+name. It reads only application folders and ignores any folder without a valid
+manifest.
+
+## read_app_file
+
+`read_app_file` returns the contents of one text file inside an application, or
+an image as an image block. An optional offset and limit select a line range. A
+missing file is an error, not an empty result.
+
+## list_app_files
+
+`list_app_files` lists the files inside an application, either one directory or
+a glob pattern. It returns paths relative to the application folder.
+
+## search_app_files
+
+`search_app_files` returns the lines that match a query across an application's
+files, each with its path relative to the application folder and its line number.
+An optional glob narrows the files searched.
+
+## write_app_file
+
+`write_app_file` creates or overwrites one text file inside an application. It
+creates missing parent folders and writes atomically, so a reader never sees a
+half-written file.
+
+## edit_app_file
+
+`edit_app_file` replaces one exact span of text in an existing file. It fails
+without writing when the old text is absent or appears more than once, so the
+same edit can never land in the wrong place.
+
+## reload_app
+
+`reload_app` asks Homestead to reload the application's window so the user sees
+the current files. It changes no files itself.
+
+## screenshot_app
+
+`screenshot_app` returns an image of the application as currently rendered in its
+window, so the agent can check its work. It changes nothing.

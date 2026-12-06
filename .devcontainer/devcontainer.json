@@ -1,30 +1,27 @@
-// For format details, see https://aka.ms/devcontainer.json. For config options, see the
-// README at: https://github.com/devcontainers/templates/tree/main/src/rust
 {
-	"name": "homestead",
-	// Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
-	"image": "mcr.microsoft.com/devcontainers/rust:2-1-trixie",
-	// Persist the pi coding agent's home (provider logins, config, and
-	// conversation/session history) in a Docker Volume so it survives
-	// container rebuilds.
+	"name": "Node.js",
+	"image": "mcr.microsoft.com/devcontainers/javascript-node:5-26-trixie",
 	"mounts": [
 		{
 			"source": "pi-home",
-			"target": "/home/vscode/.pi",
+			"target": "/home/node/.pi",
 			"type": "volume"
 		}
 	],
-	// Features to add to the dev container. More info: https://containers.dev/features.
-	// "features": {},
-	// Use 'forwardPorts' to make a list of ports inside the container available locally.
-	// "forwardPorts": [],
-	// Use 'postCreateCommand' to run commands after the container is created.
 	"postCreateCommand": ".devcontainer/scripts/postCreateCommand.sh",
 	"features": {
-		"ghcr.io/devcontainers/features/node:2": {}
-	}
-	// Configure tool-specific properties.
-	// "customizations": {},
-	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
-	// "remoteUser": "root"
+		"ghcr.io/devcontainers/features/desktop-lite:1": {}
+	},
+	"forwardPorts": [
+		6080,
+		5901
+	],
+	"portsAttributes": {
+		"6080": {
+			"label": "desktop (noVNC)"
+		}
+	},
+	"runArgs": [
+		"--shm-size=1g"
+	]
 }
