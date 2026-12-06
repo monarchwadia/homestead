@@ -9,6 +9,11 @@
 		}
 	],
 	"postCreateCommand": ".devcontainer/scripts/postCreateCommand.sh",
+	// d~start(+devcontainer_clipboard_osc52, :devcontainer.clipboard_osc52)
+	"remoteEnv": {
+		"PI_CLIPBOARD_OSC52": "1"
+	},
+	// d~end(+devcontainer_clipboard_osc52)
 	"features": {
 		"ghcr.io/devcontainers/features/desktop-lite:1": {}
 	},
