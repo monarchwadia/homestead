@@ -62,11 +62,22 @@
       <section class="panel" id="agent-panel" hidden>
         <h2>Connect an agent</h2>
         <p class="panel-note">Point an MCP-capable agent at this endpoint.</p>
+        <p class="error" id="agent-error" role="alert" hidden></p>
         <div class="field">
           <span>Endpoint</span>
           <div class="field-row">
-            <input id="agent-url" type="text" readonly />
+            <input id="agent-url" type="text" readonly placeholder="Agent server is not running" />
             <button type="button" class="ghost" id="agent-url-copy">Copy</button>
+          </div>
+        </div>
+        <button type="button" class="advanced-toggle" id="agent-advanced-toggle">Advanced</button>
+        <div class="advanced" id="agent-advanced" hidden>
+          <div class="field">
+            <span>MCP port</span>
+            <div class="field-row">
+              <input id="agent-port" type="number" min="0" max="65535" />
+              <button type="button" class="ghost" id="agent-port-save">Save &amp; retry</button>
+            </div>
           </div>
         </div>
         <div class="actions">

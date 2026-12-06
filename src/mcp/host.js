@@ -35,36 +35,21 @@ function startMcpHost({ tools, host = "127.0.0.1", port = 0 } = {}) {
     });
   });
 
-  return listen(httpServer, host, port).then(() => {
-    const { port: actual } = httpServer.address();
-    return {
-      url: `http://${host}:${actual}/mcp`,
-      close: () => new Promise((done) => httpServer.close(done)),
-    };
+  // Fail loudly: no fallback port. The caller decides what to do when the bind
+  // fails, and the URL always reflects the port the server actually bound.
+  return new Promise((resolve, reject) => {
+    httpServer.once("error", reject);
+    httpServer.listen(port, host, () => {
+      const { port: actual } = httpServer.address();
+      resolve({
+        url: `http://${host}:${actual}/mcp`,
+        port: actual,
+        close: () => new Promise((done) => httpServer.close(done)),
+      });
+    });
   });
 }
 // d~end(+mcp_host)
-
-async function listen(httpServer, host, port) {
-  try {
-    await listenOnce(httpServer, host, port);
-  } catch (error) {
-    // A stable port may be taken. Fall back to any free port rather than fail.
-    if (error.code === "EADDRINUSE" && port !== 0) {
-      await listenOnce(httpServer, host, 0);
-    } else {
-      throw error;
-    }
-  }
-}
-
-function listenOnce(httpServer, host, port) {
-  return new Promise((resolve, reject) => {
-    httpServer.once("error", reject);
-    httpServer.once("listening", resolve);
-    httpServer.listen(port, host);
-  });
-}
 
 function sendJson(response, status, payload) {
   const body = JSON.stringify(payload);

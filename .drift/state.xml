@@ -7,21 +7,22 @@
     <spec id="mcp.edit_app_file" hash="a5074eae7cc01d708470f1d575f86f2bc32f8c6b" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.list_app_files" hash="f4153525554b56691023a79aa8eaeec6b70ee1da" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.list_apps" hash="fff420058e92bc1725af9518fe09e3dc6924dff3" filepath="src/mcp/mcp.drift.md" line="0"></spec>
+    <spec id="mcp.port_setting" hash="f546ed68ad243157c4c73096abce5d1b62a29ed0" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.read_app_file" hash="c1c20e2ef782d42e358ae9d513d6a1fc193d3ec0" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.reload_app" hash="79ea67377eafb22b82d54fa7cda2e81f0725f385" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.screenshot_app" hash="c7ee8bf8ab1b36e99baf089434815ebeab9ad841" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.search_app_files" hash="6965ad86ba8e01d879d0a20100b8cdb7506ab967" filepath="src/mcp/mcp.drift.md" line="0"></spec>
-    <spec id="mcp.server" hash="7e5b6e4028d44acfa6bf7052455e416a798ba1de" filepath="src/mcp/mcp.drift.md" line="0"></spec>
+    <spec id="mcp.server" hash="eb44771a1323e220a777f1ad5449e5387b49e1b6" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.write_app_file" hash="e59fe4507ad4443ff186b7aab69a88e590b5dd28" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="sandbox.content_protocol" hash="8ca099caae111091229083c8d53e14254095d484" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.local_isolation" hash="171e00753371ca318af34069bca21c1292465270" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
-    <spec id="splash.agent_panel" hash="57f64f2872d805143411e9c8718502f910b13bd7" filepath="src/splash/splash.drift.md" line="0"></spec>
+    <spec id="splash.agent_panel" hash="fbc74a5a233de766e99f4184d42b9f3a7800aed3" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.launch_menu" hash="969fa39a0352d6c7a81dfcadc1c4f2532a168274" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="store.app_create" hash="7e32f3d69ef57fd1561b4f57fb7b29778b02fc12" filepath="src/store/store.drift.md" line="0"></spec>
     <spec id="store.app_list" hash="b9c87f3590881ff5fd09be246a73e506c9372a7b" filepath="src/store/store.drift.md" line="0"></spec>
   </specs>
   <markers>
-    <marker id="agent_panel" hash="7254975b5e0e5d63e6818672fba3bfe84a7e1519" filepath="src/splash/splash.js" line="52" endline="74"></marker>
+    <marker id="agent_panel" hash="a4fea692dcf57fe4d39f74e2b2fa1dc94f23dcb4" filepath="src/splash/splash.js" line="55" endline="88"></marker>
     <marker id="app_create" hash="e94003333735dc1dc06dfd4a61c37b21f4ba43cc" filepath="src/store/index.js" line="48" endline="63"></marker>
     <marker id="app_list" hash="d5660288ccb25634003995f94856ec28f8298f45" filepath="src/store/index.js" line="29" endline="41"></marker>
     <marker id="app_window" hash="253d8203682964ad98666804648c605d4fccb67c" filepath="src/sandbox/app_window.js" line="6" endline="36"></marker>
@@ -29,10 +30,11 @@
     <marker id="dev_launch_banner" hash="6b3e7beb9d60845bb0c52ade8b3e5dab7d0678b5" filepath="src/dev/banner.js" line="1" endline="36"></marker>
     <marker id="harden_session" hash="b002abfddccabbc0eb96da3507ccfdd3d6577313" filepath="src/sandbox/security.js" line="1" endline="14"></marker>
     <marker id="mcp_edit_app_file" hash="9d3dccba57455cc0fc6ee68812fac48232f1e301" filepath="src/mcp/tools.js" line="176" endline="188"></marker>
-    <marker id="mcp_host" hash="f1bfcd841b9e0247176b09f197007db1a352d8c8" filepath="src/mcp/host.js" line="4" endline="46"></marker>
+    <marker id="mcp_host" hash="9974332a59dcf6e65ced1ed56afacbcedd3852ef" filepath="src/mcp/host.js" line="4" endline="52"></marker>
     <marker id="mcp_list_app_files" hash="ebc34438f63b91a4ce70a0ee11019e6d88a796b9" filepath="src/mcp/tools.js" line="123" endline="137"></marker>
     <marker id="mcp_list_apps" hash="406fc785859cf3ceb5e5e3e3bc35e2d88b89787a" filepath="src/mcp/tools.js" line="91" endline="102"></marker>
     <marker id="mcp_path_guard" hash="ad7793dca209a557902d1ec5b10ebb8c49873860" filepath="src/mcp/paths.js" line="10" endline="31"></marker>
+    <marker id="mcp_port" hash="7378a5452b85e3e0c89d707d802cd29050b8ffb3" filepath="src/mcp/port.js" line="6" endline="25"></marker>
     <marker id="mcp_protocol" hash="b7408756b62c8abb692247d6af2280cebc297bc9" filepath="src/mcp/server.js" line="4" endline="59"></marker>
     <marker id="mcp_read_app_file" hash="22d25021235b4187e9d21a13de5ddcabcbc07a99" filepath="src/mcp/tools.js" line="104" endline="121"></marker>
     <marker id="mcp_reload_app" hash="ce11571d780494074496f747f88615b7b7c9a180" filepath="src/mcp/tools.js" line="190" endline="198"></marker>
@@ -40,10 +42,10 @@
     <marker id="mcp_search_app_files" hash="ad6991a4e828aadd1fe012de6111abc073f64e0d" filepath="src/mcp/tools.js" line="139" endline="161"></marker>
     <marker id="mcp_server" hash="a228e1300a5d8883d09b0c43e94406b9ecf257f5" filepath="src/mcp/tools.js" line="16" endline="85"></marker>
     <marker id="mcp_write_app_file" hash="647e4f4a36a332aa6571928fd14ab7421ef687ed" filepath="src/mcp/tools.js" line="163" endline="174"></marker>
-    <marker id="reload_app_host" hash="aba0f4052f39fe04a8ed8e1ee049e80a5fcb9c3c" filepath="src/main.js" line="58" endline="64"></marker>
-    <marker id="screenshot_app_host" hash="806bc45972e9ce333d49f4ac59e5b60a6a4be5ec" filepath="src/main.js" line="66" endline="85"></marker>
+    <marker id="reload_app_host" hash="aba0f4052f39fe04a8ed8e1ee049e80a5fcb9c3c" filepath="src/main.js" line="68" endline="74"></marker>
+    <marker id="screenshot_app_host" hash="806bc45972e9ce333d49f4ac59e5b60a6a4be5ec" filepath="src/main.js" line="76" endline="95"></marker>
     <marker id="splash_window" hash="0d2a1536a73aed0b22480321a0ad2cf2b3fe7657" filepath="src/splash/window.js" line="4" endline="26"></marker>
-    <marker id="window" hash="56f02a70845422132323e08b7700691a0809d12d" filepath="src/main.js" line="103" endline="111"></marker>
+    <marker id="window" hash="56f02a70845422132323e08b7700691a0809d12d" filepath="src/main.js" line="136" endline="144"></marker>
   </markers>
   <edges>
     <edge from="agent_panel" to="splash.agent_panel"></edge>
@@ -62,6 +64,7 @@
     <edge from="mcp_list_app_files" to="mcp.list_app_files"></edge>
     <edge from="mcp_list_apps" to="mcp.list_apps"></edge>
     <edge from="mcp_path_guard" to="mcp.server"></edge>
+    <edge from="mcp_port" to="mcp.port_setting"></edge>
     <edge from="mcp_protocol" to="mcp.server"></edge>
     <edge from="mcp_read_app_file" to="mcp.read_app_file"></edge>
     <edge from="mcp_reload_app" to="mcp.reload_app"></edge>

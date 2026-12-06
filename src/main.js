@@ -6,6 +6,7 @@ const { createAppWindow } = require("./sandbox/app_window");
 const { createSplashWindow } = require("./splash/window");
 const { createTools } = require("./mcp/tools");
 const { startMcpHost } = require("./mcp/host");
+const { loadPort, savePort } = require("./mcp/port");
 
 // Privileged schemes must be declared before the app is ready. `app://` serves
 // isolated application content; `homestead://` serves Homestead's own UI.
@@ -15,6 +16,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 let agentHost = null;
+let agentError = null;
 
 function registerIpc() {
   ipcMain.handle("homestead:list-apps", () => listApps());
@@ -38,9 +40,17 @@ function registerIpc() {
     if (splash) splash.focus();
   });
 
-  ipcMain.handle("homestead:agent-info", () => {
-    if (!agentHost) return null;
-    return { url: agentHost.url };
+  ipcMain.handle("homestead:agent-info", () => agentStatus());
+
+  ipcMain.handle("homestead:set-agent-port", async (_event, port) => {
+    const value = Number(port);
+    if (!Number.isInteger(value) || value < 0 || value > 65535) {
+      agentError = { message: "Port must be a whole number from 0 to 65535." };
+      return agentStatus();
+    }
+    const status = await startAgentServerOn(value);
+    if (!status.error) savePort(app.getPath("userData"), value);
+    return status;
   });
 
   ipcMain.handle("homestead:copy", (_event, text) => {
@@ -84,20 +94,43 @@ async function screenshotApplication(id) {
 }
 // d~end(+screenshot_app_host)
 
-async function startAgentServer() {
+function agentStatus() {
+  return {
+    url: agentHost ? agentHost.url : null,
+    port: agentHost ? agentHost.port : loadPort(app.getPath("userData")),
+    error: agentError,
+  };
+}
+
+async function startAgentServerOn(port) {
+  if (agentHost) {
+    await agentHost.close();
+    agentHost = null;
+  }
+
   const tools = createTools({
     root: rootDir(),
     reloadApp: reloadApplication,
     screenshotApp: screenshotApplication,
   });
 
-  const port = Number(process.env.HOMESTEAD_MCP_PORT) || 4319;
-  agentHost = await startMcpHost({ tools, port });
+  try {
+    agentHost = await startMcpHost({ tools, port });
+    agentError = null;
+  } catch (error) {
+    agentError = {
+      message: error.code === "EADDRINUSE" ? `Port ${port} is already in use.` : error.message,
+    };
+  }
 
-  if (!app.isPackaged) {
+  if (!app.isPackaged && agentHost) {
     console.log(`Homestead MCP server: ${agentHost.url}`);
   }
-  return agentHost;
+  return agentStatus();
+}
+
+async function startAgentServer() {
+  return startAgentServerOn(loadPort(app.getPath("userData")));
 }
 
 // d~start(+window, :main.main_window)

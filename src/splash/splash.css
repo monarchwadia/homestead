@@ -226,6 +226,25 @@ button.ghost:hover {
   font-size: 13px;
 }
 
+.advanced-toggle {
+  margin: 0 0 12px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.advanced-toggle:hover {
+  color: var(--accent-2);
+}
+
+.advanced {
+  margin-bottom: 14px;
+}
+
 .error {
   margin: 12px 0 0;
   color: #ff7b72;

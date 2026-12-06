@@ -50,3 +50,21 @@ test("host answers a notification with 202 and no body", async () => {
     await host.close();
   }
 });
+
+test("the reported port is the port the URL uses", async () => {
+  const host = await startMcpHost({ tools: fakeTools(), port: 0 });
+  try {
+    assert.equal(Number(new URL(host.url).port), host.port);
+  } finally {
+    await host.close();
+  }
+});
+
+test("fails loudly when the requested port is already taken", async () => {
+  const first = await startMcpHost({ tools: fakeTools(), port: 0 });
+  try {
+    await assert.rejects(startMcpHost({ tools: fakeTools(), port: first.port }), /EADDRINUSE/);
+  } finally {
+    await first.close();
+  }
+});

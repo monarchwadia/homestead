@@ -10,8 +10,10 @@ agents over loopback HTTP. The server is rooted at Homestead's applications
 folder and can reach no other part of the filesystem. Every tool names its
 target application by the `app` id.
 
-The host binds to `127.0.0.1` on a stable port, so the connection is the same
-across restarts.
+The host binds to `127.0.0.1` on a stable port. It does not fall back to a
+different port when the port is taken; it reports the failure so the user can
+choose another port. The endpoint URL Homestead shows is the address the server
+actually bound.
 
 The agent can list and read applications, and can write files inside an existing
 application. It can never create, delete, open, or close an application. Those
@@ -21,6 +23,11 @@ requires.
 All paths are relative to the application folder. The server rejects an absolute
 path, a `..` segment, and a symlink that resolves outside the application folder.
 Read tools are marked read-only and write tools are marked destructive.
+
+## port_setting
+
+The MCP port defaults to 4319. The user can choose another port under an
+advanced option, and Homestead persists that choice in its own data folder.
 
 ## list_apps
 
