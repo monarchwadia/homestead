@@ -183,6 +183,49 @@ button.ghost:hover {
   border-color: var(--accent-2);
 }
 
+.agent-link {
+  display: block;
+  margin: 18px auto 0;
+  padding: 4px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.agent-link:hover {
+  color: var(--accent-2);
+}
+
+.panel-note {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.field > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.field-row {
+  display: flex;
+  gap: 8px;
+}
+
+.field-row input {
+  flex: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+
 .error {
   margin: 12px 0 0;
   color: #ff7b72;

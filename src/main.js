@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, protocol } = require("electron");
+const { app, BrowserWindow, ipcMain, protocol, clipboard } = require("electron");
 const { printLaunchBanner } = require("./dev");
 const { listApps, createApp, getApp, rootDir } = require("./store");
 const { registerContentProtocols } = require("./sandbox/protocol");
@@ -6,6 +6,7 @@ const { createAppWindow } = require("./sandbox/app_window");
 const { createSplashWindow } = require("./splash/window");
 const { createTools } = require("./mcp/tools");
 const { startMcpHost } = require("./mcp/host");
+const { loadOrCreateToken } = require("./mcp/token");
 
 // Privileged schemes must be declared before the app is ready. `app://` serves
 // isolated application content; `homestead://` serves Homestead's own UI.
@@ -13,6 +14,8 @@ protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
   { scheme: "homestead", privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
+
+let agentHost = null;
 
 function registerIpc() {
   ipcMain.handle("homestead:list-apps", () => listApps());
@@ -34,6 +37,16 @@ function registerIpc() {
     if (win) win.close();
     const splash = BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Homestead");
     if (splash) splash.focus();
+  });
+
+  ipcMain.handle("homestead:agent-info", () => {
+    if (!agentHost) return null;
+    return { url: agentHost.url, token: agentHost.token };
+  });
+
+  ipcMain.handle("homestead:copy", (_event, text) => {
+    clipboard.writeText(String(text ?? ""));
+    return true;
   });
 }
 
@@ -62,13 +75,15 @@ async function startAgentServer() {
     reloadApp: reloadApplication,
     screenshotApp: screenshotApplication,
   });
-  const agent = await startMcpHost({ tools });
+
+  const token = loadOrCreateToken(app.getPath("userData"));
+  const port = Number(process.env.HOMESTEAD_MCP_PORT) || 4319;
+  agentHost = await startMcpHost({ tools, port, token });
 
   if (!app.isPackaged) {
-    console.log(`Homestead MCP server: ${agent.url}`);
-    console.log(`  Authorization: Bearer ${agent.token}`);
+    console.log(`Homestead MCP server: ${agentHost.url}`);
   }
-  return agent;
+  return agentHost;
 }
 
 // d~start(+window, :main.main_window)
