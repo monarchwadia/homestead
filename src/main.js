@@ -56,18 +56,34 @@ function appWindowFor(id) {
   return BrowserWindow.getAllWindows().find((win) => win.getTitle() === record.name) || null;
 }
 
+// d~start(+reload_app_host, :mcp.reload_app)
 function reloadApplication(id) {
   const win = appWindowFor(id);
   if (!win) throw new Error(`Application "${id}" is not open.`);
   win.webContents.reload();
 }
+// d~end(+reload_app_host)
 
+// d~start(+screenshot_app_host, :mcp.screenshot_app)
 async function screenshotApplication(id) {
   const win = appWindowFor(id);
   if (!win) throw new Error(`Application "${id}" is not open.`);
-  const image = await win.webContents.capturePage();
-  return { mimeType: "image/png", data: image.toPNG().toString("base64") };
+
+  // capturePage can fail on the first attempt while the window's visuals are
+  // still warming up, so retry a few times before giving up.
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const image = await win.webContents.capturePage();
+      return { mimeType: "image/png", data: image.toPNG().toString("base64") };
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+  }
+  throw lastError;
 }
+// d~end(+screenshot_app_host)
 
 async function startAgentServer() {
   const tools = createTools({

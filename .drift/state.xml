@@ -41,8 +41,10 @@
     <marker id="mcp_server" hash="a228e1300a5d8883d09b0c43e94406b9ecf257f5" filepath="src/mcp/tools.js" line="16" endline="85"></marker>
     <marker id="mcp_token" hash="95f3095773d795638b7d8a729e6ac1e166ddb411" filepath="src/mcp/token.js" line="5" endline="21"></marker>
     <marker id="mcp_write_app_file" hash="647e4f4a36a332aa6571928fd14ab7421ef687ed" filepath="src/mcp/tools.js" line="163" endline="174"></marker>
+    <marker id="reload_app_host" hash="aba0f4052f39fe04a8ed8e1ee049e80a5fcb9c3c" filepath="src/main.js" line="59" endline="65"></marker>
+    <marker id="screenshot_app_host" hash="806bc45972e9ce333d49f4ac59e5b60a6a4be5ec" filepath="src/main.js" line="67" endline="86"></marker>
     <marker id="splash_window" hash="0d2a1536a73aed0b22480321a0ad2cf2b3fe7657" filepath="src/splash/window.js" line="4" endline="26"></marker>
-    <marker id="window" hash="56f02a70845422132323e08b7700691a0809d12d" filepath="src/main.js" line="89" endline="97"></marker>
+    <marker id="window" hash="56f02a70845422132323e08b7700691a0809d12d" filepath="src/main.js" line="105" endline="113"></marker>
   </markers>
   <edges>
     <edge from="agent_panel" to="splash.agent_panel"></edge>
@@ -69,6 +71,8 @@
     <edge from="mcp_server" to="mcp.server"></edge>
     <edge from="mcp_token" to="mcp.server"></edge>
     <edge from="mcp_write_app_file" to="mcp.write_app_file"></edge>
+    <edge from="reload_app_host" to="mcp.reload_app"></edge>
+    <edge from="screenshot_app_host" to="mcp.screenshot_app"></edge>
     <edge from="splash_window" to="splash.launch_menu"></edge>
     <edge from="window" to="main.main_window"></edge>
   </edges>
