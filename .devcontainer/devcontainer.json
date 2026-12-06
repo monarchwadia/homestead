@@ -4,14 +4,16 @@
 	"name": "homestead",
 	// Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
 	"image": "mcr.microsoft.com/devcontainers/rust:2-1-trixie",
-	// Use 'mounts' to make the cargo cache persistent in a Docker Volume.
-	// "mounts": [
-	// 	{
-	// 		"source": "devcontainer-cargo-cache-${devcontainerId}",
-	// 		"target": "/usr/local/cargo",
-	// 		"type": "volume"
-	// 	}
-	// ]
+	// Persist the pi coding agent's home (provider logins, config, and
+	// conversation/session history) in a Docker Volume so it survives
+	// container rebuilds.
+	"mounts": [
+		{
+			"source": "pi-home",
+			"target": "/home/vscode/.pi",
+			"type": "volume"
+		}
+	],
 	// Features to add to the dev container. More info: https://containers.dev/features.
 	// "features": {},
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
