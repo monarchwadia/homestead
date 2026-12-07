@@ -18,6 +18,7 @@ type ToolContext = {
   reloadApp?: (app: string) => void;
   screenshotApp?: (app: string) => unknown;
   evalApp?: (app: string, code: string) => unknown;
+  debugLog?: (app: string, limit?: number) => unknown;
   invokeApp?: (app: string, action: string, input: unknown) => unknown;
   readState?: (app: string, key: string) => unknown;
   lastError?: (app: string) => string | undefined;
@@ -34,6 +35,7 @@ type AppOnlyArgs = { app: string };
 type InvokeAppArgs = { app: string; action: string; input?: unknown };
 type AppReadStateArgs = { app: string; key: string };
 type AppEvalArgs = { app: string; code: string };
+type AppDebugArgs = { app: string; limit?: number };
 type SetAppCardArgs = {
   app: string;
   title?: string;
@@ -167,6 +169,13 @@ function createTools(context: ToolContext): ToolMap {
       required: ["app", "code"],
       additionalProperties: false,
     }, (args: AppEvalArgs) => evalApplication(context, args)),
+
+    app_debug: make("app_debug", "Read the recent debug stream of an open application.", READ_ONLY, {
+      type: "object",
+      properties: { app: { type: "string" }, limit: { type: "number" } },
+      required: ["app"],
+      additionalProperties: false,
+    }, (args: AppDebugArgs) => readDebugLog(context, args)),
 
     reload_app: make("reload_app", "Ask Homestead to reload the application's window.", READ_ONLY, {
       type: "object",
@@ -378,6 +387,18 @@ function evalApplication(context: ToolContext, args: AppEvalArgs): unknown {
   return context.evalApp(args.app, args.code);
 }
 // d~end(+mcp_app_eval)
+
+// d~start(+mcp_app_debug, :mcp.app_debug)
+function readDebugLog(context: ToolContext, args: AppDebugArgs): unknown {
+  if (typeof context.debugLog !== "function") {
+    throw new Error("app_debug is not available in this host.");
+  }
+  if (context.isOpen && !context.isOpen(args.app)) {
+    throw new Error("Open the application before reading its debug log.");
+  }
+  return context.debugLog(args.app, args.limit);
+}
+// d~end(+mcp_app_debug)
 
 // d~start(+mcp_reload_app, :mcp.reload_app)
 function reloadApplication(context: ToolContext, args: AppOnlyArgs): { reloaded: string } {

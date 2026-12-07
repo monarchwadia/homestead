@@ -23,6 +23,10 @@ opened; you never create, delete, open, or close one.
 Use it to read the DOM, check a global, or confirm what the app sees. It runs as
 the app, so it can change the page.
 
+`app_debug` returns the app's recent console messages, uncaught errors, and
+failed or error network responses, newest last. Reach for it when the app is not
+behaving and you need to see why.
+
 ## App layout
 
 - `manifest.json` — the app's identity. Not yours to edit.

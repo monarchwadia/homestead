@@ -123,6 +123,15 @@ destructive. A snippet that throws is returned as an error. A result that cannot
 be serialized is returned as its string form, so a DOM node or a function still
 comes back readable.
 
+## app_debug
+
+`app_debug` returns the recent debug stream of an open application: console
+messages, uncaught errors, log entries, and failed or error network responses,
+newest last. An optional `limit` caps how many entries come back. The
+application must be open; reading a closed application is an error. The stream
+is bounded and clears when the window closes, as
+[debug_capture](../sandbox/sandbox.drift.md#debug_capture) describes.
+
 ## reload_app
 
 `reload_app` asks Homestead to reload the application's window so the user sees

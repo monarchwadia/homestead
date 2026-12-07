@@ -125,6 +125,28 @@ test("app_eval reports a missing host", () => {
   assert.throws(() => tools.app_eval.call({ app: "garden-planner", code: "1" }), /available/);
 });
 
+test("app_debug delegates to the host and requires an open app", () => {
+  const { root } = fixture();
+  const calls: Array<[string, number | undefined]> = [];
+  const tools = createTools({
+    root,
+    isOpen: () => true,
+    debugLog: (app, limit) => {
+      calls.push([app, limit]);
+      return [{ kind: "console", text: "hi" }];
+    },
+  });
+  const result = tools.app_debug.call({ app: "garden-planner", limit: 5 });
+  assert.deepEqual(calls, [["garden-planner", 5]]);
+  assert.deepEqual(result, [{ kind: "console", text: "hi" }]);
+});
+
+test("app_debug rejects a closed app", () => {
+  const { root } = fixture();
+  const tools = createTools({ root, isOpen: () => false, debugLog: () => [] });
+  assert.throws(() => tools.app_debug.call({ app: "garden-planner" }), /[Oo]pen/);
+});
+
 test("list_apps includes a resolved card", () => {
   const { root } = fixture();
   const tools = createTools({ root });

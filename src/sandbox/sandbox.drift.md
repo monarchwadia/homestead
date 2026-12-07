@@ -29,6 +29,14 @@ The human can open the developer tools for one application from its window: a
 human can read the app's console, network, and DOM. It works in a packaged
 build, not only in development.
 
+## debug_capture
+
+While an application's window is open, Homestead attaches to that window's
+content and collects a debug stream: console messages, uncaught errors, log
+entries, and failed or error network responses. The stream is bounded, newest
+last, and discarded when the window closes. Capturing changes nothing about the
+app.
+
 ## app_bridge
 
 Homestead wraps the app frame in an invisible shell. The shell holds a

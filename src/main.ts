@@ -10,6 +10,7 @@ import { actionRequiresConfirmation } from "./sandbox/confirmation.ts";
 import { validateActionInput } from "./sandbox/input.ts";
 import { registerContentProtocols } from "./sandbox/protocol.ts";
 import { createAppWindow } from "./sandbox/app_window.ts";
+import { DebugLog, normalizeDebugEvent } from "./sandbox/debug.ts";
 import { createSplashWindow } from "./splash/window.ts";
 import { createTools } from "./mcp/tools.ts";
 import { startMcpHost } from "./mcp/host.ts";
@@ -43,6 +44,7 @@ let agentError: { message: string } | null = null;
 const pendingInvokes = new Map<string, PendingInvoke>();
 const appStates = new Map<string, Record<string, unknown>>();
 const appErrors = new Map<string, string>();
+const debugLogs = new Map<string, DebugLog>();
 
 function broadcastAppsChanged(): void {
   for (const win of BrowserWindow.getAllWindows()) {
@@ -56,7 +58,7 @@ function registerIpc() {
 
   ipcMain.handle("homestead:create-app", (_event, name: string) => {
     const record = createApp(name);
-    createAppWindow(record);
+    openAppWindow(record);
     broadcastAppsChanged();
     return record;
   });
@@ -105,7 +107,7 @@ function registerIpc() {
 
   ipcMain.handle("homestead:open-app", (_event, id: string) => {
     const record = getApp(id);
-    if (record) createAppWindow(record);
+    if (record) openAppWindow(record);
     return record;
   });
 
@@ -171,6 +173,40 @@ function getAppState(app: string): Record<string, unknown> {
   }
   return state;
 }
+
+function openAppWindow(record: { id: string; name: string }): BrowserWindow {
+  const win = createAppWindow(record);
+  startDebugCapture(win, record.id);
+  return win;
+}
+
+// d~start(+debug_capture_host, :sandbox.debug_capture)
+function startDebugCapture(win: BrowserWindow, app: string): void {
+  const log = new DebugLog();
+  debugLogs.set(app, log);
+  const debuggerApi = win.webContents.debugger;
+  win.webContents.once("destroyed", () => {
+    try {
+      if (debuggerApi.isAttached()) debuggerApi.detach();
+    } catch {
+      // The window is already gone.
+    }
+    debugLogs.delete(app);
+  });
+  try {
+    debuggerApi.attach("1.3");
+  } catch {
+    return;
+  }
+  debuggerApi.on("message", (_event, method, params) => {
+    const entry = normalizeDebugEvent(method, params);
+    if (entry) log.push(entry);
+  });
+  for (const domain of ["Runtime.enable", "Log.enable", "Network.enable"]) {
+    debuggerApi.sendCommand(domain).catch(() => {});
+  }
+}
+// d~end(+debug_capture_host)
 
 function appWindowFor(id: string): BrowserWindow | null {
   const record = getApp(id);
@@ -301,6 +337,11 @@ async function startAgentServerOn(port: number): Promise<AgentStatus> {
     invokeApp: invokeApplication,
     readState: readApplicationState,
     evalApp: evalApplication,
+    debugLog: (app, limit) => {
+      const log = debugLogs.get(app);
+      if (!log) throw new Error(`Application "${app}" is not open.`);
+      return log.list(limit);
+    },
     lastError: (app) => appErrors.get(app),
     isOpen: (app) => appWindowFor(app) !== null,
     appsChanged: broadcastAppsChanged,
