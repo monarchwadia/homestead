@@ -31,9 +31,10 @@ advanced option, and Homestead persists that choice in its own data folder.
 
 ## list_apps
 
-`list_apps` returns every application as `{ id, name, createdAt, broken, card }`,
-sorted by name. It reads `manifest.json`, and ignores any folder without a valid
-`manifest.json`. `card` carries the app's resolved tray card.
+`list_apps` returns every application as
+`{ id, name, createdAt, broken, archived, card }`, sorted by name. It reads
+`manifest.json`, and ignores any folder without a valid `manifest.json`. `card`
+carries the app's resolved tray card.
 
 ## read_app_file
 

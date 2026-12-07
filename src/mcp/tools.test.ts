@@ -105,6 +105,24 @@ test("list_apps includes a resolved card", () => {
   assert.ok(apps[0].card.emoji);
 });
 
+test("list_apps reports the archived flag", () => {
+  const { root, app } = fixture();
+  const file = path.join(app, "manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(file, "utf-8"));
+  manifest.archived = true;
+  fs.writeFileSync(file, JSON.stringify(manifest));
+  const tools = createTools({ root });
+  const apps = tools.list_apps.call({}) as Array<{ archived: boolean }>;
+  assert.equal(apps[0].archived, true);
+});
+
+test("archived defaults to false", () => {
+  const { root } = fixture();
+  const tools = createTools({ root });
+  const apps = tools.list_apps.call({}) as Array<{ archived: boolean }>;
+  assert.equal(apps[0].archived, false);
+});
+
 test("set_app_card writes the card to the manifest", () => {
   const { root, app } = fixture();
   const tools = createTools({ root });

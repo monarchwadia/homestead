@@ -7,7 +7,7 @@ import { normalizeCardPatch, resolveCard } from "../store/card.ts";
 import type { AppCard } from "../store/card.ts";
 import type { Tool, ToolMap, ToolAnnotations, ToolArgs } from "./server.ts";
 
-type Manifest = { id: string; name: string; card?: Partial<AppCard>; broken?: boolean };
+type Manifest = { id: string; name: string; card?: Partial<AppCard>; broken?: boolean; archived?: boolean };
 
 function allowDataFor(root: string, app: string): boolean {
   return appHealth(path.join(root, app)).broken;
@@ -209,6 +209,7 @@ function listApps(root: string): Manifest[] {
     .map((record) => ({
       ...record,
       broken: appHealth(path.join(root, record.id)).broken,
+      archived: record.archived === true,
       card: resolveCard(record),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -312,8 +313,9 @@ function describeApp(context: ToolContext, args: AppOnlyArgs): unknown {
   const contract = JSON.parse(fs.readFileSync(file, "utf-8"));
   const manifest = JSON.parse(fs.readFileSync(path.join(context.root, args.app, "manifest.json"), "utf-8"));
   const card = resolveCard(manifest);
+  const archived = manifest.archived === true;
   const lastError = context.lastError?.(args.app);
-  return lastError ? { ...contract, card, lastError } : { ...contract, card };
+  return lastError ? { ...contract, card, archived, lastError } : { ...contract, card, archived };
 }
 // d~end(+mcp_app_describe)
 

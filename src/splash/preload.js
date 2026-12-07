@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("homestead", {
   createApp: (name) => ipcRenderer.invoke("homestead:create-app", name),
   openApp: (id) => ipcRenderer.invoke("homestead:open-app", id),
   setAppCard: (id, patch) => ipcRenderer.invoke("homestead:set-app-card", id, patch),
+  archiveApp: (id, archived) => ipcRenderer.invoke("homestead:archive-app", id, archived),
   agentInfo: () => ipcRenderer.invoke("homestead:agent-info"),
   setAgentPort: (port) => ipcRenderer.invoke("homestead:set-agent-port", port),
   copy: (text) => ipcRenderer.invoke("homestead:copy", text),

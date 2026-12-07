@@ -5,7 +5,7 @@ import { appHealth } from "./health.ts";
 import { resolveCard, normalizeCardPatch } from "./card.ts";
 import type { AppCard } from "./card.ts";
 
-type AppRecord = { id: string; name: string; createdAt?: string; broken?: boolean; card?: AppCard };
+type AppRecord = { id: string; name: string; createdAt?: string; broken?: boolean; archived?: boolean; card?: AppCard };
 
 function rootDir(): string {
   return path.join(app.getPath("userData"), "apps");
@@ -33,7 +33,7 @@ function readManifest(id: string): AppRecord | null {
   try {
     const record = JSON.parse(fs.readFileSync(manifestPath(id), "utf-8"));
     if (record && typeof record.id === "string" && typeof record.name === "string") {
-      return { ...record, card: resolveCard(record) };
+      return { ...record, card: resolveCard(record), archived: record.archived === true };
     }
   } catch {
     // Not a Homestead application folder.
@@ -182,6 +182,16 @@ function starterPage(name: string): string {
 `;
 }
 
+// d~start(+app_archive_host, :store.app_archive)
+function archiveApp(id: string, archived: boolean): AppRecord {
+  if (!isSafeId(id)) throw new Error("Unknown application.");
+  const record = JSON.parse(fs.readFileSync(manifestPath(id), "utf-8"));
+  record.archived = archived === true;
+  fs.writeFileSync(manifestPath(id), `${JSON.stringify(record, null, 2)}\n`);
+  return { ...record, card: resolveCard(record), archived: record.archived };
+}
+// d~end(+app_archive_host)
+
 // d~start(+set_app_card_host, :store.app_card)
 function setAppCard(id: string, patch: Partial<AppCard>): AppCard {
   if (!isSafeId(id)) throw new Error("Unknown application.");
@@ -194,5 +204,5 @@ function setAppCard(id: string, patch: Partial<AppCard>): AppCard {
 }
 // d~end(+set_app_card_host)
 
-export { listApps, createApp, getApp, setAppCard, appDir, codeDir, dataDir, rootDir };
+export { listApps, createApp, getApp, setAppCard, archiveApp, appDir, codeDir, dataDir, rootDir };
 export type { AppRecord };

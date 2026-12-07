@@ -42,6 +42,15 @@ An invalid value is rejected and the card is left unchanged.
 
 The system cards (New app, Connect helper, Help) are fixed and have no card.
 
+## app_archive
+
+An app can be archived. An archived app stays on disk, but it is hidden from the
+tray's main view and shown under Archives, from where the human can restore it.
+
+Only the human archives or restores an app. The agent reads each app's
+`archived` flag from `list_apps` and `app_describe`, but no agent tool changes
+it. There is no permanent deletion.
+
 ## persistence_atomic
 
 An app's state is saved to `data/state.json` through one writer per app. The
