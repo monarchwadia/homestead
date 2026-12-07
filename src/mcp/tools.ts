@@ -268,7 +268,7 @@ function screenshotApplication(context: ToolContext, args: AppOnlyArgs): unknown
 
 function readManifest(root: string, id: string): Manifest | null {
   try {
-    const record = JSON.parse(fs.readFileSync(path.join(root, id, "homestead.json"), "utf-8"));
+    const record = JSON.parse(fs.readFileSync(path.join(root, id, "manifest.json"), "utf-8"));
     if (record && typeof record.id === "string" && typeof record.name === "string") return record;
   } catch {
     // Not a Homestead application folder.

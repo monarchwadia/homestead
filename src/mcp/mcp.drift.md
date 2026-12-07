@@ -20,9 +20,9 @@ application. It can never create, delete, open, or close an application. Those
 actions stay with the human, as [human_control](../../main.drift.md#human_control)
 requires.
 
-All paths are relative to the application folder. The server rejects an absolute
-path, a `..` segment, and a symlink that resolves outside the application folder.
-Read tools are marked read-only and write tools are marked destructive.
+All paths are relative to the application's `app/` folder. The server rejects an
+absolute path, a `..` segment, and a symlink that resolves outside the `app/`
+folder. Read tools are marked read-only and write tools are marked destructive.
 
 ## port_setting
 
@@ -32,42 +32,42 @@ advanced option, and Homestead persists that choice in its own data folder.
 ## list_apps
 
 `list_apps` returns every application as `{ id, name, createdAt }`, sorted by
-name. It reads only application folders and ignores any folder without a valid
-manifest.
+name. It reads `manifest.json`, and ignores any folder without a valid
+`manifest.json`.
 
 ## read_app_file
 
-`read_app_file` returns the contents of one text file inside an application, or
-an image as an image block. An optional offset and limit select a line range. A
-missing file is an error, not an empty result.
+`read_app_file` returns the contents of one text file inside an application's
+`app/` folder, or an image as an image block. An optional offset and limit
+select a line range. A missing file is an error, not an empty result.
 
 ## list_app_files
 
-`list_app_files` lists the files inside an application, either one directory or
-a glob pattern. It returns paths relative to the application folder.
+`list_app_files` lists the files inside an application's `app/` folder, either
+one directory or a glob pattern. It returns paths relative to the `app/` folder.
 
 ## search_app_files
 
 `search_app_files` returns the lines that match a query across an application's
-files, each with its path relative to the application folder and its line number.
-An optional glob narrows the files searched.
+`app/` files, each with its path relative to the `app/` folder and its line
+number. An optional glob narrows the files searched.
 
 ## write_app_file
 
-`write_app_file` creates or overwrites one text file inside an application. It
-creates missing parent folders and writes atomically, so a reader never sees a
-half-written file.
+`write_app_file` creates or overwrites one text file inside an application's
+`app/` folder. It creates missing parent folders and writes atomically, so a
+reader never sees a half-written file.
 
 ## edit_app_file
 
-`edit_app_file` replaces one exact span of text in an existing file. It fails
-without writing when the old text is absent or appears more than once, so the
-same edit can never land in the wrong place.
+`edit_app_file` replaces one exact span of text in an existing `app/` file. It
+fails without writing when the old text is absent or appears more than once, so
+the same edit can never land in the wrong place.
 
 ## app_describe
 
-`app_describe` returns one app's `homestead.json`: the action registry and the
-prose each action carries for the agent.
+`app_describe` returns one app's `app/homestead.json`: the action registry and
+the prose each action carries for the agent.
 
 ## app_invoke
 

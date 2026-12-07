@@ -13,7 +13,7 @@ function registerContentProtocols(targetSession?: Session) {
   // app://<id>/<path> serves one application's own files.
   target.protocol.handle("app", (request: Request) => {
     const id = new URL(request.url).hostname;
-    return serveFile(appDir(id), request.url);
+    return serveFile(path.join(appDir(id), "app"), request.url);
   });
 
   // homestead://<area>/<path> serves Homestead's own interface (splash, shell).

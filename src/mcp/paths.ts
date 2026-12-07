@@ -19,13 +19,13 @@ function resolveAppPath(root: string, appId: string, relativePath: string): stri
     throw new Error("Path must be relative to the application folder.");
   }
 
-  const appDir = path.resolve(root, appId);
-  const target = path.resolve(appDir, relativePath);
-  if (target !== appDir && !target.startsWith(appDir + path.sep)) {
+  const baseDir = path.resolve(root, appId, "app");
+  const target = path.resolve(baseDir, relativePath);
+  if (target !== baseDir && !target.startsWith(baseDir + path.sep)) {
     throw new Error("Path escapes the application folder.");
   }
 
-  assertWithinApp(appDir, target);
+  assertWithinApp(baseDir, target);
   return target;
 }
 // d~end(+mcp_path_guard)

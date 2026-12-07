@@ -12,9 +12,19 @@ function appDir(id: string): string {
   return path.join(rootDir(), id);
 }
 
+// d~start(+app_layout, :store.layout)
 function manifestPath(id: string): string {
-  return path.join(appDir(id), "homestead.json");
+  return path.join(appDir(id), "manifest.json");
 }
+
+function codeDir(id: string): string {
+  return path.join(appDir(id), "app");
+}
+
+function dataDir(id: string): string {
+  return path.join(appDir(id), "data");
+}
+// d~end(+app_layout)
 
 function readManifest(id: string): AppRecord | null {
   try {
@@ -53,17 +63,17 @@ function createApp(name: string): AppRecord {
   if (!clean) throw new Error("Enter a name for your application.");
 
   const id = uniqueId(slugify(clean));
-  const dir = appDir(id);
-  fs.mkdirSync(path.join(dir, "assets"), { recursive: true });
+  const code = codeDir(id);
+  fs.mkdirSync(path.join(code, "assets"), { recursive: true });
+  fs.mkdirSync(dataDir(id), { recursive: true });
 
-  const record = {
-    id,
-    name: clean,
-    createdAt: new Date().toISOString(),
-    actions: { hello: { description: "Return a greeting." } },
-  };
+  const record = { id, name: clean, createdAt: new Date().toISOString() };
   fs.writeFileSync(manifestPath(id), `${JSON.stringify(record, null, 2)}\n`);
-  fs.writeFileSync(path.join(dir, "index.html"), starterPage(clean));
+  fs.writeFileSync(
+    path.join(code, "homestead.json"),
+    `${JSON.stringify({ id, name: clean, actions: { hello: { description: "Return a greeting." } } }, null, 2)}\n`
+  );
+  fs.writeFileSync(path.join(code, "index.html"), starterPage(clean));
 
   return record;
 }
@@ -133,5 +143,5 @@ function starterPage(name: string): string {
 `;
 }
 
-export { listApps, createApp, getApp, appDir, rootDir };
+export { listApps, createApp, getApp, appDir, codeDir, dataDir, rootDir };
 export type { AppRecord };

@@ -12,9 +12,9 @@ lightweight first pass; isolation will be tightened over time.
 
 ## content_protocol
 
-The `app://<id>/<path>` protocol serves files from one application's own folder,
-and the `homestead://<area>/<path>` protocol serves Homestead's own interface
-files. Both reject any path that escapes its base folder.
+The `app://<id>/<path>` protocol serves files from one application's `app/`
+folder, and the `homestead://<area>/<path>` protocol serves Homestead's own
+interface files. Both reject any path that escapes its base folder.
 
 ## app_bridge
 

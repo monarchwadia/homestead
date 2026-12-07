@@ -5,16 +5,15 @@ import os from "node:os";
 import path from "node:path";
 import { resolveAppPath, isSafeAppId } from "./paths.ts";
 
-test("accepts a path inside the app folder", () => {
-  const root = "/apps";
+test("resolves a path inside the app's app folder", () => {
   assert.equal(
-    resolveAppPath(root, "garden-planner", "index.html"),
-    path.join(root, "garden-planner", "index.html")
+    resolveAppPath("/apps", "garden-planner", "index.html"),
+    path.join("/apps", "garden-planner", "app", "index.html")
   );
 });
 
 test("accepts an empty path as the app folder itself", () => {
-  assert.equal(resolveAppPath("/apps", "garden-planner", ""), path.join("/apps", "garden-planner"));
+  assert.equal(resolveAppPath("/apps", "garden-planner", ""), path.join("/apps", "garden-planner", "app"));
 });
 
 test("isSafeAppId rejects traversal and separators", () => {
@@ -39,11 +38,15 @@ test("rejects a path that escapes the app folder", () => {
   assert.throws(() => resolveAppPath("/apps", "a", "../../etc/passwd"));
 });
 
+test("rejects a path into the data folder", () => {
+  assert.throws(() => resolveAppPath("/apps", "a", "../data/state.json"));
+});
+
 test("rejects a symlink that escapes the app folder", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-paths-"));
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-outside-"));
-  fs.mkdirSync(path.join(root, "a"));
+  fs.mkdirSync(path.join(root, "a", "app"), { recursive: true });
   fs.writeFileSync(path.join(outside, "secret.txt"), "x");
-  fs.symlinkSync(outside, path.join(root, "a", "link"));
+  fs.symlinkSync(outside, path.join(root, "a", "app", "link"));
   assert.throws(() => resolveAppPath(root, "a", "link/secret.txt"));
 });

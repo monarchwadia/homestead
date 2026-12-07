@@ -4,14 +4,27 @@ Applications live as folders inside Homestead's own data folder (`apps/` under
 the Electron user-data path). Keeping them as plain folders on disk means a
 user can copy one out or bring one in without a special export format.
 
+## layout
+
+Each application folder has three parts:
+
+- `manifest.json` — Homestead's own identity for the app: `id`, `name`, and
+  `createdAt`. The app edit tools cannot reach it.
+- `app/` — the app's live code: `homestead.json`, `index.html`, and `assets/`.
+  Every app edit tool resolves its path inside `app/`.
+- `data/` — the app's live data. The app edit tools cannot reach it.
+
+The code and the data are separate, so a user can copy one without the other.
+
 ## app_list
 
 `listApps` reads every application folder under Homestead's data folder and
-returns each one's manifest, sorted by name. A folder without a valid manifest
-is ignored.
+returns each one's identity from `manifest.json`, sorted by name. A folder
+without a valid `manifest.json` is ignored.
 
 ## app_create
 
-`createApp` takes a name and creates a new application folder containing a
-manifest and a starter `index.html`. It rejects an empty name and derives a
+`createApp` takes a name and creates a new application folder with a
+`manifest.json`, an `app/` part holding a starter `index.html` and
+`homestead.json`, and a `data/` part. It rejects an empty name and derives a
 unique, filesystem-safe id from the name. It returns the new application record.

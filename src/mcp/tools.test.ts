@@ -8,13 +8,18 @@ import { createTools } from "./tools.ts";
 function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-mcp-"));
   const app = path.join(root, "garden-planner");
-  fs.mkdirSync(app, { recursive: true });
+  const code = path.join(app, "app");
+  fs.mkdirSync(code, { recursive: true });
   fs.writeFileSync(
-    path.join(app, "homestead.json"),
+    path.join(app, "manifest.json"),
     JSON.stringify({ id: "garden-planner", name: "Garden Planner", createdAt: "2026-01-01T00:00:00.000Z" })
   );
-  fs.writeFileSync(path.join(app, "index.html"), "<h1>Hello</h1>\n<p>world</p>\n");
-  return { root, app };
+  fs.writeFileSync(
+    path.join(code, "homestead.json"),
+    JSON.stringify({ id: "garden-planner", name: "Garden Planner", actions: { hello: { description: "Say hello." } } })
+  );
+  fs.writeFileSync(path.join(code, "index.html"), "<h1>Hello</h1>\n<p>world</p>\n");
+  return { root, app, code };
 }
 
 test("list_apps returns manifests sorted by name", () => {
@@ -33,17 +38,17 @@ test("read_app_file returns contents and honors a line range", () => {
 });
 
 test("write_app_file creates parent folders", () => {
-  const { root, app } = fixture();
+  const { root, code } = fixture();
   const tools = createTools({ root });
   tools.write_app_file.call({ app: "garden-planner", path: "assets/app.js", content: "console.log(1)" });
-  assert.equal(fs.readFileSync(path.join(app, "assets/app.js"), "utf-8"), "console.log(1)");
+  assert.equal(fs.readFileSync(path.join(code, "assets/app.js"), "utf-8"), "console.log(1)");
 });
 
 test("edit_app_file replaces a unique span and rejects an ambiguous or absent one", () => {
-  const { root, app } = fixture();
+  const { root, code } = fixture();
   const tools = createTools({ root });
   tools.edit_app_file.call({ app: "garden-planner", path: "index.html", old_text: "Hello", new_text: "Hi" });
-  assert.match(fs.readFileSync(path.join(app, "index.html"), "utf-8"), /Hi/);
+  assert.match(fs.readFileSync(path.join(code, "index.html"), "utf-8"), /Hi/);
   assert.throws(() => tools.edit_app_file.call({ app: "garden-planner", path: "index.html", old_text: "<", new_text: "x" }));
   assert.throws(() => tools.edit_app_file.call({ app: "garden-planner", path: "index.html", old_text: "nope", new_text: "x" }));
 });
@@ -93,11 +98,7 @@ test("app_invoke delegates to the host and returns its result", () => {
 });
 
 test("app_describe returns one app's homestead.json", () => {
-  const { root, app } = fixture();
-  fs.writeFileSync(
-    path.join(app, "homestead.json"),
-    JSON.stringify({ id: "garden-planner", name: "Garden Planner", actions: { hello: { description: "Say hello." } } })
-  );
+  const { root } = fixture();
   const tools = createTools({ root });
   const described = tools.app_describe.call({ app: "garden-planner" }) as { actions: Record<string, unknown> };
   assert.ok(described.actions.hello);
