@@ -56,7 +56,12 @@ function createApp(name: string): AppRecord {
   const dir = appDir(id);
   fs.mkdirSync(path.join(dir, "assets"), { recursive: true });
 
-  const record = { id, name: clean, createdAt: new Date().toISOString() };
+  const record = {
+    id,
+    name: clean,
+    createdAt: new Date().toISOString(),
+    actions: { hello: { description: "Return a greeting." } },
+  };
   fs.writeFileSync(manifestPath(id), `${JSON.stringify(record, null, 2)}\n`);
   fs.writeFileSync(path.join(dir, "index.html"), starterPage(clean));
 
@@ -120,6 +125,9 @@ function starterPage(name: string): string {
       <p>Edit <code>index.html</code> in this application's folder to make it yours.</p>
     </main>
     <script src="homestead://sdk/sdk.js"></script>
+    <script>
+      homestead.action("hello", () => "hello from the app");
+    </script>
   </body>
 </html>
 `;

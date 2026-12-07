@@ -64,6 +64,11 @@ half-written file.
 without writing when the old text is absent or appears more than once, so the
 same edit can never land in the wrong place.
 
+## app_describe
+
+`app_describe` returns one app's `homestead.json`: the action registry and the
+prose each action carries for the agent.
+
 ## app_invoke
 
 `app_invoke` calls one action on one open app. It names the app and the action,

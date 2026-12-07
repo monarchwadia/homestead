@@ -92,6 +92,17 @@ test("app_invoke delegates to the host and returns its result", () => {
   assert.deepEqual(result, { ok: true });
 });
 
+test("app_describe returns one app's homestead.json", () => {
+  const { root, app } = fixture();
+  fs.writeFileSync(
+    path.join(app, "homestead.json"),
+    JSON.stringify({ id: "garden-planner", name: "Garden Planner", actions: { hello: { description: "Say hello." } } })
+  );
+  const tools = createTools({ root });
+  const described = tools.app_describe.call({ app: "garden-planner" }) as { actions: Record<string, unknown> };
+  assert.ok(described.actions.hello);
+});
+
 test("annotations mark reads read-only and writes destructive", () => {
   const { root } = fixture();
   const tools = createTools({ root });

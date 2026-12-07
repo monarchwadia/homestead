@@ -27,5 +27,7 @@ Guidance for agents working in the Homestead repo.
 - The agent captures the human's intent in the specs and the code. The specs
   exist so that intent is preserved. The agent reviews the specs; the human does
   not review specs.
+- Commit between steps. Do not stop between steps unless there is a real
+  decision point for the human.
 - Drift is the spec layer. Review each closure diff before accepting; never
   accept a closure you have not read.

@@ -22,3 +22,10 @@ Homestead wraps the app frame in an invisible shell. The shell holds a
 `MessagePort` to the frame and relays action calls and results between the frame
 and Homestead's main process. The frame registers an action handler; Homestead
 forwards a call to it and returns its result.
+
+## app_actions
+
+An app declares its actions in `homestead.json`. The SDK exposes
+`homestead.action(name, handler)`, and the app registers a handler for each
+declared action. Homestead forwards a call only to a name the app registered; an
+unknown name is an error.

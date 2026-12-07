@@ -85,6 +85,13 @@ function createTools(context: ToolContext): ToolMap {
       additionalProperties: false,
     }, (args: EditAppFileArgs) => editAppFile(context.root, args)),
 
+    app_describe: make("app_describe", "Describe one application's homestead.json.", READ_ONLY, {
+      type: "object",
+      properties: { app: { type: "string" } },
+      required: ["app"],
+      additionalProperties: false,
+    }, (args: AppOnlyArgs) => describeApp(context.root, args)),
+
     app_invoke: make("app_invoke", "Call one action on an open application.", DESTRUCTIVE, {
       type: "object",
       properties: {
@@ -223,6 +230,13 @@ function editAppFile(root: string, args: EditAppFileArgs): { path: string } {
   return { path: args.path };
 }
 // d~end(+mcp_edit_app_file)
+
+// d~start(+mcp_app_describe, :mcp.app_describe)
+function describeApp(root: string, args: AppOnlyArgs): unknown {
+  const file = resolveAppPath(root, args.app, "homestead.json");
+  return JSON.parse(fs.readFileSync(file, "utf-8"));
+}
+// d~end(+mcp_app_describe)
 
 // d~start(+mcp_app_invoke, :mcp.app_invoke)
 function invokeApp(context: ToolContext, args: InvokeAppArgs): unknown {

@@ -1,10 +1,16 @@
-// The Homestead app SDK. The app loads it to receive action calls from the
-// invisible shell around its frame. The shell hands over one MessagePort; the
-// SDK answers calls on it.
+// The Homestead app SDK. The app loads it to publish actions and to receive
+// calls from the invisible shell around its frame. The shell hands over one
+// MessagePort; the SDK answers calls on it with the registered handlers.
 (function () {
-  const handlers = new Map([
-    ["hello", () => "hello from the app"],
-  ]);
+  const handlers = new Map();
+
+  // d~start(+app_actions_sdk, :sandbox.app_actions)
+  window.homestead = {
+    action(name, handler) {
+      handlers.set(name, handler);
+    },
+  };
+  // d~end(+app_actions_sdk)
 
   // d~start(+app_bridge_frame, :sandbox.app_bridge)
   window.addEventListener("message", (event) => {
