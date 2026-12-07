@@ -6,14 +6,16 @@ import path from "node:path";
 import { resolveAppPath, isSafeAppId } from "./paths.ts";
 
 test("resolves a path inside the app's app folder", () => {
+  const root = path.resolve("/apps");
   assert.equal(
-    resolveAppPath("/apps", "garden-planner", "index.html"),
-    path.join("/apps", "garden-planner", "app", "index.html")
+    resolveAppPath(root, "garden-planner", "index.html"),
+    path.join(root, "garden-planner", "app", "index.html")
   );
 });
 
 test("accepts an empty path as the app folder itself", () => {
-  assert.equal(resolveAppPath("/apps", "garden-planner", ""), path.join("/apps", "garden-planner", "app"));
+  const root = path.resolve("/apps");
+  assert.equal(resolveAppPath(root, "garden-planner", ""), path.join(root, "garden-planner", "app"));
 });
 
 test("isSafeAppId rejects traversal and separators", () => {
