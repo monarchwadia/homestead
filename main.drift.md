@@ -19,6 +19,16 @@ The primary audience is LLM enthusiasts who are not developers; developers are
 a secondary audience. The default experience assumes the user does not write or
 run code.
 
+## welcome
+
+The README is the front door, written for someone who does not write code. It
+explains, in plain words: what Homestead is (a local place to build small apps
+with your own AI); that it works with any agent that speaks MCP; the steps
+(install, connect an agent, make an app, tell the agent what to build); that an
+app must be open for the agent to change it; that everything stays on the user's
+machine; and where to find install instructions. It explains any technical word
+it uses, and assumes no developer background.
+
 ## human_control
 
 Some actions belong to the human alone: creating, deleting, opening, and closing
