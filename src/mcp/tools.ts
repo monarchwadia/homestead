@@ -1,9 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { resolveAppPath, isSafeAppId } from "./paths.ts";
+import { appHealth } from "../store/health.ts";
 import type { Tool, ToolMap, ToolAnnotations, ToolArgs } from "./server.ts";
 
-type Manifest = { id: string; name: string };
+type Manifest = { id: string; name: string; broken?: boolean };
+
+function allowDataFor(root: string, app: string): boolean {
+  return appHealth(path.join(root, app)).broken;
+}
 
 type ToolContext = {
   root: string;
@@ -148,13 +153,14 @@ function listApps(root: string): Manifest[] {
     .filter((entry) => entry.isDirectory() && isSafeAppId(entry.name))
     .map((entry) => readManifest(root, entry.name))
     .filter((record): record is Manifest => record !== null)
+    .map((record) => ({ ...record, broken: appHealth(path.join(root, record.id)).broken }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 // d~end(+mcp_list_apps)
 
 // d~start(+mcp_read_app_file, :mcp.read_app_file)
 function readAppFile(root: string, args: ReadAppFileArgs): string | { mimeType: string; data: string } {
-  const file = resolveAppPath(root, args.app, args.path);
+  const file = resolveAppPath(root, args.app, args.path, allowDataFor(root, args.app));
   const mimeType = IMAGE_TYPES[path.extname(file).toLowerCase()];
 
   if (mimeType) {
@@ -173,7 +179,7 @@ function readAppFile(root: string, args: ReadAppFileArgs): string | { mimeType: 
 
 // d~start(+mcp_list_app_files, :mcp.list_app_files)
 function listAppFiles(root: string, args: ListAppFilesArgs): string[] {
-  const appDir = resolveAppPath(root, args.app, "");
+  const appDir = resolveAppPath(root, args.app, "", allowDataFor(root, args.app));
   let files = walk(appDir);
 
   const prefix = args.path ? String(args.path).replace(/\/+$/, "") : undefined;
@@ -190,7 +196,7 @@ function listAppFiles(root: string, args: ListAppFilesArgs): string[] {
 
 // d~start(+mcp_search_app_files, :mcp.search_app_files)
 function searchAppFiles(root: string, args: SearchAppFilesArgs): Array<{ path: string; line: number; text: string }> {
-  const appDir = resolveAppPath(root, args.app, "");
+  const appDir = resolveAppPath(root, args.app, "", allowDataFor(root, args.app));
   const hits: Array<{ path: string; line: number; text: string }> = [];
   const glob = args.glob;
 
@@ -215,7 +221,7 @@ function searchAppFiles(root: string, args: SearchAppFilesArgs): Array<{ path: s
 
 // d~start(+mcp_write_app_file, :mcp.write_app_file)
 function writeAppFile(root: string, args: WriteAppFileArgs): { path: string; bytes: number } {
-  const file = resolveAppPath(root, args.app, args.path);
+  const file = resolveAppPath(root, args.app, args.path, allowDataFor(root, args.app));
   fs.mkdirSync(path.dirname(file), { recursive: true });
 
   const temp = `${file}.tmp-${process.pid}-${Date.now()}`;
@@ -228,7 +234,7 @@ function writeAppFile(root: string, args: WriteAppFileArgs): { path: string; byt
 
 // d~start(+mcp_edit_app_file, :mcp.edit_app_file)
 function editAppFile(root: string, args: EditAppFileArgs): { path: string } {
-  const file = resolveAppPath(root, args.app, args.path);
+  const file = resolveAppPath(root, args.app, args.path, allowDataFor(root, args.app));
   const text = fs.readFileSync(file, "utf-8");
 
   const occurrences = args.old_text ? text.split(args.old_text).length - 1 : 0;
@@ -242,6 +248,8 @@ function editAppFile(root: string, args: EditAppFileArgs): { path: string } {
 
 // d~start(+mcp_app_describe, :mcp.app_describe)
 function describeApp(root: string, args: AppOnlyArgs): unknown {
+  const health = appHealth(path.join(root, args.app));
+  if (health.broken) return { broken: true, reason: health.reason };
   const file = resolveAppPath(root, args.app, "homestead.json");
   return JSON.parse(fs.readFileSync(file, "utf-8"));
 }

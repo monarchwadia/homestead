@@ -19,8 +19,8 @@ The code and the data are separate, so a user can copy one without the other.
 ## app_list
 
 `listApps` reads every application folder under Homestead's data folder and
-returns each one's identity from `manifest.json`, sorted by name. A folder
-without a valid `manifest.json` is ignored.
+returns each one's identity from `manifest.json`, sorted by name, with `broken`
+set from the app's health. A folder without a valid `manifest.json` is ignored.
 
 ## app_create
 
@@ -35,3 +35,20 @@ An app's state is saved to `data/state.json` through one writer per app. The
 writer writes a temporary file, renames it over `state.json`, and keeps one
 `.bak` of the previous file. Writes for one app never interleave. Homestead
 keeps no history; the last write wins.
+
+## broken
+
+An app is **broken :-)** when Homestead cannot read its `homestead.json`, or its
+`dataSchema` does not match the one in `state.json`. A broken app still appears
+in `listApps`, marked broken. Opening it shows the "broken :-(" screen with the
+reason instead of the sandbox, so no half-initialized code runs.
+
+While an app is broken, the app edit tools may read and write everything under
+the application folder, so the agent can repair `data/`. While an app is not
+broken, the app edit tools cannot reach `data/`.
+
+## schema_compat
+
+`homestead.json` and `state.json` each may carry a `dataSchema`. Homestead
+compares them when it loads the app. A mismatch makes the app broken :-), so code
+never runs against data it was not written for.

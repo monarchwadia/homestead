@@ -2,6 +2,8 @@ import { BrowserWindow, session } from "electron";
 import path from "node:path";
 import { hardenSession } from "./security.ts";
 import { registerContentProtocols } from "./protocol.ts";
+import { appHealth } from "../store/health.ts";
+import { appDir } from "../store/index.ts";
 
 type AppRecord = { id: string; name: string };
 
@@ -29,8 +31,10 @@ function createAppWindow(record: AppRecord) {
     },
   });
 
+  const health = appHealth(appDir(record.id));
+  const status = health.broken ? `&status=broken&reason=${encodeURIComponent(health.reason || "")}` : "";
   win.loadURL(
-    `homestead://shell/index.html?app=${encodeURIComponent(record.id)}&name=${encodeURIComponent(record.name)}`
+    `homestead://shell/index.html?app=${encodeURIComponent(record.id)}&name=${encodeURIComponent(record.name)}${status}`
   );
 
   return win;

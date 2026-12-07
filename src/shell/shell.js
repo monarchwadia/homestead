@@ -9,6 +9,30 @@ const frame = document.getElementById("app-frame");
 let framePort = null;
 let dialogOpen = false;
 
+// d~start(+broken_screen, :store.broken)
+if (params.get("status") === "broken") {
+  frame.remove();
+  const reason = params.get("reason") || "This application cannot start.";
+  const screen = document.createElement("div");
+  screen.id = "broken";
+  screen.style.cssText =
+    "display:grid;place-items:center;height:calc(100vh - 44px);color:#e6edf3;font-family:system-ui,sans-serif;text-align:center;padding:2rem";
+  const box = document.createElement("div");
+  const heading = document.createElement("h1");
+  heading.textContent = "broken :-(";
+  heading.style.cssText = "margin:0 0 .5rem;font-size:2rem";
+  const detail = document.createElement("p");
+  detail.textContent = reason;
+  detail.style.cssText = "color:#9da7b3;max-width:32rem";
+  const ask = document.createElement("p");
+  ask.textContent = "Ask the agent to fix this application.";
+  ask.style.cssText = "color:#9da7b3";
+  box.append(heading, detail, ask);
+  screen.append(box);
+  document.body.append(screen);
+}
+// d~end(+broken_screen)
+
 // d~start(+shell_confirm_dialog, :sandbox.confirmation)
 function openDialog(title, content) {
   if (dialogOpen) return Promise.resolve({ ok: false, error: "A dialog is already open." });
@@ -84,5 +108,7 @@ window.homestead.onInvoke((message) => {
 });
 // d~end(+app_bridge_shell)
 
-frame.src = `app://${appId}/index.html`;
+if (params.get("status") !== "broken") {
+  frame.src = `app://${appId}/index.html`;
+}
 document.getElementById("home").addEventListener("click", () => window.homestead.goHome());

@@ -8,7 +8,7 @@ function isSafeAppId(id: unknown): boolean {
 }
 
 // d~start(+mcp_path_guard, :mcp.server)
-function resolveAppPath(root: string, appId: string, relativePath: string): string {
+function resolveAppPath(root: string, appId: string, relativePath: string, allowData = false): string {
   if (!isSafeAppId(appId)) {
     throw new Error(`Unknown application: ${JSON.stringify(appId)}`);
   }
@@ -19,7 +19,7 @@ function resolveAppPath(root: string, appId: string, relativePath: string): stri
     throw new Error("Path must be relative to the application folder.");
   }
 
-  const baseDir = path.resolve(root, appId, "app");
+  const baseDir = allowData ? path.resolve(root, appId) : path.resolve(root, appId, "app");
   const target = path.resolve(baseDir, relativePath);
   if (target !== baseDir && !target.startsWith(baseDir + path.sep)) {
     throw new Error("Path escapes the application folder.");

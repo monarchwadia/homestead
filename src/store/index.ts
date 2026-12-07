@@ -1,8 +1,9 @@
 import { app } from "electron";
 import fs from "node:fs";
 import path from "node:path";
+import { appHealth } from "./health.ts";
 
-type AppRecord = { id: string; name: string; createdAt?: string };
+type AppRecord = { id: string; name: string; createdAt?: string; broken?: boolean };
 
 function rootDir(): string {
   return path.join(app.getPath("userData"), "apps");
@@ -48,6 +49,7 @@ function listApps() {
     .filter((entry) => entry.isDirectory())
     .map((entry) => readManifest(entry.name))
     .filter((record): record is AppRecord => record !== null)
+    .map((record) => ({ ...record, broken: appHealth(appDir(record.id)).broken }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 // d~end(+app_list)

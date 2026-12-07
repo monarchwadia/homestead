@@ -31,8 +31,8 @@ advanced option, and Homestead persists that choice in its own data folder.
 
 ## list_apps
 
-`list_apps` returns every application as `{ id, name, createdAt }`, sorted by
-name. It reads `manifest.json`, and ignores any folder without a valid
+`list_apps` returns every application as `{ id, name, createdAt, broken }`,
+sorted by name. It reads `manifest.json`, and ignores any folder without a valid
 `manifest.json`.
 
 ## read_app_file
@@ -67,7 +67,8 @@ the same edit can never land in the wrong place.
 ## app_describe
 
 `app_describe` returns one app's `app/homestead.json`: the action registry and
-the prose each action carries for the agent.
+the prose each action carries for the agent. A broken app returns the reason
+instead.
 
 ## app_invoke
 
