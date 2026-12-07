@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain, protocol, clipboard } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { printLaunchBanner } from "./dev/index.ts";
-import { listApps, createApp, getApp, rootDir, dataDir, codeDir } from "./store/index.ts";
+import { listApps, createApp, getApp, setAppCard, rootDir, dataDir, codeDir } from "./store/index.ts";
 import { readState, writeState } from "./store/state.ts";
 import { actionRequiresConfirmation } from "./sandbox/confirmation.ts";
 import { validateActionInput } from "./sandbox/input.ts";
@@ -50,6 +50,10 @@ function registerIpc() {
     createAppWindow(record);
     return record;
   });
+
+  ipcMain.handle("homestead:set-app-card", (_event, id: string, patch: Parameters<typeof setAppCard>[1]) =>
+    setAppCard(id, patch)
+  );
 
   ipcMain.handle("homestead:open-app", (_event, id: string) => {
     const record = getApp(id);

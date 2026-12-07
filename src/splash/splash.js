@@ -1,119 +1,217 @@
-const menu = document.getElementById("menu");
-const newPanel = document.getElementById("new-panel");
-const openPanel = document.getElementById("open-panel");
-const agentPanel = document.getElementById("agent-panel");
-const newName = document.getElementById("new-name");
-const newError = document.getElementById("new-error");
-const appList = document.getElementById("app-list");
-const openEmpty = document.getElementById("open-empty");
-const agentUrl = document.getElementById("agent-url");
-const agentError = document.getElementById("agent-error");
-const agentPort = document.getElementById("agent-port");
-const agentAdvanced = document.getElementById("agent-advanced");
+const grid = document.getElementById("tray-grid");
+const dialog = document.getElementById("dialog");
 
-function showMenu() {
-  menu.hidden = false;
-  newPanel.hidden = true;
-  openPanel.hidden = true;
-  agentPanel.hidden = true;
-  newError.hidden = true;
-  newName.value = "";
+const SYSTEM = [
+  { key: "new", icon: "＋", title: "New app" },
+  { key: "connect", icon: "🔌", title: "Connect helper" },
+  { key: "help", icon: "?", title: "Help" },
+];
+
+function el(tag, props = {}, children = []) {
+  const node = document.createElement(tag);
+  Object.assign(node, props);
+  for (const child of children) node.append(child);
+  return node;
 }
 
-function showPanel(name) {
-  menu.hidden = true;
-  newPanel.hidden = name !== "new";
-  openPanel.hidden = name !== "open";
-  agentPanel.hidden = name !== "agent";
+function openSheet(title, build) {
+  dialog.replaceChildren();
+  const sheet = el("div", { className: "sheet" });
+  const close = () => dialog.close();
+  sheet.append(el("h2", { textContent: title }));
+  build(sheet, close);
+  dialog.append(sheet);
+  dialog.showModal();
 }
 
-function openNew() {
-  showPanel("new");
-  newName.focus();
-}
-
-async function openExisting() {
+// d~start(+splash_tray, :splash.launch_menu)
+async function render() {
+  grid.replaceChildren();
+  for (const card of SYSTEM) grid.append(systemCard(card));
   const apps = await window.homestead.listApps();
-
-  appList.replaceChildren();
-  openEmpty.hidden = apps.length > 0;
-
-  for (const app of apps) {
-    const item = document.createElement("li");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "app-item";
-    button.textContent = app.name;
-    button.addEventListener("click", () => window.homestead.openApp(app.id));
-    item.appendChild(button);
-    appList.appendChild(item);
-  }
-
-  showPanel("open");
+  for (const app of apps) grid.append(appCard(app));
 }
 
-// d~start(+agent_panel, :splash.agent_panel)
-async function openAgent() {
-  renderAgent(await window.homestead.agentInfo());
-  agentAdvanced.hidden = true;
-  showPanel("agent");
+function systemCard(card) {
+  const button = el("button", { className: "card system", type: "button" });
+  button.append(el("span", { className: "card-emoji", textContent: card.icon }));
+  button.append(el("span", { className: "card-title", textContent: card.title }));
+  button.addEventListener("click", () => {
+    if (card.key === "new") openNewApp();
+    else if (card.key === "connect") openConnect();
+    else openHelp();
+  });
+  return button;
 }
 
-function renderAgent(status) {
-  agentUrl.value = status?.url || "";
-  agentPort.value = status?.port ?? "";
-  agentError.textContent = status?.error?.message || "";
-  agentError.hidden = !status?.error;
+function appCard(app) {
+  const node = el("div", { className: "card app", role: "button", tabIndex: 0 });
+  node.style.background = app.card.bgColor;
+  node.style.color = app.card.textColor;
+  node.style.borderColor = app.card.borderColor;
+  node.append(el("span", { className: "card-emoji", textContent: app.card.emoji }));
+  node.append(el("span", { className: "card-title", textContent: app.card.title }));
+  const edit = el("button", { className: "card-edit", type: "button", title: "Edit card", textContent: "✎" });
+  edit.addEventListener("click", (event) => {
+    event.stopPropagation();
+    openCardEditor(app);
+  });
+  node.append(edit);
+  const open = () => window.homestead.openApp(app.id);
+  node.addEventListener("click", open);
+  node.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      open();
+    }
+  });
+  return node;
 }
+// d~end(+splash_tray)
 
-async function saveAgentPort() {
-  renderAgent(await window.homestead.setAgentPort(Number(agentPort.value)));
+// d~start(+splash_new_app, :splash.launch_menu)
+function openNewApp() {
+  openSheet("New app", (sheet, close) => {
+    const name = el("input", { type: "text", placeholder: "e.g. Garden Planner", autocomplete: "off", spellcheck: false });
+    const label = el("label", { textContent: "Name" });
+    label.append(name);
+    const error = el("p", { className: "error" });
+    const create = el("button", { className: "primary", type: "button", textContent: "Create" });
+    create.addEventListener("click", async () => {
+      try {
+        await window.homestead.createApp(name.value);
+        close();
+        await render();
+      } catch (caught) {
+        error.textContent = caught?.message || "Something went wrong.";
+      }
+    });
+    name.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") create.click();
+    });
+    const cancel = el("button", { type: "button", textContent: "Cancel" });
+    cancel.addEventListener("click", close);
+    sheet.append(label, error, el("div", { className: "row" }, [cancel, create]));
+    setTimeout(() => name.focus(), 0);
+  });
 }
+// d~end(+splash_new_app)
 
-async function copyAgentConfig() {
-  const status = await window.homestead.agentInfo();
-  if (!status?.url) return;
+// d~start(+splash_card_editor, :splash.card_editor)
+function openCardEditor(app) {
+  openSheet(`Card · ${app.card.title}`, (sheet, close) => {
+    const title = el("input", { type: "text", value: app.card.title, maxLength: 40 });
+    const titleLabel = el("label", { textContent: "Title" });
+    titleLabel.append(title);
+    const emoji = el("input", { type: "text", value: app.card.emoji, maxLength: 8 });
+    const emojiLabel = el("label", { textContent: "Emoji" });
+    emojiLabel.append(emoji);
+    sheet.append(titleLabel, emojiLabel);
 
-  const config = JSON.stringify(
-    {
-      mcpServers: {
-        homestead: { url: status.url },
-      },
-    },
-    null,
-    2
-  );
-  await window.homestead.copy(config);
+    const colors = {};
+    for (const [key, caption] of [
+      ["textColor", "Text"],
+      ["bgColor", "Fill"],
+      ["borderColor", "Border"],
+    ]) {
+      const input = el("input", { type: "color", value: app.card[key] });
+      colors[key] = input;
+      const colorLabel = el("label", { textContent: caption });
+      colorLabel.append(el("div", { className: "colorrow" }, [input]));
+      sheet.append(colorLabel);
+    }
+
+    const error = el("p", { className: "error" });
+    const save = el("button", { className: "primary", type: "button", textContent: "Save" });
+    save.addEventListener("click", async () => {
+      try {
+        await window.homestead.setAppCard(app.id, {
+          title: title.value,
+          emoji: emoji.value,
+          textColor: colors.textColor.value,
+          bgColor: colors.bgColor.value,
+          borderColor: colors.borderColor.value,
+        });
+        close();
+        await render();
+      } catch (caught) {
+        error.textContent = caught?.message || "Could not save.";
+      }
+    });
+    const cancel = el("button", { type: "button", textContent: "Cancel" });
+    cancel.addEventListener("click", close);
+    sheet.append(error, el("div", { className: "row" }, [cancel, save]));
+    setTimeout(() => title.focus(), 0);
+  });
 }
-// d~end(+agent_panel)
+// d~end(+splash_card_editor)
 
-document.getElementById("new-button").addEventListener("click", openNew);
-document.getElementById("open-button").addEventListener("click", openExisting);
-document.getElementById("agent-button").addEventListener("click", openAgent);
-document.getElementById("new-cancel").addEventListener("click", showMenu);
-document.getElementById("open-cancel").addEventListener("click", showMenu);
-document.getElementById("agent-back").addEventListener("click", showMenu);
-document.getElementById("agent-advanced-toggle").addEventListener("click", () => {
-  agentAdvanced.hidden = !agentAdvanced.hidden;
-});
-document.getElementById("agent-port-save").addEventListener("click", saveAgentPort);
-document.getElementById("agent-url-copy").addEventListener("click", () => window.homestead.copy(agentUrl.value));
-document.getElementById("agent-config").addEventListener("click", copyAgentConfig);
+// d~start(+splash_connection, :splash.connection)
+function openConnect() {
+  openSheet("Connect your helper", (sheet, close) => {
+    const steps = el("ol", { className: "steps" });
+    steps.append(el("li", { textContent: "Copy the config." }));
+    steps.append(el("li", { textContent: "Paste it into your AI app (Claude, Cursor, pi, …)." }));
+    steps.append(el("li", { textContent: "Ask it to build something." }));
+    const copyConfig = el("button", { className: "primary", type: "button", textContent: "Copy agent config" });
+    const error = el("p", { className: "error" });
+    const url = el("input", { type: "text", readOnly: true });
+    const urlCopy = el("button", { type: "button", textContent: "Copy" });
+    const urlLabel = el("label", { textContent: "Endpoint" });
+    urlLabel.append(el("div", { className: "colorrow" }, [url, urlCopy]));
+    const port = el("input", { type: "number", min: 0, max: 65535 });
+    const portSave = el("button", { type: "button", textContent: "Save & retry" });
+    const portLabel = el("label", { textContent: "Port" });
+    portLabel.append(el("div", { className: "colorrow" }, [port, portSave]));
+    const advanced = el("div", { hidden: true }, [urlLabel, portLabel]);
+    const advancedToggle = el("button", { type: "button", textContent: "Advanced" });
+    advancedToggle.addEventListener("click", () => {
+      advanced.hidden = !advanced.hidden;
+    });
+    const closeButton = el("button", { type: "button", textContent: "Close" });
+    closeButton.addEventListener("click", close);
 
-document.getElementById("new-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
+    const showStatus = async () => {
+      const status = await window.homestead.agentInfo();
+      url.value = status?.url || "";
+      port.value = status?.port ?? "";
+      error.textContent = status?.error?.message || "";
+    };
+    copyConfig.addEventListener("click", async () => {
+      const status = await window.homestead.agentInfo();
+      if (!status?.url) {
+        error.textContent = "The agent server is not running.";
+        return;
+      }
+      await window.homestead.copy(JSON.stringify({ mcpServers: { homestead: { url: status.url } } }, null, 2));
+      copyConfig.textContent = "Copied";
+      setTimeout(() => (copyConfig.textContent = "Copy agent config"), 1200);
+    });
+    urlCopy.addEventListener("click", () => window.homestead.copy(url.value));
+    portSave.addEventListener("click", async () => {
+      await window.homestead.setAgentPort(Number(port.value));
+      await showStatus();
+    });
 
-  const name = newName.value.trim();
-  if (!name) {
-    newError.textContent = "Enter a name for your application.";
-    newError.hidden = false;
-    return;
-  }
+    sheet.append(steps, copyConfig, error, advancedToggle, advanced, el("div", { className: "row" }, [closeButton]));
+    showStatus();
+  });
+}
+// d~end(+splash_connection)
 
-  try {
-    await window.homestead.createApp(name);
-  } catch (error) {
-    newError.textContent = error?.message || "Something went wrong.";
-    newError.hidden = false;
-  }
-});
+// d~start(+splash_help, :splash.help)
+function openHelp() {
+  openSheet("How Homestead works", (sheet, close) => {
+    const steps = el("ol", { className: "steps" });
+    steps.append(el("li", { textContent: "Connect your helper." }));
+    steps.append(el("li", { textContent: "Make an app." }));
+    steps.append(el("li", { textContent: "Open it." }));
+    steps.append(el("li", { textContent: "Tell your helper what to build." }));
+    const closeButton = el("button", { type: "button", textContent: "Close" });
+    closeButton.addEventListener("click", close);
+    sheet.append(steps, el("p", { textContent: "Everything stays on your machine." }), el("div", { className: "row" }, [closeButton]));
+  });
+}
+// d~end(+splash_help)
+
+render();

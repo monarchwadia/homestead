@@ -2,13 +2,26 @@
 
 ## launch_menu
 
-When Homestead starts it opens a splash window with two choices: New and Open.
-New asks for a name and creates an application; Open lists the existing
-applications and opens the one the user chooses.
+When Homestead starts it opens the control plane: a tray of cards. Three system
+cards are always present — New app, Connect helper, and Help — and each of the
+user's applications appears as a card. The tray is never empty and there is no
+separate empty state. The system cards are fixed; they cannot be edited.
 
-## agent_panel
+Selecting an application card opens that application's window. Selecting New app
+asks for a name and creates an application.
 
-The splash window offers a "Connect an agent" panel. It shows the MCP endpoint
-URL, lets the user copy it, and offers a ready-made MCP server configuration for
-the user's agent. When the agent server fails to start, the panel shows the
-error and an advanced setting to choose another port.
+## card_editor
+
+The pencil on an application card opens an editor for its title, emoji, text
+color, fill color, and border color. The editor saves through the same
+validation as the agent's `set_app_card` tool, and a rejection leaves the card
+unchanged.
+
+## connection
+
+The Connect helper card opens a panel with the one action that matters — Copy
+agent config — the steps to use it, and the endpoint and port under Advanced.
+
+## help
+
+The Help card opens a short guide to the four steps: connect, make, open, tell.

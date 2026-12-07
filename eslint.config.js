@@ -19,6 +19,8 @@ export default tseslint.config(
         location: "readonly",
         URLSearchParams: "readonly",
         MessageChannel: "readonly",
+        setTimeout: "readonly",
+        clearTimeout: "readonly",
       },
     },
   },

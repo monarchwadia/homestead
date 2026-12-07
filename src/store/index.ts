@@ -2,7 +2,7 @@ import { app } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { appHealth } from "./health.ts";
-import { resolveCard } from "./card.ts";
+import { resolveCard, normalizeCardPatch } from "./card.ts";
 import type { AppCard } from "./card.ts";
 
 type AppRecord = { id: string; name: string; createdAt?: string; broken?: boolean; card?: AppCard };
@@ -182,5 +182,17 @@ function starterPage(name: string): string {
 `;
 }
 
-export { listApps, createApp, getApp, appDir, codeDir, dataDir, rootDir };
+// d~start(+set_app_card_host, :store.app_card)
+function setAppCard(id: string, patch: Partial<AppCard>): AppCard {
+  if (!isSafeId(id)) throw new Error("Unknown application.");
+  const record = JSON.parse(fs.readFileSync(manifestPath(id), "utf-8"));
+  const { card, error } = normalizeCardPatch(patch);
+  if (error) throw new Error(error);
+  record.card = { ...(record.card ?? {}), ...card };
+  fs.writeFileSync(manifestPath(id), `${JSON.stringify(record, null, 2)}\n`);
+  return resolveCard(record);
+}
+// d~end(+set_app_card_host)
+
+export { listApps, createApp, getApp, setAppCard, appDir, codeDir, dataDir, rootDir };
 export type { AppRecord };
