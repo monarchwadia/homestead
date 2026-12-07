@@ -42,20 +42,33 @@ const pendingInvokes = new Map<string, PendingInvoke>();
 const appStates = new Map<string, Record<string, unknown>>();
 const appErrors = new Map<string, string>();
 
+function broadcastAppsChanged(): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    win.webContents.send("homestead:apps-changed");
+  }
+}
+
 function registerIpc() {
   ipcMain.handle("homestead:list-apps", () => listApps());
 
   ipcMain.handle("homestead:create-app", (_event, name: string) => {
     const record = createApp(name);
     createAppWindow(record);
+    broadcastAppsChanged();
     return record;
   });
 
-  ipcMain.handle("homestead:set-app-card", (_event, id: string, patch: Parameters<typeof setAppCard>[1]) =>
-    setAppCard(id, patch)
-  );
+  ipcMain.handle("homestead:set-app-card", (_event, id: string, patch: Parameters<typeof setAppCard>[1]) => {
+    const card = setAppCard(id, patch);
+    broadcastAppsChanged();
+    return card;
+  });
 
-  ipcMain.handle("homestead:archive-app", (_event, id: string, archived: boolean) => archiveApp(id, archived));
+  ipcMain.handle("homestead:archive-app", (_event, id: string, archived: boolean) => {
+    const record = archiveApp(id, archived);
+    broadcastAppsChanged();
+    return record;
+  });
 
   ipcMain.handle("homestead:open-app", (_event, id: string) => {
     const record = getApp(id);

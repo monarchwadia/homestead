@@ -25,6 +25,12 @@ or, if it cannot, to tell the human how, followed by the `mcpServers` JSON for
 the live endpoint. "Copy agent instructions" copies the whole message. The port
 sits under Advanced.
 
+## live_cards
+
+The tray updates cards in place as they change, whether the human edits one or
+the agent sets it, without rebuilding the tray. A color change eases over a short
+transition.
+
 ## archives
 
 The Archives card lists the archived applications, each with a Restore action.

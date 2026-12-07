@@ -26,11 +26,32 @@ function openSheet(title, build) {
 }
 
 // d~start(+splash_tray, :splash.launch_menu)
+const appCards = new Map();
+
 async function render() {
-  grid.replaceChildren();
-  for (const card of SYSTEM) grid.append(systemCard(card));
-  const apps = await window.homestead.listApps();
-  for (const app of apps) if (!app.archived) grid.append(appCard(app));
+  if (!grid.querySelector(".card.system")) {
+    for (const card of SYSTEM) grid.append(systemCard(card));
+  }
+  const apps = (await window.homestead.listApps()).filter((app) => !app.archived);
+  const seen = new Set();
+  for (const app of apps) {
+    seen.add(app.id);
+    const entry = appCards.get(app.id);
+    if (entry) {
+      entry.current.app = app;
+      applyCard(entry.node, app.card);
+    } else {
+      const created = createAppCard(app);
+      appCards.set(app.id, created);
+      grid.append(created.node);
+    }
+  }
+  for (const [id, entry] of appCards) {
+    if (!seen.has(id)) {
+      entry.node.remove();
+      appCards.delete(id);
+    }
+  }
 }
 
 function systemCard(card) {
@@ -46,17 +67,16 @@ function systemCard(card) {
   return button;
 }
 
-function appCard(app) {
+function createAppCard(app) {
+  const current = { app };
   const node = el("div", { className: "card app", role: "button", tabIndex: 0 });
-  node.style.background = app.card.bgColor;
-  node.style.color = app.card.textColor;
-  node.style.borderColor = app.card.borderColor;
-  node.append(el("span", { className: "card-emoji", textContent: app.card.emoji }));
-  node.append(el("span", { className: "card-title", textContent: app.card.title }));
+  node.append(el("span", { className: "card-emoji" }));
+  node.append(el("span", { className: "card-title" }));
+  applyCard(node, app.card);
   const edit = el("button", { className: "card-edit", type: "button", title: "Edit card", textContent: "✎" });
   edit.addEventListener("click", (event) => {
     event.stopPropagation();
-    openCardEditor(app);
+    openCardEditor(current, node);
   });
   const archive = el("button", { className: "card-archive", type: "button", title: "Archive", textContent: "📦" });
   archive.addEventListener("click", async (event) => {
@@ -65,7 +85,7 @@ function appCard(app) {
     await render();
   });
   node.append(el("span", { className: "card-actions" }, [edit, archive]));
-  const open = () => window.homestead.openApp(app.id);
+  const open = () => window.homestead.openApp(current.app.id);
   node.addEventListener("click", open);
   node.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
@@ -73,9 +93,19 @@ function appCard(app) {
       open();
     }
   });
-  return node;
+  return { node, current };
 }
 // d~end(+splash_tray)
+
+// d~start(+splash_live, :splash.live_cards)
+function applyCard(node, card) {
+  node.style.background = card.bgColor;
+  node.style.color = card.textColor;
+  node.style.borderColor = card.borderColor;
+  node.querySelector(".card-emoji").textContent = card.emoji;
+  node.querySelector(".card-title").textContent = card.title;
+}
+// d~end(+splash_live)
 
 // d~start(+splash_new_app, :splash.launch_menu)
 function openNewApp() {
@@ -106,12 +136,12 @@ function openNewApp() {
 // d~end(+splash_new_app)
 
 // d~start(+splash_card_editor, :splash.card_editor)
-function openCardEditor(app) {
-  openSheet(`Card · ${app.card.title}`, (sheet, close) => {
-    const title = el("input", { type: "text", value: app.card.title, maxLength: 40 });
+function openCardEditor(current, node) {
+  openSheet(`Card · ${current.app.card.title}`, (sheet, close) => {
+    const title = el("input", { type: "text", value: current.app.card.title, maxLength: 40 });
     const titleLabel = el("label", { textContent: "Title" });
     titleLabel.append(title);
-    const emoji = el("input", { type: "text", value: app.card.emoji, maxLength: 8 });
+    const emoji = el("input", { type: "text", value: current.app.card.emoji, maxLength: 8 });
     const emojiLabel = el("label", { textContent: "Emoji" });
     emojiLabel.append(emoji);
     sheet.append(titleLabel, emojiLabel);
@@ -122,24 +152,33 @@ function openCardEditor(app) {
       ["bgColor", "Fill"],
       ["borderColor", "Border"],
     ]) {
-      const input = el("input", { type: "color", value: app.card[key] });
+      const input = el("input", { type: "color", value: current.app.card[key] });
       colors[key] = input;
       const colorLabel = el("label", { textContent: caption });
       colorLabel.append(el("div", { className: "colorrow" }, [input]));
       sheet.append(colorLabel);
     }
 
+    const draft = () => ({
+      title: title.value,
+      emoji: emoji.value,
+      textColor: colors.textColor.value,
+      bgColor: colors.bgColor.value,
+      borderColor: colors.borderColor.value,
+    });
+    const preview = () => {
+      current.app = { ...current.app, card: { ...current.app.card, ...draft() } };
+      applyCard(node, current.app.card);
+    };
+    title.addEventListener("input", preview);
+    emoji.addEventListener("input", preview);
+    for (const input of Object.values(colors)) input.addEventListener("input", preview);
+
     const error = el("p", { className: "error" });
     const save = el("button", { className: "primary", type: "button", textContent: "Save" });
     save.addEventListener("click", async () => {
       try {
-        await window.homestead.setAppCard(app.id, {
-          title: title.value,
-          emoji: emoji.value,
-          textColor: colors.textColor.value,
-          bgColor: colors.bgColor.value,
-          borderColor: colors.borderColor.value,
-        });
+        await window.homestead.setAppCard(current.app.id, draft());
         close();
         await render();
       } catch (caught) {
@@ -147,7 +186,10 @@ function openCardEditor(app) {
       }
     });
     const cancel = el("button", { type: "button", textContent: "Cancel" });
-    cancel.addEventListener("click", close);
+    cancel.addEventListener("click", () => {
+      close();
+      render();
+    });
     sheet.append(error, el("div", { className: "row" }, [cancel, save]));
     setTimeout(() => title.focus(), 0);
   });
@@ -255,5 +297,9 @@ function openHelp() {
   });
 }
 // d~end(+splash_help)
+
+window.homestead.onAppsChanged(() => {
+  render();
+});
 
 render();
