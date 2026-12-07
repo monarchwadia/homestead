@@ -53,6 +53,12 @@ not parse the URL to learn its own identity.
 its saved state, so an app can render from state on first paint. If the frame is
 already ready when the app registers, the callback runs at once.
 
+## app_errors
+
+`homestead.error(error)` reports an error to Homestead, so the agent and the user
+can see it. An uncaught error in the app is reported the same way. Homestead
+keeps the last error per app, and `app_describe` returns it.
+
 ## confirmation
 
 Homestead draws every confirmation dialog in the shell around the app frame,

@@ -16,6 +16,7 @@ type ToolContext = {
   screenshotApp?: (app: string) => unknown;
   invokeApp?: (app: string, action: string, input: unknown) => unknown;
   readState?: (app: string, key: string) => unknown;
+  lastError?: (app: string) => string | undefined;
 };
 
 type ReadAppFileArgs = { app: string; path: string; offset?: number; limit?: number };
@@ -111,7 +112,7 @@ function createTools(context: ToolContext): ToolMap {
       properties: { app: { type: "string" } },
       required: ["app"],
       additionalProperties: false,
-    }, (args: AppOnlyArgs) => describeApp(context.root, args)),
+    }, (args: AppOnlyArgs) => describeApp(context, args)),
 
     app_invoke: make("app_invoke", "Call one action on an open application.", DESTRUCTIVE, {
       type: "object",
@@ -273,11 +274,13 @@ function editAppFile(root: string, args: EditAppFileArgs): { path: string } {
 // d~end(+mcp_edit_app_file)
 
 // d~start(+mcp_app_describe, :mcp.app_describe)
-function describeApp(root: string, args: AppOnlyArgs): unknown {
-  const health = appHealth(path.join(root, args.app));
+function describeApp(context: ToolContext, args: AppOnlyArgs): unknown {
+  const health = appHealth(path.join(context.root, args.app));
   if (health.broken) return { broken: true, reason: health.reason };
-  const file = resolveAppPath(root, args.app, "homestead.json");
-  return JSON.parse(fs.readFileSync(file, "utf-8"));
+  const file = resolveAppPath(context.root, args.app, "homestead.json");
+  const contract = JSON.parse(fs.readFileSync(file, "utf-8"));
+  const lastError = context.lastError?.(args.app);
+  return lastError ? { ...contract, lastError } : contract;
 }
 // d~end(+mcp_app_describe)
 

@@ -40,6 +40,19 @@
   };
   // d~end(+app_ready_sdk)
 
+  // d~start(+app_error_sdk, :sandbox.app_errors)
+  window.homestead.error = function reportError(error) {
+    if (port) port.postMessage({ type: "error", message: String((error && error.message) || error) });
+  };
+
+  window.addEventListener("error", (event) => {
+    window.homestead.error((event.error && event.error.message) || event.message);
+  });
+  window.addEventListener("unhandledrejection", (event) => {
+    window.homestead.error((event.reason && event.reason.message) || event.reason);
+  });
+  // d~end(+app_error_sdk)
+
   // d~start(+app_confirm_sdk, :sandbox.confirmation)
   window.homestead.confirm = function confirm(title, content) {
     return new Promise((resolve, reject) => {

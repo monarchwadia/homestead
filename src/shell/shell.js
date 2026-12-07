@@ -97,6 +97,8 @@ frame.addEventListener("load", async () => {
     } else if (message.type === "confirm") {
       const result = await openDialog(message.title, message.content);
       framePort.postMessage({ type: "confirm-result", id: message.id, ok: result.ok, error: result.error });
+    } else if (message.type === "error") {
+      window.homestead.appError(appId, message.message);
     }
   };
   frame.contentWindow.postMessage({ type: "homestead:port", state, app: { id: appId, name: appName } }, "*", [

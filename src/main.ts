@@ -40,6 +40,7 @@ let agentHost: AgentHost | null = null;
 let agentError: { message: string } | null = null;
 const pendingInvokes = new Map<string, PendingInvoke>();
 const appStates = new Map<string, Record<string, unknown>>();
+const appErrors = new Map<string, string>();
 
 function registerIpc() {
   ipcMain.handle("homestead:list-apps", () => listApps());
@@ -88,6 +89,11 @@ function registerIpc() {
     pendingInvokes.delete(message.id);
     if (message.ok) pending.resolve(message.value);
     else pending.reject(new Error(message.error || "The action failed."));
+  });
+
+  ipcMain.on("homestead:app-error", (_event, app: string, message: string) => {
+    appErrors.set(app, String(message));
+    console.error(`[app ${app}] ${message}`);
   });
 
   ipcMain.handle("homestead:get-state", (_event, app: string) => getAppState(app));
@@ -218,6 +224,7 @@ async function startAgentServerOn(port: number): Promise<AgentStatus> {
     screenshotApp: screenshotApplication,
     invokeApp: invokeApplication,
     readState: readApplicationState,
+    lastError: (app) => appErrors.get(app),
   });
 
   try {

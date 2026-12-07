@@ -23,6 +23,7 @@
     <spec id="sandbox.action_input" hash="b3b2aacacf4f5160c1840adc1c825854917c4d26" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_actions" hash="f75eeadc4c3e1df588863bf34c2fbdf286a91208" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_bridge" hash="1fac7a63fb9d1a98b650fcf7ae15a58e50241efc" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
+    <spec id="sandbox.app_errors" hash="4668ba6b9a4c64c052749771d56251b56d428e91" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_identity" hash="3d13e890d7ee11d0be2646f32ba588ffad87aa98" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_ready" hash="7778cbc621f776f1344bd9e7824fa25b66057d20" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_state" hash="8a50fb127f07c7ba25d6063d07c0c640d1c60d3c" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
@@ -43,49 +44,50 @@
     <marker id="action_input_guard" hash="b09a56c3ae3bbf97a085e1c53b484d62f98d3fd4" filepath="src/sandbox/input.ts" line="8" endline="46"></marker>
     <marker id="agent_panel" hash="a4fea692dcf57fe4d39f74e2b2fa1dc94f23dcb4" filepath="src/splash/splash.js" line="55" endline="88"></marker>
     <marker id="app_actions_sdk" hash="db9db3886b57e5678b3531e6bc5030a2780d9233" filepath="src/sdk/sdk.js" line="13" endline="19"></marker>
-    <marker id="app_bridge_frame" hash="cccc7358b8f83ea081a6c1c024de3fd7fed80651" filepath="src/sdk/sdk.js" line="57" endline="99"></marker>
-    <marker id="app_bridge_shell" hash="70c5c703d6ff652f94c11d6b542da1f749c4725c" filepath="src/shell/shell.js" line="85" endline="111"></marker>
-    <marker id="app_confirm_sdk" hash="dc43f41fe43c0518339a97745c80c4c36ea5aa5d" filepath="src/sdk/sdk.js" line="43" endline="55"></marker>
+    <marker id="app_bridge_frame" hash="cccc7358b8f83ea081a6c1c024de3fd7fed80651" filepath="src/sdk/sdk.js" line="70" endline="112"></marker>
+    <marker id="app_bridge_shell" hash="b93a7bc36d4e3f232dc19c310784477f4c196bde" filepath="src/shell/shell.js" line="85" endline="113"></marker>
+    <marker id="app_confirm_sdk" hash="dc43f41fe43c0518339a97745c80c4c36ea5aa5d" filepath="src/sdk/sdk.js" line="56" endline="68"></marker>
     <marker id="app_create" hash="36e2cbfbc82b0e914d8d52963b6f974ca0ac7a68" filepath="src/store/index.ts" line="62" endline="103"></marker>
+    <marker id="app_error_sdk" hash="b760098b823fb00b01a1a2a14bdead3822b11492" filepath="src/sdk/sdk.js" line="43" endline="54"></marker>
     <marker id="app_health" hash="f4ac682ad4eb3de468de91c3eaa33036ac5ea2f9" filepath="src/store/health.ts" line="6" endline="27"></marker>
-    <marker id="app_identity_sdk" hash="9348f35cac302cd1a1a15c99753a5d723bb85a1d" filepath="src/sdk/sdk.js" line="64" endline="66"></marker>
+    <marker id="app_identity_sdk" hash="9348f35cac302cd1a1a15c99753a5d723bb85a1d" filepath="src/sdk/sdk.js" line="77" endline="79"></marker>
     <marker id="app_layout" hash="fff590b66e0c4a48c8000e783a32e9d86f748a08" filepath="src/store/index.ts" line="16" endline="28"></marker>
     <marker id="app_list" hash="30b06f291f9546cef3875159401d9749b3f82fd4" filepath="src/store/index.ts" line="42" endline="55"></marker>
     <marker id="app_ready_sdk" hash="db9ac633bd5b26616e9e7c67215d8600a09ede11" filepath="src/sdk/sdk.js" line="33" endline="41"></marker>
     <marker id="app_state_sdk" hash="d6f348549597fad2b4d38530d5210fc6a58c4f71" filepath="src/sdk/sdk.js" line="21" endline="31"></marker>
     <marker id="app_window" hash="581842704e3120970731015735bbfef61e2903b6" filepath="src/sandbox/app_window.ts" line="10" endline="42"></marker>
     <marker id="broken_screen" hash="c9da010348c11265b5bba0aa2c29f56dbe3f3178" filepath="src/shell/shell.js" line="12" endline="34"></marker>
-    <marker id="confirm_host" hash="e99796c22e8a574c8bc9bf3bdf53f089526b0176" filepath="src/main.ts" line="151" endline="164"></marker>
+    <marker id="confirm_host" hash="e99796c22e8a574c8bc9bf3bdf53f089526b0176" filepath="src/main.ts" line="157" endline="170"></marker>
     <marker id="content_protocol" hash="8432d96c473942cb0fa496729009de58b562fe79" filepath="src/sandbox/protocol.ts" line="9" endline="25"></marker>
     <marker id="dev_launch_banner" hash="86bd6ea731a8786fd17dfb4a22bd6d01e5ddeada" filepath="src/dev/banner.ts" line="1" endline="36"></marker>
     <marker id="devcontainer_clipboard_osc52" hash="bbd13b9fef82286190fc308d85a8c920aff98c77" filepath=".devcontainer/devcontainer.json" line="12" endline="16"></marker>
     <marker id="harden_session" hash="11070c955c0ad0ef7735bad7b1a12771da9fcf3b" filepath="src/sandbox/security.ts" line="3" endline="16"></marker>
-    <marker id="invoke_app_host" hash="5ac94e119e7b02438142a945ae5051319d2946a0" filepath="src/main.ts" line="117" endline="141"></marker>
-    <marker id="mcp_app_describe" hash="e7ae155182b48fe260b9bc6f6fcc7a0f27f2282f" filepath="src/mcp/tools.ts" line="275" endline="282"></marker>
-    <marker id="mcp_app_invoke" hash="574b532fd452624db72d3328d8d76a9072fec8f8" filepath="src/mcp/tools.ts" line="284" endline="291"></marker>
-    <marker id="mcp_app_read_state" hash="cdd23c89d74ae73602f040899bb1c6bd1ccae729" filepath="src/mcp/tools.ts" line="293" endline="300"></marker>
-    <marker id="mcp_docs" hash="183dca6abd59d382a923e521318d0156524a2a52" filepath="src/mcp/tools.ts" line="157" endline="161"></marker>
-    <marker id="mcp_edit_app_file" hash="738d76dc7559621eb648c8863c5abe236aa8085d" filepath="src/mcp/tools.ts" line="261" endline="273"></marker>
+    <marker id="invoke_app_host" hash="5ac94e119e7b02438142a945ae5051319d2946a0" filepath="src/main.ts" line="123" endline="147"></marker>
+    <marker id="mcp_app_describe" hash="f0c45d5c6ef718a1d29557267483110f1a4ab8b7" filepath="src/mcp/tools.ts" line="276" endline="285"></marker>
+    <marker id="mcp_app_invoke" hash="574b532fd452624db72d3328d8d76a9072fec8f8" filepath="src/mcp/tools.ts" line="287" endline="294"></marker>
+    <marker id="mcp_app_read_state" hash="cdd23c89d74ae73602f040899bb1c6bd1ccae729" filepath="src/mcp/tools.ts" line="296" endline="303"></marker>
+    <marker id="mcp_docs" hash="183dca6abd59d382a923e521318d0156524a2a52" filepath="src/mcp/tools.ts" line="158" endline="162"></marker>
+    <marker id="mcp_edit_app_file" hash="738d76dc7559621eb648c8863c5abe236aa8085d" filepath="src/mcp/tools.ts" line="262" endline="274"></marker>
     <marker id="mcp_host" hash="00f71de254fa6aa41c22ca4e95dc6260869d2931" filepath="src/mcp/host.ts" line="11" endline="68"></marker>
-    <marker id="mcp_list_app_files" hash="d012ae74b837e581bdf3213b1a4c1f02633ca139" filepath="src/mcp/tools.ts" line="206" endline="221"></marker>
-    <marker id="mcp_list_apps" hash="41077b014320defdf0007db1c13bba1b6dcefba2" filepath="src/mcp/tools.ts" line="173" endline="185"></marker>
+    <marker id="mcp_list_app_files" hash="d012ae74b837e581bdf3213b1a4c1f02633ca139" filepath="src/mcp/tools.ts" line="207" endline="222"></marker>
+    <marker id="mcp_list_apps" hash="41077b014320defdf0007db1c13bba1b6dcefba2" filepath="src/mcp/tools.ts" line="174" endline="186"></marker>
     <marker id="mcp_path_guard" hash="d0f5ad40e1d162b5a11516d08b5887e4bf4dbe6d" filepath="src/mcp/paths.ts" line="10" endline="31"></marker>
     <marker id="mcp_port" hash="fdbce59f212f79f6f2235beb1a0fb6b877985292" filepath="src/mcp/port.ts" line="6" endline="25"></marker>
     <marker id="mcp_protocol" hash="42d7a4f520458def579517592ff4d135eeb6363b" filepath="src/mcp/server.ts" line="42" endline="105"></marker>
-    <marker id="mcp_read_app_file" hash="a0c3668be22357e914cba9dfdf701f98c79098b8" filepath="src/mcp/tools.ts" line="187" endline="204"></marker>
-    <marker id="mcp_reload_app" hash="41071b5cb04034fb1e6604c8c116c42bea62d764" filepath="src/mcp/tools.ts" line="302" endline="310"></marker>
-    <marker id="mcp_screenshot_app" hash="d04dff61d97799385f66e35d9631d7938b405ee5" filepath="src/mcp/tools.ts" line="312" endline="319"></marker>
-    <marker id="mcp_search_app_files" hash="a177f101286608f78e8510b62f0b5fdfb897bbe4" filepath="src/mcp/tools.ts" line="223" endline="246"></marker>
-    <marker id="mcp_server" hash="6a6346081bd2a7836af1df0d019a6bba682e5221" filepath="src/mcp/tools.ts" line="41" endline="149"></marker>
-    <marker id="mcp_skill" hash="be7c4df1233b28acb42985572e7876f38383345a" filepath="src/mcp/tools.ts" line="151" endline="155"></marker>
-    <marker id="mcp_write_app_file" hash="e04737ce30b0a190934c47ef0a13f95f7d239114" filepath="src/mcp/tools.ts" line="248" endline="259"></marker>
-    <marker id="read_app_state_host" hash="ee04aaabbd6cbdcbda4f5bbc798fa7e70d5c4404" filepath="src/main.ts" line="166" endline="170"></marker>
-    <marker id="reload_app_host" hash="6827ac9a6244a89d70de434f27cdfa20bda120c4" filepath="src/main.ts" line="172" endline="178"></marker>
-    <marker id="screenshot_app_host" hash="c2d5715a3f802f8e5e9c3322c37b7f2f07109e27" filepath="src/main.ts" line="180" endline="199"></marker>
+    <marker id="mcp_read_app_file" hash="a0c3668be22357e914cba9dfdf701f98c79098b8" filepath="src/mcp/tools.ts" line="188" endline="205"></marker>
+    <marker id="mcp_reload_app" hash="41071b5cb04034fb1e6604c8c116c42bea62d764" filepath="src/mcp/tools.ts" line="305" endline="313"></marker>
+    <marker id="mcp_screenshot_app" hash="d04dff61d97799385f66e35d9631d7938b405ee5" filepath="src/mcp/tools.ts" line="315" endline="322"></marker>
+    <marker id="mcp_search_app_files" hash="a177f101286608f78e8510b62f0b5fdfb897bbe4" filepath="src/mcp/tools.ts" line="224" endline="247"></marker>
+    <marker id="mcp_server" hash="106b618dcdf4be502e1ba34a88d31d9dbce9486a" filepath="src/mcp/tools.ts" line="42" endline="150"></marker>
+    <marker id="mcp_skill" hash="be7c4df1233b28acb42985572e7876f38383345a" filepath="src/mcp/tools.ts" line="152" endline="156"></marker>
+    <marker id="mcp_write_app_file" hash="e04737ce30b0a190934c47ef0a13f95f7d239114" filepath="src/mcp/tools.ts" line="249" endline="260"></marker>
+    <marker id="read_app_state_host" hash="ee04aaabbd6cbdcbda4f5bbc798fa7e70d5c4404" filepath="src/main.ts" line="172" endline="176"></marker>
+    <marker id="reload_app_host" hash="6827ac9a6244a89d70de434f27cdfa20bda120c4" filepath="src/main.ts" line="178" endline="184"></marker>
+    <marker id="screenshot_app_host" hash="c2d5715a3f802f8e5e9c3322c37b7f2f07109e27" filepath="src/main.ts" line="186" endline="205"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="36" endline="78"></marker>
     <marker id="splash_window" hash="8bdec5cf785654f5d737537acdaf327a81017f9a" filepath="src/splash/window.ts" line="4" endline="26"></marker>
     <marker id="state_write" hash="a95db491afc4cbca68999cd64049524b736d5998" filepath="src/store/state.ts" line="17" endline="28"></marker>
-    <marker id="window" hash="c2695fd70920929f081f6da225416ba5506aec87" filepath="src/main.ts" line="243" endline="251"></marker>
+    <marker id="window" hash="c2695fd70920929f081f6da225416ba5506aec87" filepath="src/main.ts" line="250" endline="258"></marker>
   </markers>
   <edges>
     <edge from="action_gate" to="sandbox.confirmation"></edge>
@@ -96,6 +98,7 @@
     <edge from="app_bridge_shell" to="sandbox.app_bridge"></edge>
     <edge from="app_confirm_sdk" to="sandbox.confirmation"></edge>
     <edge from="app_create" to="store.app_create"></edge>
+    <edge from="app_error_sdk" to="sandbox.app_errors"></edge>
     <edge from="app_health" to="store.broken"></edge>
     <edge from="app_health" to="store.schema_compat"></edge>
     <edge from="app_identity_sdk" to="sandbox.app_identity"></edge>

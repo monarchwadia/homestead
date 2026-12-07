@@ -111,6 +111,13 @@ test("app_describe returns one app's homestead.json", () => {
   assert.ok(described.actions.hello);
 });
 
+test("app_describe includes the last reported error", () => {
+  const { root } = fixture();
+  const tools = createTools({ root, lastError: (app) => (app === "garden-planner" ? "boom" : undefined) });
+  const described = tools.app_describe.call({ app: "garden-planner" }) as { lastError?: string };
+  assert.equal(described.lastError, "boom");
+});
+
 test("the skill tool returns the agent guide", () => {
   const { root } = fixture();
   const tools = createTools({ root });

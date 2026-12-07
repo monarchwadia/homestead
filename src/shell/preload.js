@@ -12,4 +12,5 @@ contextBridge.exposeInMainWorld("homestead", {
     ipcRenderer.on("homestead:confirm", (_event, message) => handler(message));
   },
   confirmResult: (message) => ipcRenderer.send("homestead:confirm-result", message),
+  appError: (app, message) => ipcRenderer.send("homestead:app-error", app, message),
 });
