@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("homestead", {
   goHome: () => ipcRenderer.send("homestead:go-home"),
+  toggleDevTools: () => ipcRenderer.send("homestead:toggle-devtools"),
   onInvoke: (handler) => {
     ipcRenderer.on("homestead:invoke", (_event, message) => handler(message));
   },

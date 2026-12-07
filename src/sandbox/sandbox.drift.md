@@ -22,6 +22,13 @@ A text file is served as UTF-8, so non-ASCII app content — an emoji, an accent
 a punctuation dash — renders as written instead of as mojibake. A file that is
 not a text type keeps its own content type.
 
+## devtools
+
+The human can open the developer tools for one application from its window: a
+`{ }` control in the bar toggles them for that window's own content, so the
+human can read the app's console, network, and DOM. It works in a packaged
+build, not only in development.
+
 ## app_bridge
 
 Homestead wraps the app frame in an invisible shell. The shell holds a

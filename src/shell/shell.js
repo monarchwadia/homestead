@@ -116,3 +116,4 @@ if (params.get("status") !== "broken") {
   frame.src = `app://${appId}/index.html`;
 }
 document.getElementById("home").addEventListener("click", () => window.homestead.goHome());
+document.getElementById("devtools").addEventListener("click", () => window.homestead.toggleDevTools());

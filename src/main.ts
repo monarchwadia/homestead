@@ -109,6 +109,12 @@ function registerIpc() {
     return record;
   });
 
+  // d~start(+app_devtools, :sandbox.devtools)
+  ipcMain.on("homestead:toggle-devtools", (event) => {
+    BrowserWindow.fromWebContents(event.sender)?.webContents.toggleDevTools();
+  });
+  // d~end(+app_devtools)
+
   ipcMain.on("homestead:go-home", (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (win) win.close();
