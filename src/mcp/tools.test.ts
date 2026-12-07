@@ -111,6 +111,21 @@ test("app_describe returns one app's homestead.json", () => {
   assert.ok(described.actions.hello);
 });
 
+test("write_app_file refuses a closed app", () => {
+  const { root } = fixture();
+  const tools = createTools({ root, isOpen: () => false });
+  assert.throws(() => tools.write_app_file.call({ app: "garden-planner", path: "x.txt", content: "hi" }), /open/i);
+});
+
+test("edit_app_file refuses a closed app", () => {
+  const { root } = fixture();
+  const tools = createTools({ root, isOpen: () => false });
+  assert.throws(
+    () => tools.edit_app_file.call({ app: "garden-planner", path: "index.html", old_text: "Hello", new_text: "Hi" }),
+    /open/i
+  );
+});
+
 test("app_describe includes the last reported error", () => {
   const { root } = fixture();
   const tools = createTools({ root, lastError: (app) => (app === "garden-planner" ? "boom" : undefined) });

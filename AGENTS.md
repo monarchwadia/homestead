@@ -17,6 +17,8 @@ Guidance for agents working in the Homestead repo.
   connection. This keeps `reload_app` and `screenshot_app` live against the
   running app windows.
 - **Tests use the built-in `node:test` runner.** Add no test framework.
+- **App file writes require the app to be open.** Read tools may run while the
+  app is closed; write and edit tools must not.
 
 ## Workflow
 

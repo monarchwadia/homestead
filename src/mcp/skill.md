@@ -12,8 +12,8 @@ opened; you never create, delete, open, or close one.
 3. `app_invoke` — call one action. It runs in the running app and returns the
    result. A confirmation-gated action prompts the human first.
 4. `app_read_state` — read one key of the app's saved state.
-5. `read_app_file`, `write_app_file`, `edit_app_file`, `list_app_files`,
-   `search_app_files` — work on the app's code, under `app/`.
+5. `read_app_file`, `list_app_files`, `search_app_files` — read the app's code.
+   `write_app_file` and `edit_app_file` change it, and need the app open.
 
 ## App layout
 

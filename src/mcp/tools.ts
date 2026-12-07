@@ -17,6 +17,7 @@ type ToolContext = {
   invokeApp?: (app: string, action: string, input: unknown) => unknown;
   readState?: (app: string, key: string) => unknown;
   lastError?: (app: string) => string | undefined;
+  isOpen?: (app: string) => boolean;
 };
 
 type ReadAppFileArgs = { app: string; path: string; offset?: number; limit?: number };
@@ -93,7 +94,7 @@ function createTools(context: ToolContext): ToolMap {
       properties: { app: { type: "string" }, path: { type: "string" }, content: { type: "string" } },
       required: ["app", "path", "content"],
       additionalProperties: false,
-    }, (args: WriteAppFileArgs) => writeAppFile(context.root, args)),
+    }, (args: WriteAppFileArgs) => writeAppFile(context, args)),
 
     edit_app_file: make("edit_app_file", "Replace one unique span of text in an application file.", DESTRUCTIVE, {
       type: "object",
@@ -105,7 +106,7 @@ function createTools(context: ToolContext): ToolMap {
       },
       required: ["app", "path", "old_text", "new_text"],
       additionalProperties: false,
-    }, (args: EditAppFileArgs) => editAppFile(context.root, args)),
+    }, (args: EditAppFileArgs) => editAppFile(context, args)),
 
     app_describe: make("app_describe", "Describe one application's homestead.json.", READ_ONLY, {
       type: "object",
@@ -247,8 +248,11 @@ function searchAppFiles(root: string, args: SearchAppFilesArgs): Array<{ path: s
 // d~end(+mcp_search_app_files)
 
 // d~start(+mcp_write_app_file, :mcp.write_app_file)
-function writeAppFile(root: string, args: WriteAppFileArgs): { path: string; bytes: number } {
-  const file = resolveAppPath(root, args.app, args.path, allowDataFor(root, args.app));
+function writeAppFile(context: ToolContext, args: WriteAppFileArgs): { path: string; bytes: number } {
+  if (context.isOpen && !context.isOpen(args.app)) {
+    throw new Error("Open the application before writing to it.");
+  }
+  const file = resolveAppPath(context.root, args.app, args.path, allowDataFor(context.root, args.app));
   fs.mkdirSync(path.dirname(file), { recursive: true });
 
   const temp = `${file}.tmp-${process.pid}-${Date.now()}`;
@@ -260,8 +264,11 @@ function writeAppFile(root: string, args: WriteAppFileArgs): { path: string; byt
 // d~end(+mcp_write_app_file)
 
 // d~start(+mcp_edit_app_file, :mcp.edit_app_file)
-function editAppFile(root: string, args: EditAppFileArgs): { path: string } {
-  const file = resolveAppPath(root, args.app, args.path, allowDataFor(root, args.app));
+function editAppFile(context: ToolContext, args: EditAppFileArgs): { path: string } {
+  if (context.isOpen && !context.isOpen(args.app)) {
+    throw new Error("Open the application before editing it.");
+  }
+  const file = resolveAppPath(context.root, args.app, args.path, allowDataFor(context.root, args.app));
   const text = fs.readFileSync(file, "utf-8");
 
   const occurrences = args.old_text ? text.split(args.old_text).length - 1 : 0;

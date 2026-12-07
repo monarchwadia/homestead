@@ -56,13 +56,15 @@ number. An optional glob narrows the files searched.
 
 `write_app_file` creates or overwrites one text file inside an application's
 `app/` folder. It creates missing parent folders and writes atomically, so a
-reader never sees a half-written file.
+reader never sees a half-written file. The application must be open; a write to
+a closed application is an error.
 
 ## edit_app_file
 
 `edit_app_file` replaces one exact span of text in an existing `app/` file. It
 fails without writing when the old text is absent or appears more than once, so
-the same edit can never land in the wrong place.
+the same edit can never land in the wrong place. The application must be open; an
+edit to a closed application is an error.
 
 ## skill
 
