@@ -19,7 +19,7 @@
   },
   "keywords": [],
   "author": "Monarch Wadia <4856944+monarchwadia@users.noreply.github.com>",
-  "license": "ISC",
+  "license": "MIT",
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "26.6.11",

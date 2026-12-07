@@ -17,6 +17,7 @@ files:
   - "!src/**/*.test.ts"
   - "!src/**/*.drift.md"
   - package.json
+  - LICENSE
 
 # Keep real files on disk (asar off): the app serves its own files over a
 # custom protocol with file URLs, and reads the user's data folders directly.
