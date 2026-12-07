@@ -10,7 +10,7 @@ import { actionRequiresConfirmation } from "./sandbox/confirmation.ts";
 import { validateActionInput } from "./sandbox/input.ts";
 import { registerContentProtocols } from "./sandbox/protocol.ts";
 import { createAppWindow } from "./sandbox/app_window.ts";
-import { DebugLog, normalizeDebugEvent } from "./sandbox/debug.ts";
+import { DebugLog, consoleEntry, errorEntry, networkEntry } from "./sandbox/debug.ts";
 import { createSplashWindow } from "./splash/window.ts";
 import { createTools } from "./mcp/tools.ts";
 import { startMcpHost } from "./mcp/host.ts";
@@ -184,34 +184,39 @@ function openAppWindow(record: { id: string; name: string }): BrowserWindow {
 function startDebugCapture(win: BrowserWindow, app: string): void {
   const log = new DebugLog();
   debugLogs.set(app, log);
-  const debuggerApi = win.webContents.debugger;
+  const appSession = win.webContents.session;
+  const urls = { urls: ["http://*/*", "https://*/*"] };
+
+  // console-message sees the app's frame too, unlike a debugger attached to the
+  // shell, because the app runs in a cross-origin iframe.
+  const onConsole = (_event: unknown, level: unknown, message: unknown) => log.push(consoleEntry(level, message));
+  const onFail = (_event: unknown, code: unknown, description: unknown) =>
+    log.push(errorEntry(`Failed to load: ${String(description || code)}`));
+  const onGone = (_event: unknown, details: { reason?: string }) =>
+    log.push(errorEntry(`Renderer gone: ${details?.reason || "unknown"}`));
+  const onCompleted = (details: Parameters<typeof networkEntry>[0]) => {
+    const entry = networkEntry(details);
+    if (entry) log.push(entry);
+  };
+  const onError = (details: Parameters<typeof networkEntry>[0]) => {
+    const entry = networkEntry(details);
+    if (entry) log.push(entry);
+  };
+
+  win.webContents.on("console-message", onConsole);
+  win.webContents.on("did-fail-load", onFail);
+  win.webContents.on("render-process-gone", onGone);
+  appSession.webRequest.onCompleted(urls, onCompleted);
+  appSession.webRequest.onErrorOccurred(urls, onError);
+
   win.webContents.once("destroyed", () => {
-    try {
-      if (debuggerApi.isAttached()) debuggerApi.detach();
-    } catch {
-      // The window is already gone.
-    }
+    win.webContents.removeListener("console-message", onConsole);
+    win.webContents.removeListener("did-fail-load", onFail);
+    win.webContents.removeListener("render-process-gone", onGone);
+    appSession.webRequest.onCompleted(urls, null);
+    appSession.webRequest.onErrorOccurred(urls, null);
     debugLogs.delete(app);
   });
-  try {
-    debuggerApi.attach("1.3");
-  } catch {
-    return;
-  }
-  debuggerApi.on("message", (_event, method, params) => {
-    const entry = normalizeDebugEvent(method, params);
-    if (entry) log.push(entry);
-  });
-  const enable = () => {
-    for (const domain of ["Runtime.enable", "Log.enable", "Network.enable"]) {
-      debuggerApi.sendCommand(domain).catch(() => {});
-    }
-  };
-  // The renderer target does not exist until the page loads, so enabling
-  // straight after attach fails. Enable on each load, and once now in case the
-  // page is already there.
-  win.webContents.on("did-finish-load", enable);
-  enable();
 }
 // d~end(+debug_capture_host)
 

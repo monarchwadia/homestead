@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DebugLog, normalizeDebugEvent } from "./debug.ts";
+import { DebugLog, consoleEntry, errorEntry, networkEntry } from "./debug.ts";
 
 test("the log keeps the newest entries up to its bound", () => {
   const log = new DebugLog(3);
@@ -15,51 +15,34 @@ test("list returns the last n entries", () => {
   assert.deepEqual(log.list(0), []);
 });
 
-test("a console call becomes a console entry", () => {
-  const entry = normalizeDebugEvent("Runtime.consoleAPICalled", {
-    type: "error",
-    args: [{ value: "boom" }, { value: 42 }, { description: "Error: nope" }],
-  });
-  assert.equal(entry?.kind, "console");
-  assert.equal(entry?.level, "error");
-  assert.equal(entry?.text, "boom 42 Error: nope");
+test("a console message names its level", () => {
+  const entry = consoleEntry("2", "something looks off");
+  assert.equal(entry.kind, "console");
+  assert.equal(entry.level, "warning");
+  assert.equal(entry.text, "something looks off");
 });
 
-test("an uncaught error becomes an error entry", () => {
-  const entry = normalizeDebugEvent("Runtime.exceptionThrown", {
-    exceptionDetails: { exception: { description: "TypeError: x is not a function" } },
-  });
-  assert.equal(entry?.kind, "error");
-  assert.match(entry?.text ?? "", /TypeError/);
-});
-
-test("a log entry keeps its url", () => {
-  const entry = normalizeDebugEvent("Log.entryAdded", {
-    entry: { level: "warning", text: "Refused to load the script", url: "https://x/y.js" },
-  });
-  assert.equal(entry?.kind, "log");
-  assert.equal(entry?.url, "https://x/y.js");
+test("an error entry keeps the reason", () => {
+  const entry = errorEntry("Failed to load: ERR_CONNECTION_REFUSED");
+  assert.equal(entry.kind, "error");
+  assert.match(entry.text, /ERR_CONNECTION_REFUSED/);
 });
 
 test("only failed or error network responses are kept", () => {
-  assert.equal(
-    normalizeDebugEvent("Network.responseReceived", { response: { status: 200, url: "https://x/ok" } }),
-    null
-  );
-  const entry = normalizeDebugEvent("Network.responseReceived", {
-    response: { status: 404, statusText: "Not Found", url: "https://x/missing" },
-  });
+  assert.equal(networkEntry({ statusCode: 200, url: "https://x/ok", method: "GET" }), null);
+  const entry = networkEntry({ statusCode: 404, url: "https://x/missing", method: "GET" });
   assert.equal(entry?.kind, "network");
   assert.equal(entry?.status, 404);
   assert.equal(entry?.url, "https://x/missing");
 });
 
-test("a failed request becomes a network entry", () => {
-  const entry = normalizeDebugEvent("Network.loadingFailed", { errorText: "net::ERR_BLOCKED_BY_CLIENT" });
-  assert.equal(entry?.kind, "network");
-  assert.match(entry?.text ?? "", /ERR_BLOCKED/);
+test("a completed request is not an error", () => {
+  assert.equal(networkEntry({ error: "net::OK", statusCode: 200, url: "https://x/ok" }), null);
 });
 
-test("unknown events are ignored", () => {
-  assert.equal(normalizeDebugEvent("Runtime.executionContextCreated", {}), null);
+test("a failed request keeps its error and url", () => {
+  const entry = networkEntry({ error: "net::ERR_BLOCKED_BY_CLIENT", url: "https://x/y.js" });
+  assert.equal(entry?.kind, "network");
+  assert.match(entry?.text ?? "", /ERR_BLOCKED/);
+  assert.equal(entry?.url, "https://x/y.js");
 });

@@ -31,11 +31,10 @@ build, not only in development.
 
 ## debug_capture
 
-While an application's window is open, Homestead attaches to that window's
-content and collects a debug stream: console messages, uncaught errors, log
-entries, and failed or error network responses. The stream is bounded, newest
-last, and discarded when the window closes. Capturing changes nothing about the
-app.
+While an application's window is open, Homestead listens to that window and
+collects a debug stream: console messages, uncaught errors, page-load failures,
+and failed or error network responses. The stream is bounded, newest last, and
+discarded when the window closes. Capturing changes nothing about the app.
 
 ## app_bridge
 
