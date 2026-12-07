@@ -168,15 +168,11 @@ function openConnect() {
     const instructions = el("textarea", { className: "instructions", readOnly: true, rows: 10, spellcheck: false });
     const copyInstructions = el("button", { className: "primary", type: "button", textContent: "Copy agent instructions" });
     const error = el("p", { className: "error" });
-    const url = el("input", { type: "text", readOnly: true });
-    const urlCopy = el("button", { type: "button", textContent: "Copy" });
-    const urlLabel = el("label", { textContent: "Endpoint" });
-    urlLabel.append(el("div", { className: "colorrow" }, [url, urlCopy]));
     const port = el("input", { type: "number", min: 0, max: 65535 });
-    const portSave = el("button", { type: "button", textContent: "Save & retry" });
+    const portSave = el("button", { type: "button", textContent: "Save" });
     const portLabel = el("label", { textContent: "Port" });
     portLabel.append(el("div", { className: "colorrow" }, [port, portSave]));
-    const advanced = el("div", { hidden: true }, [urlLabel, portLabel]);
+    const advanced = el("div", { hidden: true }, [portLabel]);
     const advancedToggle = el("button", { type: "button", textContent: "Advanced" });
     advancedToggle.addEventListener("click", () => {
       advanced.hidden = !advanced.hidden;
@@ -186,7 +182,6 @@ function openConnect() {
 
     const showStatus = async () => {
       const status = await window.homestead.agentInfo();
-      url.value = status?.url || "";
       port.value = status?.port ?? "";
       error.textContent = status?.error?.message || "";
       instructions.value = agentInstructions(status?.url || "http://127.0.0.1:4319/mcp");
@@ -196,7 +191,6 @@ function openConnect() {
       copyInstructions.textContent = "Copied";
       setTimeout(() => (copyInstructions.textContent = "Copy agent instructions"), 1200);
     });
-    urlCopy.addEventListener("click", () => window.homestead.copy(url.value));
     portSave.addEventListener("click", async () => {
       await window.homestead.setAgentPort(Number(port.value));
       await showStatus();

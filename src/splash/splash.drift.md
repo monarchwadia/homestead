@@ -22,8 +22,8 @@ unchanged.
 The Connect helper card opens a panel that shows the agent instructions in full:
 a plain-text message that tells an agent to configure itself with this server,
 or, if it cannot, to tell the human how, followed by the `mcpServers` JSON for
-the live endpoint. "Copy agent instructions" copies the whole message. The raw
-endpoint and the port sit under Advanced.
+the live endpoint. "Copy agent instructions" copies the whole message. The port
+sits under Advanced.
 
 ## archives
 
