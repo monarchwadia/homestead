@@ -1,7 +1,10 @@
 import { app, BrowserWindow, ipcMain, protocol, clipboard } from "electron";
+import fs from "node:fs";
+import path from "node:path";
 import { printLaunchBanner } from "./dev/index.ts";
-import { listApps, createApp, getApp, rootDir, dataDir } from "./store/index.ts";
+import { listApps, createApp, getApp, rootDir, dataDir, codeDir } from "./store/index.ts";
 import { readState, writeState } from "./store/state.ts";
+import { actionRequiresConfirmation } from "./sandbox/confirmation.ts";
 import { registerContentProtocols } from "./sandbox/protocol.ts";
 import { createAppWindow } from "./sandbox/app_window.ts";
 import { createSplashWindow } from "./splash/window.ts";
@@ -111,9 +114,14 @@ function appWindowFor(id: string): BrowserWindow | null {
 }
 
 // d~start(+invoke_app_host, :mcp.app_invoke)
-function invokeApplication(app: string, action: string, input: unknown): Promise<unknown> {
+async function invokeApplication(app: string, action: string, input: unknown): Promise<unknown> {
   const win = appWindowFor(app);
-  if (!win) return Promise.reject(new Error(`Application "${app}" is not open.`));
+  if (!win) throw new Error(`Application "${app}" is not open.`);
+
+  if (actionRequiresConfirmation(readContract(app), action)) {
+    const ok = await confirmWithShell(win, "Confirm action", `The agent asks to run "${action}".`);
+    if (!ok) throw new Error("The user canceled the action.");
+  }
 
   const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   return new Promise((resolve, reject) => {
@@ -126,6 +134,29 @@ function invokeApplication(app: string, action: string, input: unknown): Promise
   });
 }
 // d~end(+invoke_app_host)
+
+function readContract(app: string): unknown {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(codeDir(app), "homestead.json"), "utf-8"));
+  } catch {
+    return null;
+  }
+}
+
+// d~start(+confirm_host, :sandbox.confirmation)
+function confirmWithShell(win: BrowserWindow, title: string, content: string): Promise<boolean> {
+  const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return new Promise((resolve) => {
+    const listener = (_event: unknown, message: { id: string; ok: boolean }) => {
+      if (message.id !== id) return;
+      ipcMain.off("homestead:confirm-result", listener);
+      resolve(message.ok);
+    };
+    ipcMain.on("homestead:confirm-result", listener);
+    win.webContents.send("homestead:confirm", { id, title, content });
+  });
+}
+// d~end(+confirm_host)
 
 // d~start(+read_app_state_host, :mcp.app_read_state)
 function readApplicationState(app: string, key: string): Promise<unknown> {

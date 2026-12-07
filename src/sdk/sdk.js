@@ -1,9 +1,10 @@
 // The Homestead app SDK. The app loads it to publish actions, read and write
-// its state, and receive calls from the invisible shell around its frame. The
-// shell hands over one MessagePort; the SDK answers calls on it with the
-// registered handlers.
+// its state, ask the human to confirm, and receive calls from the invisible
+// shell around its frame. The shell hands over one MessagePort; the SDK answers
+// calls on it with the registered handlers.
 (function () {
   const handlers = new Map();
+  const pendingConfirms = new Map();
   let port = null;
   let state = {};
 
@@ -27,6 +28,20 @@
   };
   // d~end(+app_state_sdk)
 
+  // d~start(+app_confirm_sdk, :sandbox.confirmation)
+  window.homestead.confirm = function confirm(title, content) {
+    return new Promise((resolve, reject) => {
+      if (!port) {
+        reject(new Error("Homestead is not connected."));
+        return;
+      }
+      const id = `confirm-${Math.random().toString(16).slice(2)}`;
+      pendingConfirms.set(id, { resolve, reject });
+      port.postMessage({ type: "confirm", id, title, content });
+    });
+  };
+  // d~end(+app_confirm_sdk)
+
   // d~start(+app_bridge_frame, :sandbox.app_bridge)
   window.addEventListener("message", (event) => {
     if (!event.data || event.data.type !== "homestead:port" || !event.ports || !event.ports[0]) {
@@ -36,7 +51,18 @@
     state = event.data.state || {};
     port.onmessage = (messageEvent) => {
       const message = messageEvent.data;
-      if (!message || message.type !== "invoke") return;
+      if (!message) return;
+
+      if (message.type === "confirm-result") {
+        const pending = pendingConfirms.get(message.id);
+        if (!pending) return;
+        pendingConfirms.delete(message.id);
+        if (message.ok) pending.resolve(true);
+        else pending.reject(new Error(message.error || "The user canceled."));
+        return;
+      }
+
+      if (message.type !== "invoke") return;
 
       if (message.action === "__state_get") {
         const key = message.input && message.input.key;

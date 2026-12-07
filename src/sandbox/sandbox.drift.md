@@ -35,3 +35,15 @@ unknown name is an error.
 The SDK exposes `homestead.state.get(key)` and `homestead.state.set(key, value)`.
 An app's state carries over between runs. Homestead gives the frame the saved
 state when the frame starts, and it saves a change to `data/state.json`.
+
+## confirmation
+
+Homestead draws every confirmation dialog in the shell around the app frame,
+never inside the sandbox. `homestead.confirm(title, content)` returns a promise
+that settles when the human answers. The dialog offers OK and Cancel only.
+
+An action declared confirmation-gated in `homestead.json` prompts before
+Homestead dispatches it. An action's handler may also await `homestead.confirm`.
+
+Only one dialog is open at a time. A confirmation request that arrives while a
+dialog is open fails immediately instead of queueing.

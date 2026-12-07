@@ -7,19 +7,72 @@ document.title = appName;
 
 const frame = document.getElementById("app-frame");
 let framePort = null;
+let dialogOpen = false;
+
+// d~start(+shell_confirm_dialog, :sandbox.confirmation)
+function openDialog(title, content) {
+  if (dialogOpen) return Promise.resolve({ ok: false, error: "A dialog is already open." });
+  dialogOpen = true;
+  return new Promise((resolve) => {
+    const overlay = document.createElement("div");
+    overlay.id = "confirm-overlay";
+    overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:10";
+
+    const box = document.createElement("div");
+    box.style.cssText =
+      "background:#161b22;color:#e6edf3;padding:1.25rem 1.5rem;border-radius:10px;max-width:28rem;font-family:system-ui,sans-serif";
+    const heading = document.createElement("h2");
+    heading.textContent = title;
+    heading.style.cssText = "margin:0 0 .5rem;font-size:1.1rem";
+    const body = document.createElement("p");
+    body.textContent = content;
+    body.style.cssText = "margin:0 0 1rem;color:#9da7b3";
+
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:.5rem;justify-content:flex-end";
+    const cancel = document.createElement("button");
+    cancel.id = "confirm-cancel";
+    cancel.textContent = "Cancel";
+    const ok = document.createElement("button");
+    ok.id = "confirm-ok";
+    ok.textContent = "OK";
+
+    const finish = (result) => {
+      overlay.remove();
+      dialogOpen = false;
+      resolve(result);
+    };
+    cancel.addEventListener("click", () => finish({ ok: false }));
+    ok.addEventListener("click", () => finish({ ok: true }));
+
+    row.append(cancel, ok);
+    box.append(heading, body, row);
+    overlay.append(box);
+    document.body.append(overlay);
+  });
+}
+// d~end(+shell_confirm_dialog)
+
+window.homestead.onConfirm(async (message) => {
+  const result = await openDialog(message.title, message.content);
+  window.homestead.confirmResult({ id: message.id, ok: result.ok, error: result.error });
+});
 
 // d~start(+app_bridge_shell, :sandbox.app_bridge)
 frame.addEventListener("load", async () => {
   const state = await window.homestead.getState(appId);
   const channel = new MessageChannel();
   framePort = channel.port1;
-  framePort.onmessage = (event) => {
+  framePort.onmessage = async (event) => {
     const message = event.data;
     if (!message) return;
     if (message.type === "result") {
       window.homestead.invokeResult(message);
     } else if (message.type === "state:set") {
       window.homestead.setState(appId, message.key, message.value);
+    } else if (message.type === "confirm") {
+      const result = await openDialog(message.title, message.content);
+      framePort.postMessage({ type: "confirm-result", id: message.id, ok: result.ok, error: result.error });
     }
   };
   frame.contentWindow.postMessage({ type: "homestead:port", state }, "*", [channel.port2]);
