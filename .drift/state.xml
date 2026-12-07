@@ -8,6 +8,7 @@
     <spec id="mcp.app_describe" hash="6a96ec64db2f5cd84ebdc6f3c5abe3a0e81af0d2" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.app_invoke" hash="8411fd12a41fcd8ac9ed871572c0cb5f0b04bd06" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.app_read_state" hash="c2aba2648a49c418ea259cf2e944d344fccd9d97" filepath="src/mcp/mcp.drift.md" line="0"></spec>
+    <spec id="mcp.docs" hash="bb53689754894c30bd6b897569d0235e124957d3" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.edit_app_file" hash="4244e2f3ec55e6828589a67a995b1e785a4d5014" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.list_app_files" hash="e5b245125b1664c09d0cc9029862a29590424175" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.list_apps" hash="e4c99248ad2b2ae490af3723a3388b7fcafea0a1" filepath="src/mcp/mcp.drift.md" line="0"></spec>
@@ -17,6 +18,7 @@
     <spec id="mcp.screenshot_app" hash="c7ee8bf8ab1b36e99baf089434815ebeab9ad841" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.search_app_files" hash="79fc36ac37e9285b14c3b5e3710093fa01e68db4" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.server" hash="8455849c564421230b3601ddb89e5019a2ba8a75" filepath="src/mcp/mcp.drift.md" line="0"></spec>
+    <spec id="mcp.skill" hash="7e7cec00beaffc6886ac4919f96bf9ade6e3134c" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.write_app_file" hash="2b9ca8b41cd2c8fac89a97463f12f16287235a5b" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="sandbox.app_actions" hash="f75eeadc4c3e1df588863bf34c2fbdf286a91208" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_bridge" hash="1fac7a63fb9d1a98b650fcf7ae15a58e50241efc" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
@@ -53,22 +55,24 @@
     <marker id="devcontainer_clipboard_osc52" hash="bbd13b9fef82286190fc308d85a8c920aff98c77" filepath=".devcontainer/devcontainer.json" line="12" endline="16"></marker>
     <marker id="harden_session" hash="11070c955c0ad0ef7735bad7b1a12771da9fcf3b" filepath="src/sandbox/security.ts" line="3" endline="16"></marker>
     <marker id="invoke_app_host" hash="21a5fc35b296a934df1be328f52cf753181da901" filepath="src/main.ts" line="116" endline="136"></marker>
-    <marker id="mcp_app_describe" hash="e7ae155182b48fe260b9bc6f6fcc7a0f27f2282f" filepath="src/mcp/tools.ts" line="249" endline="256"></marker>
-    <marker id="mcp_app_invoke" hash="574b532fd452624db72d3328d8d76a9072fec8f8" filepath="src/mcp/tools.ts" line="258" endline="265"></marker>
-    <marker id="mcp_app_read_state" hash="cdd23c89d74ae73602f040899bb1c6bd1ccae729" filepath="src/mcp/tools.ts" line="267" endline="274"></marker>
-    <marker id="mcp_edit_app_file" hash="738d76dc7559621eb648c8863c5abe236aa8085d" filepath="src/mcp/tools.ts" line="235" endline="247"></marker>
+    <marker id="mcp_app_describe" hash="e7ae155182b48fe260b9bc6f6fcc7a0f27f2282f" filepath="src/mcp/tools.ts" line="275" endline="282"></marker>
+    <marker id="mcp_app_invoke" hash="574b532fd452624db72d3328d8d76a9072fec8f8" filepath="src/mcp/tools.ts" line="284" endline="291"></marker>
+    <marker id="mcp_app_read_state" hash="cdd23c89d74ae73602f040899bb1c6bd1ccae729" filepath="src/mcp/tools.ts" line="293" endline="300"></marker>
+    <marker id="mcp_docs" hash="183dca6abd59d382a923e521318d0156524a2a52" filepath="src/mcp/tools.ts" line="157" endline="161"></marker>
+    <marker id="mcp_edit_app_file" hash="738d76dc7559621eb648c8863c5abe236aa8085d" filepath="src/mcp/tools.ts" line="261" endline="273"></marker>
     <marker id="mcp_host" hash="00f71de254fa6aa41c22ca4e95dc6260869d2931" filepath="src/mcp/host.ts" line="11" endline="68"></marker>
-    <marker id="mcp_list_app_files" hash="d012ae74b837e581bdf3213b1a4c1f02633ca139" filepath="src/mcp/tools.ts" line="180" endline="195"></marker>
-    <marker id="mcp_list_apps" hash="41077b014320defdf0007db1c13bba1b6dcefba2" filepath="src/mcp/tools.ts" line="147" endline="159"></marker>
+    <marker id="mcp_list_app_files" hash="d012ae74b837e581bdf3213b1a4c1f02633ca139" filepath="src/mcp/tools.ts" line="206" endline="221"></marker>
+    <marker id="mcp_list_apps" hash="41077b014320defdf0007db1c13bba1b6dcefba2" filepath="src/mcp/tools.ts" line="173" endline="185"></marker>
     <marker id="mcp_path_guard" hash="d0f5ad40e1d162b5a11516d08b5887e4bf4dbe6d" filepath="src/mcp/paths.ts" line="10" endline="31"></marker>
     <marker id="mcp_port" hash="fdbce59f212f79f6f2235beb1a0fb6b877985292" filepath="src/mcp/port.ts" line="6" endline="25"></marker>
-    <marker id="mcp_protocol" hash="63acd37e26a21d6046f2f9737750d78766aaf5f4" filepath="src/mcp/server.ts" line="42" endline="103"></marker>
-    <marker id="mcp_read_app_file" hash="a0c3668be22357e914cba9dfdf701f98c79098b8" filepath="src/mcp/tools.ts" line="161" endline="178"></marker>
-    <marker id="mcp_reload_app" hash="41071b5cb04034fb1e6604c8c116c42bea62d764" filepath="src/mcp/tools.ts" line="276" endline="284"></marker>
-    <marker id="mcp_screenshot_app" hash="d04dff61d97799385f66e35d9631d7938b405ee5" filepath="src/mcp/tools.ts" line="286" endline="293"></marker>
-    <marker id="mcp_search_app_files" hash="a177f101286608f78e8510b62f0b5fdfb897bbe4" filepath="src/mcp/tools.ts" line="197" endline="220"></marker>
-    <marker id="mcp_server" hash="ef176fef339de2926f463aeeb3535a72fa62d9c5" filepath="src/mcp/tools.ts" line="41" endline="135"></marker>
-    <marker id="mcp_write_app_file" hash="e04737ce30b0a190934c47ef0a13f95f7d239114" filepath="src/mcp/tools.ts" line="222" endline="233"></marker>
+    <marker id="mcp_protocol" hash="42d7a4f520458def579517592ff4d135eeb6363b" filepath="src/mcp/server.ts" line="42" endline="105"></marker>
+    <marker id="mcp_read_app_file" hash="a0c3668be22357e914cba9dfdf701f98c79098b8" filepath="src/mcp/tools.ts" line="187" endline="204"></marker>
+    <marker id="mcp_reload_app" hash="41071b5cb04034fb1e6604c8c116c42bea62d764" filepath="src/mcp/tools.ts" line="302" endline="310"></marker>
+    <marker id="mcp_screenshot_app" hash="d04dff61d97799385f66e35d9631d7938b405ee5" filepath="src/mcp/tools.ts" line="312" endline="319"></marker>
+    <marker id="mcp_search_app_files" hash="a177f101286608f78e8510b62f0b5fdfb897bbe4" filepath="src/mcp/tools.ts" line="223" endline="246"></marker>
+    <marker id="mcp_server" hash="6a6346081bd2a7836af1df0d019a6bba682e5221" filepath="src/mcp/tools.ts" line="41" endline="149"></marker>
+    <marker id="mcp_skill" hash="be7c4df1233b28acb42985572e7876f38383345a" filepath="src/mcp/tools.ts" line="151" endline="155"></marker>
+    <marker id="mcp_write_app_file" hash="e04737ce30b0a190934c47ef0a13f95f7d239114" filepath="src/mcp/tools.ts" line="248" endline="259"></marker>
     <marker id="read_app_state_host" hash="ee04aaabbd6cbdcbda4f5bbc798fa7e70d5c4404" filepath="src/main.ts" line="161" endline="165"></marker>
     <marker id="reload_app_host" hash="6827ac9a6244a89d70de434f27cdfa20bda120c4" filepath="src/main.ts" line="167" endline="173"></marker>
     <marker id="screenshot_app_host" hash="c2d5715a3f802f8e5e9c3322c37b7f2f07109e27" filepath="src/main.ts" line="175" endline="194"></marker>
@@ -105,6 +109,7 @@
     <edge from="mcp_app_describe" to="mcp.app_describe"></edge>
     <edge from="mcp_app_invoke" to="mcp.app_invoke"></edge>
     <edge from="mcp_app_read_state" to="mcp.app_read_state"></edge>
+    <edge from="mcp_docs" to="mcp.docs"></edge>
     <edge from="mcp_edit_app_file" to="mcp.edit_app_file"></edge>
     <edge from="mcp_host" to="mcp.server"></edge>
     <edge from="mcp_list_app_files" to="mcp.list_app_files"></edge>
@@ -117,6 +122,7 @@
     <edge from="mcp_screenshot_app" to="mcp.screenshot_app"></edge>
     <edge from="mcp_search_app_files" to="mcp.search_app_files"></edge>
     <edge from="mcp_server" to="mcp.server"></edge>
+    <edge from="mcp_skill" to="mcp.skill"></edge>
     <edge from="mcp_write_app_file" to="mcp.write_app_file"></edge>
     <edge from="read_app_state_host" to="mcp.app_read_state"></edge>
     <edge from="reload_app_host" to="mcp.reload_app"></edge>

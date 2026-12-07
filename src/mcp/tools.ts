@@ -47,6 +47,20 @@ function createTools(context: ToolContext): ToolMap {
       additionalProperties: false,
     }, () => listApps(context.root)),
 
+    CALL_ME_FIRST_homestead_mcp_skill: make(
+      "CALL_ME_FIRST_homestead_mcp_skill",
+      "Read Homestead's agent guide first, before any other tool.",
+      READ_ONLY,
+      { type: "object", properties: {}, additionalProperties: false },
+      () => readSkill()
+    ),
+
+    homestead_docs: make("homestead_docs", "Read Homestead's documentation of its screens.", READ_ONLY, {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    }, () => readDocs()),
+
     read_app_file: make("read_app_file", "Read one file inside an application.", READ_ONLY, {
       type: "object",
       properties: {
@@ -133,6 +147,18 @@ function createTools(context: ToolContext): ToolMap {
   };
 }
 // d~end(+mcp_server)
+
+// d~start(+mcp_skill, :mcp.skill)
+function readSkill(): string {
+  return fs.readFileSync(path.join(import.meta.dirname, "skill.md"), "utf-8");
+}
+// d~end(+mcp_skill)
+
+// d~start(+mcp_docs, :mcp.docs)
+function readDocs(): string {
+  return fs.readFileSync(path.join(import.meta.dirname, "docs.md"), "utf-8");
+}
+// d~end(+mcp_docs)
 
 function make<A extends ToolArgs>(
   name: string,

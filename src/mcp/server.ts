@@ -71,6 +71,8 @@ function createMcpServer({
           protocolVersion: params?.protocolVersion || DEFAULT_PROTOCOL,
           capabilities: { tools: { listChanged: false } },
           serverInfo,
+          instructions:
+            "Call CALL_ME_FIRST_homestead_mcp_skill first to understand how to work with Homestead.",
         });
       case "notifications/initialized":
       case "notifications/cancelled":

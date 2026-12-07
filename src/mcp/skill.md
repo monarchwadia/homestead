@@ -1,0 +1,43 @@
+# Homestead agent guide
+
+Homestead is a local creative space. Each application is a self-contained page
+that the human creates, opens, and closes. You work inside an app the human has
+opened; you never create, delete, open, or close one.
+
+## The loop
+
+1. `list_apps` — find the open application. Its `id` is how you name it.
+2. `app_describe` — read the app's `homestead.json`: the actions it publishes and
+   the prose for each. A broken app returns the reason.
+3. `app_invoke` — call one action. It runs in the running app and returns the
+   result. A confirmation-gated action prompts the human first.
+4. `app_read_state` — read one key of the app's saved state.
+5. `read_app_file`, `write_app_file`, `edit_app_file`, `list_app_files`,
+   `search_app_files` — work on the app's code, under `app/`.
+
+## App layout
+
+- `manifest.json` — the app's identity. Not yours to edit.
+- `app/` — the code: `homestead.json`, `index.html`, `assets/`.
+- `data/` — the app's saved state. Off limits unless the app is broken :-).
+
+## Building apps
+
+An app publishes actions in `homestead.json` and registers them in JavaScript
+with `homestead.action(name, handler)`. It reads and writes `homestead.state`.
+It can ask the human with `await homestead.confirm(title, content)`.
+
+When you change an app's code, call `reload_app` so the human sees it.
+
+## Broken :-)
+
+If `homestead.json` is unreadable or the data doesn't match its `dataSchema`, the
+app opens to a broken :-) screen. Repair the code, or the data under `data/`,
+then reload.
+
+## Best practices
+
+- Prefer an action over editing state directly. Build the door, don't force it.
+- Gate a destructive action with `confirm: true` in `homestead.json`, or
+  `await homestead.confirm` in the handler.
+- Read `homestead_docs` to understand the screens the human sees.

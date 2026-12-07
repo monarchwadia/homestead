@@ -111,6 +111,18 @@ test("app_describe returns one app's homestead.json", () => {
   assert.ok(described.actions.hello);
 });
 
+test("the skill tool returns the agent guide", () => {
+  const { root } = fixture();
+  const tools = createTools({ root });
+  assert.match(tools.CALL_ME_FIRST_homestead_mcp_skill.call({}) as string, /agent guide/i);
+});
+
+test("homestead_docs returns screen documentation", () => {
+  const { root } = fixture();
+  const tools = createTools({ root });
+  assert.match(tools.homestead_docs.call({}) as string, /screen/i);
+});
+
 test("annotations mark reads read-only and writes destructive", () => {
   const { root } = fixture();
   const tools = createTools({ root });

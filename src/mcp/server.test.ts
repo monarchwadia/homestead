@@ -72,6 +72,12 @@ test("a thrown tool error becomes an isError result, not a transport error", asy
   assert.match(res.result.content[0].text, /nope/);
 });
 
+test("initialize tells the agent to call the skill first", async () => {
+  const server = createMcpServer({ tools: fakeTools() });
+  const res = (await server.handle({ jsonrpc: "2.0", id: 9, method: "initialize" })) as any;
+  assert.match(res.result.instructions, /CALL_ME_FIRST_homestead_mcp_skill/);
+});
+
 test("an unknown method is a JSON-RPC error", async () => {
   const server = createMcpServer({ tools: fakeTools() });
   const res = (await server.handle({ jsonrpc: "2.0", id: 6, method: "does/not/exist" })) as any;

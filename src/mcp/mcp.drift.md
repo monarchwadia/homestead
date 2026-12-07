@@ -64,6 +64,16 @@ reader never sees a half-written file.
 fails without writing when the old text is absent or appears more than once, so
 the same edit can never land in the wrong place.
 
+## skill
+
+`CALL_ME_FIRST_homestead_mcp_skill` returns Homestead's agent guide. The server's
+initialize response tells the agent to call it first, before any other tool.
+
+## docs
+
+`homestead_docs` returns Homestead's own documentation: a description of every
+screen, so the agent can reason about what the user sees.
+
 ## app_describe
 
 `app_describe` returns one app's `app/homestead.json`: the action registry and
