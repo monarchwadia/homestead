@@ -22,6 +22,12 @@ unchanged.
 The Connect helper card opens a panel with the one action that matters — Copy
 agent config — the steps to use it, and the endpoint and port under Advanced.
 
+## archives
+
+The Archives card lists the archived applications, each with a Restore action.
+An archived application is hidden from the tray; the human archives it from its
+card and restores it here. Only the human archives or restores an application.
+
 ## help
 
 The Help card opens a short guide to the four steps: connect, make, open, tell.

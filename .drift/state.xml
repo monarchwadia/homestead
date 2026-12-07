@@ -33,6 +33,7 @@
     <spec id="sandbox.confirmation" hash="2ccdeb81c7517e8431ea111fb71ac328983c7bbb" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.content_protocol" hash="e988b0da3ad8ec2cf6854f104f09ded77eb1d528" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.local_isolation" hash="171e00753371ca318af34069bca21c1292465270" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
+    <spec id="splash.archives" hash="2e3c1fc2a66f6c9a46e749e9dc9b376e1e67ce13" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.card_editor" hash="486bde5ee9b0724d55aee0127993074a07c375d0" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.connection" hash="46e52f3fb92e76f4695f2ce39c3e0e152fbac148" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.help" hash="b91fe651c9114eb6cc71180e196505e11e8988e4" filepath="src/splash/splash.drift.md" line="0"></spec>
@@ -97,11 +98,12 @@
     <marker id="screenshot_app_host" hash="c2d5715a3f802f8e5e9c3322c37b7f2f07109e27" filepath="src/main.ts" line="192" endline="211"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="195" endline="205"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="36" endline="78"></marker>
-    <marker id="splash_card_editor" hash="6f2dfe1e0fc758574a78bf1ef5346d9d9deaca12" filepath="src/splash/splash.js" line="100" endline="147"></marker>
-    <marker id="splash_connection" hash="e65f8db2ba98eeea5c986238f9d7898cf33686e1" filepath="src/splash/splash.js" line="149" endline="200"></marker>
-    <marker id="splash_help" hash="065b1faa37d02085dd0d0ddaa5c3a64ebc944b52" filepath="src/splash/splash.js" line="202" endline="215"></marker>
-    <marker id="splash_new_app" hash="ae566eadcdd709814d9f7f3e64548859c70c81ab" filepath="src/splash/splash.js" line="72" endline="98"></marker>
-    <marker id="splash_tray" hash="13a9d6a7e6535200118f8ffbc2205f7028e3b14e" filepath="src/splash/splash.js" line="27" endline="70"></marker>
+    <marker id="splash_archives" hash="1ed6080e699a5109ffd5d9c74089de4a917277eb" filepath="src/splash/splash.js" line="210" endline="239"></marker>
+    <marker id="splash_card_editor" hash="6f2dfe1e0fc758574a78bf1ef5346d9d9deaca12" filepath="src/splash/splash.js" line="108" endline="155"></marker>
+    <marker id="splash_connection" hash="e65f8db2ba98eeea5c986238f9d7898cf33686e1" filepath="src/splash/splash.js" line="157" endline="208"></marker>
+    <marker id="splash_help" hash="065b1faa37d02085dd0d0ddaa5c3a64ebc944b52" filepath="src/splash/splash.js" line="241" endline="254"></marker>
+    <marker id="splash_new_app" hash="ae566eadcdd709814d9f7f3e64548859c70c81ab" filepath="src/splash/splash.js" line="80" endline="106"></marker>
+    <marker id="splash_tray" hash="1ee32504e9acfe57fb867b9b35d259b702ffdbbb" filepath="src/splash/splash.js" line="28" endline="78"></marker>
     <marker id="splash_window" hash="a1f1eaa3577ca2d212edb0820be4de91779372a6" filepath="src/splash/window.ts" line="4" endline="27"></marker>
     <marker id="state_write" hash="a95db491afc4cbca68999cd64049524b736d5998" filepath="src/store/state.ts" line="17" endline="28"></marker>
     <marker id="welcome_readme" hash="c0cc7838fc14eb9d3a5bb7d9014c1865de8941d3" filepath="README.md" line="1" endline="51"></marker>
@@ -168,6 +170,7 @@
     <edge from="screenshot_app_host" to="mcp.screenshot_app"></edge>
     <edge from="set_app_card_host" to="store.app_card"></edge>
     <edge from="shell_confirm_dialog" to="sandbox.confirmation"></edge>
+    <edge from="splash_archives" to="splash.archives"></edge>
     <edge from="splash_card_editor" to="splash.card_editor"></edge>
     <edge from="splash_connection" to="splash.connection"></edge>
     <edge from="splash_help" to="splash.help"></edge>

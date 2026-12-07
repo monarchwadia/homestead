@@ -90,22 +90,46 @@ body {
   margin-bottom: 0.4rem;
 }
 
-.card-edit {
+.card-actions {
   position: absolute;
-  top: 0.45rem;
-  right: 0.45rem;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  opacity: 0;
+}
+
+.card:hover .card-actions,
+.card:focus-within .card-actions {
+  opacity: 1;
+}
+
+.card-actions button {
   border: 0;
   border-radius: 8px;
   background: #21262d;
   color: #e6edf3;
-  padding: 0.15rem 0.45rem;
   cursor: pointer;
-  opacity: 0;
+  line-height: 1;
 }
 
-.card:hover .card-edit,
-.card:focus-within .card-edit {
-  opacity: 1;
+.card-edit {
+  font-size: 2.4rem;
+  padding: 0.1rem 0.3rem;
+}
+
+.card-archive {
+  font-size: 1rem;
+  padding: 0.35rem 0.45rem;
+}
+
+.archive-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0;
 }
 
 dialog {

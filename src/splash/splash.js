@@ -2,9 +2,10 @@ const grid = document.getElementById("tray-grid");
 const dialog = document.getElementById("dialog");
 
 const SYSTEM = [
-  { key: "new", icon: "＋", title: "New app" },
+  { key: "new", icon: "🥚", title: "New app" },
   { key: "connect", icon: "🔌", title: "Connect helper" },
-  { key: "help", icon: "?", title: "Help" },
+  { key: "help", icon: "🧑‍🌾", title: "Help" },
+  { key: "archives", icon: "📦", title: "Archives" },
 ];
 
 function el(tag, props = {}, children = []) {
@@ -29,7 +30,7 @@ async function render() {
   grid.replaceChildren();
   for (const card of SYSTEM) grid.append(systemCard(card));
   const apps = await window.homestead.listApps();
-  for (const app of apps) grid.append(appCard(app));
+  for (const app of apps) if (!app.archived) grid.append(appCard(app));
 }
 
 function systemCard(card) {
@@ -39,6 +40,7 @@ function systemCard(card) {
   button.addEventListener("click", () => {
     if (card.key === "new") openNewApp();
     else if (card.key === "connect") openConnect();
+    else if (card.key === "archives") openArchives();
     else openHelp();
   });
   return button;
@@ -56,7 +58,13 @@ function appCard(app) {
     event.stopPropagation();
     openCardEditor(app);
   });
-  node.append(edit);
+  const archive = el("button", { className: "card-archive", type: "button", title: "Archive", textContent: "📦" });
+  archive.addEventListener("click", async (event) => {
+    event.stopPropagation();
+    await window.homestead.archiveApp(app.id, true);
+    await render();
+  });
+  node.append(el("span", { className: "card-actions" }, [edit, archive]));
   const open = () => window.homestead.openApp(app.id);
   node.addEventListener("click", open);
   node.addEventListener("keydown", (event) => {
@@ -198,6 +206,37 @@ function openConnect() {
   });
 }
 // d~end(+splash_connection)
+
+// d~start(+splash_archives, :splash.archives)
+function openArchives() {
+  openSheet("Archives", (sheet, close) => {
+    const list = el("div");
+    const build = async () => {
+      const apps = (await window.homestead.listApps()).filter((app) => app.archived);
+      list.replaceChildren();
+      if (apps.length === 0) list.append(el("p", { textContent: "Nothing archived." }));
+      for (const app of apps) {
+        const restore = el("button", { type: "button", textContent: "Restore" });
+        restore.addEventListener("click", async () => {
+          await window.homestead.archiveApp(app.id, false);
+          await build();
+          await render();
+        });
+        list.append(
+          el("div", { className: "archive-row" }, [
+            el("span", { textContent: `${app.card.emoji} ${app.card.title}` }),
+            restore,
+          ])
+        );
+      }
+    };
+    const closeButton = el("button", { type: "button", textContent: "Close" });
+    closeButton.addEventListener("click", close);
+    sheet.append(list, el("div", { className: "row" }, [closeButton]));
+    build();
+  });
+}
+// d~end(+splash_archives)
 
 // d~start(+splash_help, :splash.help)
 function openHelp() {
