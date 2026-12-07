@@ -29,7 +29,7 @@
     <spec id="sandbox.app_ready" hash="7778cbc621f776f1344bd9e7824fa25b66057d20" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_state" hash="8a50fb127f07c7ba25d6063d07c0c640d1c60d3c" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.confirmation" hash="2ccdeb81c7517e8431ea111fb71ac328983c7bbb" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
-    <spec id="sandbox.content_protocol" hash="5d0446289d390877f741639400e2d5cdf993460d" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
+    <spec id="sandbox.content_protocol" hash="e988b0da3ad8ec2cf6854f104f09ded77eb1d528" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.local_isolation" hash="171e00753371ca318af34069bca21c1292465270" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="splash.agent_panel" hash="fbc74a5a233de766e99f4184d42b9f3a7800aed3" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.launch_menu" hash="969fa39a0352d6c7a81dfcadc1c4f2532a168274" filepath="src/splash/splash.drift.md" line="0"></spec>
@@ -61,7 +61,7 @@
     <marker id="atomic_write" hash="2254c9332d29a2da909aa34524d7978f47a16a1f" filepath="src/mcp/atomic.ts" line="4" endline="11"></marker>
     <marker id="broken_screen" hash="c9da010348c11265b5bba0aa2c29f56dbe3f3178" filepath="src/shell/shell.js" line="12" endline="34"></marker>
     <marker id="confirm_host" hash="e99796c22e8a574c8bc9bf3bdf53f089526b0176" filepath="src/main.ts" line="157" endline="170"></marker>
-    <marker id="content_protocol" hash="8432d96c473942cb0fa496729009de58b562fe79" filepath="src/sandbox/protocol.ts" line="9" endline="25"></marker>
+    <marker id="content_protocol" hash="3d6d76928abd518e6afae239a195af26c211f81d" filepath="src/sandbox/protocol.ts" line="11" endline="29"></marker>
     <marker id="dev_launch_banner" hash="86bd6ea731a8786fd17dfb4a22bd6d01e5ddeada" filepath="src/dev/banner.ts" line="1" endline="36"></marker>
     <marker id="devcontainer_clipboard_osc52" hash="bbd13b9fef82286190fc308d85a8c920aff98c77" filepath=".devcontainer/devcontainer.json" line="12" endline="16"></marker>
     <marker id="harden_session" hash="11070c955c0ad0ef7735bad7b1a12771da9fcf3b" filepath="src/sandbox/security.ts" line="3" endline="16"></marker>
