@@ -143,7 +143,7 @@ function starterPage(name: string): string {
       body {
         margin: 0; min-height: 100vh; display: grid; place-items: center;
         font-family: system-ui, sans-serif; color: #e6edf3;
-        background: radial-gradient(circle at 30% 20%, #17324a, #0d1117 70%);
+        background: #0d1117;
       }
       main { text-align: center; padding: 2rem; }
       h1 { margin: 0 0 .5rem; font-size: 2rem; }
