@@ -101,3 +101,21 @@ application; it never changes it.
 
 Export rejects an unknown application, an id that is not filesystem-safe, and
 an application folder that cannot be read. A rejection writes no file.
+
+## app_import
+
+The human imports an application from the Import app system card. Import asks
+for an [egg](#app_bundle) file, then creates a brand-new application from it. It
+never overwrites an existing application: it derives a fresh, unique id from
+the imported app's name, the same rule as [app_create](#app_create), and keeps
+the imported name and tray card.
+
+Import validates the egg before it writes anything. The egg must unpack, carry
+a `manifest.json` with a non-empty `name`, and carry an `app/homestead.json`.
+Every entry must sit at the top (`manifest.json`) or under `app/` or `data/`. A
+present tray card must pass the same validation as
+[app_card](#app_card). An egg that fails any check is rejected and no
+application folder is created.
+
+The imported application's `createdAt` is the time of import. Import returns the
+new application record.

@@ -1,8 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import { normalizeCardPatch } from "./card.ts";
+import { slugify, uniqueId } from "./ids.ts";
+import type { AppCard } from "./card.ts";
 
 export type ArchiveEntry = { path: string; type: "file" | "dir"; data: Buffer };
+export type ImportedApp = { id: string; name: string; createdAt: string; card?: Partial<AppCard> };
 
 const BLOCK = 512;
 const NAME_MAX = 100;
@@ -171,3 +175,61 @@ function readTree(base: string): ArchiveEntry[] {
   walk(base, "");
   return entries;
 }
+
+// d~start(+app_import_host, :store.app_import)
+export function importApp(root: string, buffer: Buffer): ImportedApp {
+  const entries = unpackArchive(buffer);
+
+  for (const entry of entries) {
+    const allowed = entry.path === "manifest.json" || entry.path.startsWith("app/") || entry.path.startsWith("data/");
+    if (!allowed) throw new Error(`An egg entry "${entry.path}" is outside the application folder.`);
+  }
+
+  const manifestEntry = entries.find((entry) => entry.path === "manifest.json" && entry.type === "file");
+  if (!manifestEntry) throw new Error("That egg has no manifest.json.");
+
+  let manifest: { name?: unknown; card?: unknown };
+  try {
+    manifest = JSON.parse(manifestEntry.data.toString("utf-8"));
+  } catch {
+    throw new Error("That egg's manifest.json is not valid JSON.");
+  }
+  if (!manifest || typeof manifest.name !== "string" || manifest.name.trim().length === 0) {
+    throw new Error("That egg's manifest.json has no name.");
+  }
+
+  if (!entries.some((entry) => entry.path === "app/homestead.json" && entry.type === "file")) {
+    throw new Error("That egg has no app/homestead.json.");
+  }
+
+  let card: Partial<AppCard> | undefined;
+  if (manifest.card !== undefined) {
+    if (typeof manifest.card !== "object" || manifest.card === null || Array.isArray(manifest.card)) {
+      throw new Error("That egg's card is invalid.");
+    }
+    const normalized = normalizeCardPatch(manifest.card as Partial<AppCard>);
+    if (normalized.error) throw new Error(`That egg's card is invalid: ${normalized.error}`);
+    card = normalized.card;
+  }
+
+  const name = manifest.name.trim();
+  const id = uniqueId(root, slugify(name));
+  const base = path.join(root, id);
+  fs.mkdirSync(base, { recursive: true });
+  for (const entry of entries) {
+    if (entry.path === "manifest.json") continue;
+    const target = path.join(base, entry.path);
+    if (entry.type === "dir") {
+      fs.mkdirSync(target, { recursive: true });
+    } else {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, entry.data);
+    }
+  }
+
+  const record: ImportedApp = { id, name, createdAt: new Date().toISOString() };
+  if (card !== undefined) record.card = card;
+  fs.writeFileSync(path.join(base, "manifest.json"), `${JSON.stringify(record, null, 2)}\n`);
+  return record;
+}
+// d~end(+app_import_host)

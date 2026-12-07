@@ -2,6 +2,7 @@ import { app } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { appHealth } from "./health.ts";
+import { slugify, uniqueId } from "./ids.ts";
 import { resolveCard, normalizeCardPatch } from "./card.ts";
 import type { AppCard } from "./card.ts";
 
@@ -66,7 +67,7 @@ function createApp(name: string): AppRecord {
   const clean = String(name || "").trim();
   if (!clean) throw new Error("Enter a name for your application.");
 
-  const id = uniqueId(slugify(clean));
+  const id = uniqueId(rootDir(), slugify(clean));
   const code = codeDir(id);
   fs.mkdirSync(path.join(code, "assets"), { recursive: true });
   fs.mkdirSync(dataDir(id), { recursive: true });
@@ -103,23 +104,6 @@ function createApp(name: string): AppRecord {
   return record;
 }
 // d~end(+app_create)
-
-function slugify(name: string): string {
-  const slug = String(name)
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-  return slug || "app";
-}
-
-function uniqueId(base: string): string {
-  if (!fs.existsSync(appDir(base))) return base;
-  let n = 2;
-  while (fs.existsSync(appDir(`${base}-${n}`))) n += 1;
-  return `${base}-${n}`;
-}
 
 function isSafeId(id: unknown): boolean {
   return typeof id === "string" && /^[a-z0-9][a-z0-9-]*$/.test(id);

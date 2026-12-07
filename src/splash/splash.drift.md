@@ -2,16 +2,18 @@
 
 ## launch_menu
 
-When Homestead starts it opens the control plane: a tray of cards. Four system
-cards are always present — New app, Connect helper, Help, and Archives — and
-each of the user's applications appears as a card. The tray is never empty and
-there is no separate empty state. The system cards are fixed; they cannot be
-edited.
+When Homestead starts it opens the control plane: a tray of cards. Five system
+cards are always present — New app, Import app, Connect helper, Help, and
+Archives — and each of the user's applications appears as a card. The tray is
+never empty and there is no separate empty state. The system cards are fixed;
+they cannot be edited.
 
 Selecting an application card opens that application's window. Selecting New app
-asks for a name and creates an application. Each application card also offers
-Export, which writes the app as one `.egg` file and reports success, or the
-reason it failed. The tray shows the app's version under the title.
+asks for a name and creates an application. Selecting Import app asks for an
+`.egg` file and creates a new application from it, then reports success, or the
+reason it failed. Each application card also offers Export, which writes the app
+as one `.egg` file and reports success, or the reason it failed. The tray shows
+the app's version under the title.
 
 ## card_editor
 

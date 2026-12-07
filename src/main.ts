@@ -1,10 +1,11 @@
 import { app, BrowserWindow, ipcMain, protocol, clipboard, dialog } from "electron";
+import type { OpenDialogOptions } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { printLaunchBanner } from "./dev/index.ts";
 import { listApps, createApp, getApp, setAppCard, archiveApp, rootDir, dataDir, codeDir } from "./store/index.ts";
 import { readState, writeState } from "./store/state.ts";
-import { exportApp } from "./store/archive.ts";
+import { exportApp, importApp } from "./store/archive.ts";
 import { actionRequiresConfirmation } from "./sandbox/confirmation.ts";
 import { validateActionInput } from "./sandbox/input.ts";
 import { registerContentProtocols } from "./sandbox/protocol.ts";
@@ -80,6 +81,20 @@ function registerIpc() {
     if (result.canceled || !result.filePath) return { canceled: true };
     fs.writeFileSync(result.filePath, exportApp(rootDir(), id));
     return { canceled: false, filePath: result.filePath };
+  });
+
+  ipcMain.handle("homestead:import-app", async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const options: OpenDialogOptions = {
+      title: "Import application",
+      properties: ["openFile"],
+      filters: [{ name: "Homestead app", extensions: ["egg"] }],
+    };
+    const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    if (result.canceled || result.filePaths.length === 0) return { canceled: true };
+    const record = importApp(rootDir(), fs.readFileSync(result.filePaths[0]));
+    broadcastAppsChanged();
+    return { canceled: false, app: record };
   });
 
   ipcMain.handle("homestead:archive-app", (_event, id: string, archived: boolean) => {

@@ -3,6 +3,7 @@ const dialog = document.getElementById("dialog");
 
 const SYSTEM = [
   { key: "new", icon: "🥚", title: "New app" },
+  { key: "import", icon: "📥", title: "Import app" },
   { key: "connect", icon: "🔌", title: "Connect helper" },
   { key: "help", icon: "🧑‍🌾", title: "Help" },
   { key: "archives", icon: "📦", title: "Archives" },
@@ -66,6 +67,7 @@ function systemCard(card) {
   button.append(el("span", { className: "card-title", textContent: card.title }));
   button.addEventListener("click", () => {
     if (card.key === "new") openNewApp();
+    else if (card.key === "import") openImport();
     else if (card.key === "connect") openConnect();
     else if (card.key === "archives") openArchives();
     else openHelp();
@@ -150,6 +152,19 @@ function openNewApp() {
   });
 }
 // d~end(+splash_new_app)
+
+// d~start(+splash_import, :splash.launch_menu)
+function openImport() {
+  window.homestead
+    .importApp()
+    .then(async (result) => {
+      if (result?.canceled) return;
+      await render();
+      toast(`Imported ${result.app.name}`);
+    })
+    .catch((caught) => toast(caught?.message || "Could not import."));
+}
+// d~end(+splash_import)
 
 // d~start(+splash_card_editor, :splash.card_editor)
 function openCardEditor(current, node) {

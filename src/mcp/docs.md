@@ -2,18 +2,13 @@
 
 ## The tray
 
-The Homestead window. It always shows four system cards — New app, Connect
-helper, Help, and Archives — and a card for each application. An application
-card opens that application; its pencil opens the card editor and its box
-archives it. Archives lists archived apps and restores them. The tray is never
-empty.
-
-## Launch menu
-
-The splash window Homestead opens on start. It offers New, Open, and
-Connect-an-agent. New asks for a name and creates an application. Open lists the
-existing applications and opens the one the user chooses. The agent panel shows
-the MCP endpoint and its port.
+The Homestead window, opened on start. It always shows five system cards — New
+app, Import app, Connect helper, Help, and Archives — and a card for each
+application. New app asks for a name; Import app creates a new application from
+an `.egg` file. An application card opens that application; its pencil opens the
+card editor, its export arrow writes the app as an `.egg` file, and its box
+archives it. Archives lists archived apps and restores them. Connect helper
+shows the MCP endpoint and its port. The tray is never empty.
 
 ## Application window
 
