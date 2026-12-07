@@ -11,11 +11,15 @@ Homestead works with any AI agent that speaks **MCP**, the connector language th
 
 ![The Homestead tray: four buttons — New app, Connect helper, Help, and Archives — with your apps as cards below.](docs/tray.png)
 
-Apps you can build with your helper:
+## Apps you can build with your helper
+
+A game, a tracker, a toy, a tool — if you can describe it, your helper can build it. Every app is just a small page, so almost anything fits. These are a few examples:
 
 ![A space trading game: a ship flying past a star, with a HUD and a system map.](docs/scifi.png)
 
 ![A garden game: a row of ripe lettuce in plots.](docs/garden.png)
+
+![A kanban task tracker: To do, Doing, and Done columns with task cards.](docs/task-tracker.png)
 
 ## Install
 
