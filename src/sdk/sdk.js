@@ -53,6 +53,16 @@
   });
   // d~end(+app_error_sdk)
 
+  // d~start(+app_close_sdk, :sandbox.app_close)
+  const closeCallbacks = [];
+  window.homestead.onClose = function onClose(callback) {
+    closeCallbacks.push(callback);
+  };
+  window.addEventListener("beforeunload", () => {
+    closeCallbacks.splice(0).forEach((callback) => callback());
+  });
+  // d~end(+app_close_sdk)
+
   // d~start(+app_confirm_sdk, :sandbox.confirmation)
   window.homestead.confirm = function confirm(title, content) {
     return new Promise((resolve, reject) => {

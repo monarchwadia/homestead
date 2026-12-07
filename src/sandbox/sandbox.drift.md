@@ -53,6 +53,11 @@ not parse the URL to learn its own identity.
 its saved state, so an app can render from state on first paint. If the frame is
 already ready when the app registers, the callback runs at once.
 
+## app_close
+
+`homestead.onClose(callback)` registers a callback that runs when the app's
+frame is about to go away, so the app can clean up.
+
 ## app_errors
 
 `homestead.error(error)` reports an error to Homestead, so the agent and the user
