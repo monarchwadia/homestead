@@ -1,9 +1,10 @@
-import { app, BrowserWindow, ipcMain, protocol, clipboard } from "electron";
+import { app, BrowserWindow, ipcMain, protocol, clipboard, dialog } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { printLaunchBanner } from "./dev/index.ts";
 import { listApps, createApp, getApp, setAppCard, archiveApp, rootDir, dataDir, codeDir } from "./store/index.ts";
 import { readState, writeState } from "./store/state.ts";
+import { exportApp } from "./store/archive.ts";
 import { actionRequiresConfirmation } from "./sandbox/confirmation.ts";
 import { validateActionInput } from "./sandbox/input.ts";
 import { registerContentProtocols } from "./sandbox/protocol.ts";
@@ -63,6 +64,22 @@ function registerIpc() {
     const card = setAppCard(id, patch);
     broadcastAppsChanged();
     return card;
+  });
+
+  ipcMain.handle("homestead:export-app", async (event, id: string) => {
+    const record = getApp(id);
+    if (!record) throw new Error("Unknown application.");
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const safeName = record.name.replace(/[\\/:*?"<>|]/g, "").trim() || "application";
+    const options = {
+      title: "Export application",
+      defaultPath: `${safeName}.egg`,
+      filters: [{ name: "Homestead app", extensions: ["egg"] }],
+    };
+    const result = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options);
+    if (result.canceled || !result.filePath) return { canceled: true };
+    fs.writeFileSync(result.filePath, exportApp(rootDir(), id));
+    return { canceled: false, filePath: result.filePath };
   });
 
   ipcMain.handle("homestead:archive-app", (_event, id: string, archived: boolean) => {

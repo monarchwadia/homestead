@@ -74,3 +74,30 @@ broken, the app edit tools cannot reach `data/`.
 `homestead.json` and `state.json` each may carry a `dataSchema`. Homestead
 compares them when it loads the app. A mismatch makes the app broken :-), so code
 never runs against data it was not written for.
+
+## app_bundle
+
+An application travels as a single `.egg` file. The extension is friendly, and
+the contents are a gzipped tar, built with Node's built-in `zlib`, so a travel
+file adds no dependency.
+
+An egg holds one entry per file and folder under an application folder, each
+named by its path relative to that folder: `manifest.json`, `app/index.html`,
+`data/state.json`. A folder entry's name ends in a separator, so an empty
+`app/assets/` survives the round trip. Entries are packed in sorted order, so
+one application always makes the same bytes.
+
+Packing refuses a path that is absolute, that carries a `..` segment, or whose
+name is too long for a tar header. Unpacking refuses bytes that are not a valid
+gzip stream, a tar header whose checksum is wrong, or an entry whose data is
+truncated. A rejection leaves everything unchanged.
+
+## app_export
+
+The human exports one application from its card. Export asks for a filename and
+a place, then writes the application's whole folder — `manifest.json`, `app/`,
+and `data/` — as one [egg](#app_bundle) file. Export only reads the
+application; it never changes it.
+
+Export rejects an unknown application, an id that is not filesystem-safe, and
+an application folder that cannot be read. A rejection writes no file.

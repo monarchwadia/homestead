@@ -15,6 +15,12 @@ function el(tag, props = {}, children = []) {
   return node;
 }
 
+function toast(text) {
+  const note = el("div", { className: "toast", textContent: text });
+  document.body.append(note);
+  setTimeout(() => note.remove(), 2600);
+}
+
 function openSheet(title, build) {
   dialog.replaceChildren();
   const sheet = el("div", { className: "sheet" });
@@ -78,13 +84,23 @@ function createAppCard(app) {
     event.stopPropagation();
     openCardEditor(current, node);
   });
+  const travel = el("button", { className: "card-export", type: "button", title: "Export", textContent: "📤" });
+  travel.addEventListener("click", async (event) => {
+    event.stopPropagation();
+    try {
+      const result = await window.homestead.exportApp(current.app.id);
+      if (!result?.canceled) toast(`Exported ${current.app.card.title}`);
+    } catch (caught) {
+      toast(caught?.message || "Could not export.");
+    }
+  });
   const archive = el("button", { className: "card-archive", type: "button", title: "Archive", textContent: "📦" });
   archive.addEventListener("click", async (event) => {
     event.stopPropagation();
     await window.homestead.archiveApp(app.id, true);
     await render();
   });
-  node.append(el("span", { className: "card-actions" }, [edit, archive]));
+  node.append(el("span", { className: "card-actions" }, [edit, travel, archive]));
   const open = () => window.homestead.openApp(current.app.id);
   node.addEventListener("click", open);
   node.addEventListener("keydown", (event) => {
