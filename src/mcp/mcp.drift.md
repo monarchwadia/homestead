@@ -26,7 +26,7 @@ folder. Read tools are marked read-only and write tools are marked destructive.
 
 ## port_setting
 
-The MCP port defaults to 4319. The user can choose another port under an
+The MCP port defaults to 4323. The user can choose another port under an
 advanced option, and Homestead persists that choice in its own data folder.
 
 ## list_apps

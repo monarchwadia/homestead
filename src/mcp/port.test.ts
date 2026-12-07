@@ -9,10 +9,10 @@ function dir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "homestead-port-"));
 }
 
-test("defaults to 4319 when nothing is saved", () => {
+test("defaults to 4323 when nothing is saved", () => {
   delete process.env.HOMESTEAD_MCP_PORT;
   assert.equal(loadPort(dir()), DEFAULT_PORT);
-  assert.equal(DEFAULT_PORT, 4319);
+  assert.equal(DEFAULT_PORT, 4323);
 });
 
 test("saves and reloads a chosen port", () => {

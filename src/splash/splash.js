@@ -184,7 +184,7 @@ function openConnect() {
       const status = await window.homestead.agentInfo();
       port.value = status?.port ?? "";
       error.textContent = status?.error?.message || "";
-      instructions.value = agentInstructions(status?.url || "http://127.0.0.1:4319/mcp");
+      instructions.value = agentInstructions(status?.url || "http://127.0.0.1:4323/mcp");
     };
     copyInstructions.addEventListener("click", async () => {
       await window.homestead.copy(instructions.value);

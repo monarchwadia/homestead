@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const DEFAULT_PORT = 4319;
+const DEFAULT_PORT = 4323;
 
 // d~start(+mcp_port, :mcp.port_setting)
 function loadPort(dir: string): number {

@@ -13,7 +13,7 @@
     <spec id="mcp.edit_app_file" hash="6c9e60a10fe815641fe9e2fd789feaffe7cdda8c" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.list_app_files" hash="e5b245125b1664c09d0cc9029862a29590424175" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.list_apps" hash="94d12fdbdeb07fe68e4f1813c62c75f4880210c5" filepath="src/mcp/mcp.drift.md" line="0"></spec>
-    <spec id="mcp.port_setting" hash="f546ed68ad243157c4c73096abce5d1b62a29ed0" filepath="src/mcp/mcp.drift.md" line="0"></spec>
+    <spec id="mcp.port_setting" hash="3a188a528e4285b7c4a198123f553e03023fd429" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.read_app_file" hash="e4397a38a490b4b381ce439d457fb79fe0923ea2" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.reload_app" hash="79ea67377eafb22b82d54fa7cda2e81f0725f385" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.screenshot_app" hash="c7ee8bf8ab1b36e99baf089434815ebeab9ad841" filepath="src/mcp/mcp.drift.md" line="0"></spec>
@@ -100,7 +100,7 @@
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="36" endline="78"></marker>
     <marker id="splash_archives" hash="1ed6080e699a5109ffd5d9c74089de4a917277eb" filepath="src/splash/splash.js" line="213" endline="242"></marker>
     <marker id="splash_card_editor" hash="6f2dfe1e0fc758574a78bf1ef5346d9d9deaca12" filepath="src/splash/splash.js" line="108" endline="155"></marker>
-    <marker id="splash_connection" hash="1d2d8dde29cf141fd54ce209cd45d445b1e8a43d" filepath="src/splash/splash.js" line="157" endline="211"></marker>
+    <marker id="splash_connection" hash="57f5b19a1aa46bb6a2fa263195abfad464c601bf" filepath="src/splash/splash.js" line="157" endline="211"></marker>
     <marker id="splash_help" hash="065b1faa37d02085dd0d0ddaa5c3a64ebc944b52" filepath="src/splash/splash.js" line="244" endline="257"></marker>
     <marker id="splash_new_app" hash="ae566eadcdd709814d9f7f3e64548859c70c81ab" filepath="src/splash/splash.js" line="80" endline="106"></marker>
     <marker id="splash_tray" hash="1ee32504e9acfe57fb867b9b35d259b702ffdbbb" filepath="src/splash/splash.js" line="28" endline="78"></marker>
