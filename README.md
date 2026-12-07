@@ -11,6 +11,12 @@ Homestead works with any AI agent that speaks **MCP**, the connector language th
 
 ![The Homestead tray: four buttons — New app, Connect helper, Help, and Archives — with your apps as cards below.](docs/tray.png)
 
+Apps you can build with your helper:
+
+![A space trading game: a ship flying past a star, with a HUD and a system map.](docs/scifi.png)
+
+![A garden game: a row of ripe lettuce in plots.](docs/garden.png)
+
 ## Install
 
 Download the installer for your computer from the [latest release](https://github.com/monarchwadia/homestead/releases/latest):
