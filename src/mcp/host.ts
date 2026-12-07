@@ -60,7 +60,16 @@ function startMcpHost({
       resolve({
         url: `http://${host}:${actual}/mcp`,
         port: actual,
-        close: () => new Promise<void>((done) => httpServer.close(() => done())),
+        // d~start(+mcp_host_close, :mcp.port_setting)
+        close: () =>
+          new Promise<void>((done) => {
+            // close() stops new connections but waits for live ones, and an
+            // agent can hold a request open for a long time. Drop them too, so a
+            // port change rebinds and restarts at once instead of hanging.
+            httpServer.close(() => done());
+            httpServer.closeAllConnections();
+          }),
+        // d~end(+mcp_host_close)
       });
     });
   });

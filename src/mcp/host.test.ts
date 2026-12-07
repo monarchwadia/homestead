@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import http from "node:http";
 import { startMcpHost } from "./host.ts";
 import type { ToolMap } from "./server.ts";
 
@@ -67,5 +68,64 @@ test("fails loudly when the requested port is already taken", async () => {
     await assert.rejects(startMcpHost({ tools: fakeTools(), port: first.port }), /EADDRINUSE/);
   } finally {
     await first.close();
+  }
+});
+
+function pendingTools(): ToolMap {
+  return {
+    ...fakeTools(),
+    slow: {
+      name: "slow",
+      description: "A tool that never answers.",
+      annotations: { readOnlyHint: true },
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      call: () => new Promise(() => {}),
+    },
+  };
+}
+
+function inFlight(host: { url: string }): http.ClientRequest {
+  const request = http.request(host.url, { method: "POST", headers: { "Content-Type": "application/json" } });
+  request.on("error", () => {});
+  request.end(
+    JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "slow", arguments: {} } })
+  );
+  return request;
+}
+
+function within<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`${label} timed out`)), ms)),
+  ]);
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+test("close ends the server even while a request is in flight", async () => {
+  const host = await startMcpHost({ tools: pendingTools(), port: 0 });
+  const request = inFlight(host);
+  try {
+    // Let the request reach the handler before closing.
+    await delay(100);
+    await within(host.close(), 1500, "close");
+  } finally {
+    request.destroy();
+  }
+});
+
+test("restarts on the same port while a request is in flight", async () => {
+  const first = await startMcpHost({ tools: pendingTools(), port: 0 });
+  const request = inFlight(first);
+  try {
+    await delay(100);
+    await within(first.close(), 1500, "close");
+    const second = await startMcpHost({ tools: fakeTools(), port: first.port });
+    assert.equal(second.port, first.port);
+    await second.close();
+  } finally {
+    request.destroy();
   }
 });

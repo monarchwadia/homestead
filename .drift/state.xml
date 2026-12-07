@@ -13,7 +13,7 @@
     <spec id="mcp.edit_app_file" hash="6c9e60a10fe815641fe9e2fd789feaffe7cdda8c" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.list_app_files" hash="e5b245125b1664c09d0cc9029862a29590424175" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.list_apps" hash="94d12fdbdeb07fe68e4f1813c62c75f4880210c5" filepath="src/mcp/mcp.drift.md" line="0"></spec>
-    <spec id="mcp.port_setting" hash="3a188a528e4285b7c4a198123f553e03023fd429" filepath="src/mcp/mcp.drift.md" line="0"></spec>
+    <spec id="mcp.port_setting" hash="3ba9db74fa120dad59149a1bbb47d25ab4ff15ec" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.read_app_file" hash="e4397a38a490b4b381ce439d457fb79fe0923ea2" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.reload_app" hash="79ea67377eafb22b82d54fa7cda2e81f0725f385" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.screenshot_app" hash="c7ee8bf8ab1b36e99baf089434815ebeab9ad841" filepath="src/mcp/mcp.drift.md" line="0"></spec>
@@ -80,7 +80,8 @@
     <marker id="mcp_app_read_state" hash="cdd23c89d74ae73602f040899bb1c6bd1ccae729" filepath="src/mcp/tools.ts" line="352" endline="359"></marker>
     <marker id="mcp_docs" hash="183dca6abd59d382a923e521318d0156524a2a52" filepath="src/mcp/tools.ts" line="185" endline="189"></marker>
     <marker id="mcp_edit_app_file" hash="aad5dacdaf1617d1c22866e9fb74ce2f490d4559" filepath="src/mcp/tools.ts" line="292" endline="307"></marker>
-    <marker id="mcp_host" hash="00f71de254fa6aa41c22ca4e95dc6260869d2931" filepath="src/mcp/host.ts" line="11" endline="68"></marker>
+    <marker id="mcp_host" hash="7b77fd5ff223cb472994803aa3ce39b3a907fd5e" filepath="src/mcp/host.ts" line="11" endline="77"></marker>
+    <marker id="mcp_host_close" hash="5a961d0e02f7c601b0948e9d862257b59a59ab65" filepath="src/mcp/host.ts" line="63" endline="72"></marker>
     <marker id="mcp_list_app_files" hash="d012ae74b837e581bdf3213b1a4c1f02633ca139" filepath="src/mcp/tools.ts" line="239" endline="254"></marker>
     <marker id="mcp_list_apps" hash="26d3e43544a0ed3608dab9c9f5e05d41c8bee345" filepath="src/mcp/tools.ts" line="201" endline="218"></marker>
     <marker id="mcp_path_guard" hash="d0f5ad40e1d162b5a11516d08b5887e4bf4dbe6d" filepath="src/mcp/paths.ts" line="10" endline="31"></marker>
@@ -154,6 +155,7 @@
     <edge from="mcp_docs" to="mcp.docs"></edge>
     <edge from="mcp_edit_app_file" to="mcp.edit_app_file"></edge>
     <edge from="mcp_host" to="mcp.server"></edge>
+    <edge from="mcp_host_close" to="mcp.port_setting"></edge>
     <edge from="mcp_list_app_files" to="mcp.list_app_files"></edge>
     <edge from="mcp_list_apps" to="mcp.list_apps"></edge>
     <edge from="mcp_path_guard" to="mcp.server"></edge>

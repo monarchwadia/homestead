@@ -28,6 +28,9 @@ folder. Read tools are marked read-only and write tools are marked destructive.
 
 The MCP port defaults to 4323. The user can choose another port under an
 advanced option, and Homestead persists that choice in its own data folder.
+Saving a port restarts the server on that port at once. A connected agent does
+not delay the restart: the server drops its live connections when it stops, so
+the new server can bind the same port again.
 
 ## list_apps
 
