@@ -28,3 +28,10 @@ without a valid `manifest.json` is ignored.
 `manifest.json`, an `app/` part holding a starter `index.html` and
 `homestead.json`, and a `data/` part. It rejects an empty name and derives a
 unique, filesystem-safe id from the name. It returns the new application record.
+
+## persistence_atomic
+
+An app's state is saved to `data/state.json` through one writer per app. The
+writer writes a temporary file, renames it over `state.json`, and keeps one
+`.bak` of the previous file. Writes for one app never interleave. Homestead
+keeps no history; the last write wins.

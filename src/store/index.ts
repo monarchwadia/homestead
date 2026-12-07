@@ -71,7 +71,18 @@ function createApp(name: string): AppRecord {
   fs.writeFileSync(manifestPath(id), `${JSON.stringify(record, null, 2)}\n`);
   fs.writeFileSync(
     path.join(code, "homestead.json"),
-    `${JSON.stringify({ id, name: clean, actions: { hello: { description: "Return a greeting." } } }, null, 2)}\n`
+    `${JSON.stringify(
+      {
+        id,
+        name: clean,
+        actions: {
+          hello: { description: "Return a greeting." },
+          count: { description: "Increment and return the saved count." },
+        },
+      },
+      null,
+      2
+    )}\n`
   );
   fs.writeFileSync(path.join(code, "index.html"), starterPage(clean));
 
@@ -137,6 +148,11 @@ function starterPage(name: string): string {
     <script src="homestead://sdk/sdk.js"></script>
     <script>
       homestead.action("hello", () => "hello from the app");
+      homestead.action("count", () => {
+        const next = (homestead.state.get("count") || 0) + 1;
+        homestead.state.set("count", next);
+        return next;
+      });
     </script>
   </body>
 </html>

@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, protocol, clipboard } from "electron";
 import { printLaunchBanner } from "./dev/index.ts";
-import { listApps, createApp, getApp, rootDir } from "./store/index.ts";
+import { listApps, createApp, getApp, rootDir, dataDir } from "./store/index.ts";
+import { readState, writeState } from "./store/state.ts";
 import { registerContentProtocols } from "./sandbox/protocol.ts";
 import { createAppWindow } from "./sandbox/app_window.ts";
 import { createSplashWindow } from "./splash/window.ts";
@@ -34,6 +35,7 @@ type InvokeResult = { id: string; ok: boolean; value?: unknown; error?: string }
 let agentHost: AgentHost | null = null;
 let agentError: { message: string } | null = null;
 const pendingInvokes = new Map<string, PendingInvoke>();
+const appStates = new Map<string, Record<string, unknown>>();
 
 function registerIpc() {
   ipcMain.handle("homestead:list-apps", () => listApps());
@@ -83,6 +85,23 @@ function registerIpc() {
     if (message.ok) pending.resolve(message.value);
     else pending.reject(new Error(message.error || "The action failed."));
   });
+
+  ipcMain.handle("homestead:get-state", (_event, app: string) => getAppState(app));
+  ipcMain.handle("homestead:set-state", (_event, app: string, key: string, value: unknown) => {
+    const state = getAppState(app);
+    state[key] = value;
+    writeState(dataDir(app), state);
+    return true;
+  });
+}
+
+function getAppState(app: string): Record<string, unknown> {
+  let state = appStates.get(app);
+  if (!state) {
+    state = readState(dataDir(app));
+    appStates.set(app, state);
+  }
+  return state;
 }
 
 function appWindowFor(id: string): BrowserWindow | null {

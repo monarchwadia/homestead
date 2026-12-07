@@ -9,15 +9,20 @@ const frame = document.getElementById("app-frame");
 let framePort = null;
 
 // d~start(+app_bridge_shell, :sandbox.app_bridge)
-frame.addEventListener("load", () => {
+frame.addEventListener("load", async () => {
+  const state = await window.homestead.getState(appId);
   const channel = new MessageChannel();
   framePort = channel.port1;
   framePort.onmessage = (event) => {
-    if (event.data && event.data.type === "result") {
-      window.homestead.invokeResult(event.data);
+    const message = event.data;
+    if (!message) return;
+    if (message.type === "result") {
+      window.homestead.invokeResult(message);
+    } else if (message.type === "state:set") {
+      window.homestead.setState(appId, message.key, message.value);
     }
   };
-  frame.contentWindow.postMessage({ type: "homestead:port" }, "*", [channel.port2]);
+  frame.contentWindow.postMessage({ type: "homestead:port", state }, "*", [channel.port2]);
 });
 
 window.homestead.onInvoke((message) => {

@@ -29,3 +29,9 @@ An app declares its actions in `homestead.json`. The SDK exposes
 `homestead.action(name, handler)`, and the app registers a handler for each
 declared action. Homestead forwards a call only to a name the app registered; an
 unknown name is an error.
+
+## app_state
+
+The SDK exposes `homestead.state.get(key)` and `homestead.state.set(key, value)`.
+An app's state carries over between runs. Homestead gives the frame the saved
+state when the frame starts, and it saves a change to `data/state.json`.
