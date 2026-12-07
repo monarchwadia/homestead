@@ -91,7 +91,7 @@
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="36" endline="78"></marker>
     <marker id="splash_window" hash="8bdec5cf785654f5d737537acdaf327a81017f9a" filepath="src/splash/window.ts" line="4" endline="26"></marker>
     <marker id="state_write" hash="a95db491afc4cbca68999cd64049524b736d5998" filepath="src/store/state.ts" line="17" endline="28"></marker>
-    <marker id="welcome_readme" hash="9e9119065f8348415357b35dac2c0308d978f09d" filepath="README.md" line="1" endline="47"></marker>
+    <marker id="welcome_readme" hash="eb40564ce10038db24e38937029af41b450fbec5" filepath="README.md" line="1" endline="49"></marker>
     <marker id="window" hash="c2695fd70920929f081f6da225416ba5506aec87" filepath="src/main.ts" line="251" endline="259"></marker>
   </markers>
   <edges>

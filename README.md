@@ -1,6 +1,8 @@
 <!-- d~start(+welcome_readme, :main.welcome) -->
 # Homestead
 
+![A cheerful flat-cartoon homestead: a red barn, windmill, garden rows, a smiling sun, and a friendly hen.](docs/hero.png)
+
 Homestead is a friendly, local workspace where you build small apps with your own AI.
 
 You tell your AI agent what you want. It builds the app, and Homestead runs it —
