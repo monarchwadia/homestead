@@ -1,22 +1,24 @@
 {
   "name": "homestead",
   "version": "1.0.0",
-  "description": "",
+  "description": "Build small apps with your own AI, locally.",
   "type": "module",
   "main": "src/main.ts",
   "scripts": {
     "dev": "electron . --no-sandbox --disable-gpu --disable-dev-shm-usage",
+    "dist": "electron-builder --publish never",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "npm run typecheck && npm run lint && node --test"
   },
   "keywords": [],
-  "author": "",
+  "author": "Monarch Wadia <4856944+monarchwadia@users.noreply.github.com>",
   "license": "ISC",
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "26.6.11",
-    "electron": "^45.6.1",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
     "eslint": "10.16.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0"
