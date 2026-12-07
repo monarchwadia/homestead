@@ -45,6 +45,7 @@ type InvokeResult = { id: string; ok: boolean; value?: unknown; error?: string }
 let agentHost: AgentHost | null = null;
 let agentError: { message: string } | null = null;
 let agentAttaching = false;
+let agentTargetPort: number | null = null;
 const pendingInvokes = new Map<string, PendingInvoke>();
 const appStates = new Map<string, Record<string, unknown>>();
 const appErrors = new Map<string, string>();
@@ -343,13 +344,14 @@ function agentStatus(): AgentStatus {
   return {
     state: deriveAgentState({ attaching: agentAttaching, attached: agentHost !== null, errored: agentError !== null }),
     url: agentHost ? agentHost.url : null,
-    port: agentHost ? agentHost.port : loadPort(app.getPath("userData")),
+    port: agentHost ? agentHost.port : (agentTargetPort ?? loadPort(app.getPath("userData"))),
     error: agentError,
   };
 }
 
 async function startAgentServerOn(port: number): Promise<AgentStatus> {
   agentAttaching = true;
+  agentTargetPort = port;
   broadcastAgentChanged();
   if (agentHost) {
     await agentHost.close();

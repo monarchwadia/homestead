@@ -236,10 +236,10 @@ function agentInstructions(url) {
 }
 
 const AGENT_STATE_LABELS = {
-  attaching: "Attaching to the port\u2026",
-  attached: "Attached to the port",
-  unattached: "Not attached to a port",
-  errored: "Could not attach to the port",
+  attaching: (port) => `Attaching to port ${port}\u2026`,
+  attached: (port) => `Attached to port ${port}`,
+  unattached: () => "Not attached to a port",
+  errored: (port) => `Could not attach to port ${port}`,
 };
 
 let refreshConnection = null;
@@ -270,10 +270,10 @@ function openConnect() {
       const info = await window.homestead.agentInfo();
       const state = AGENT_STATE_LABELS[info?.state] ? info.state : "unattached";
       dot.className = `dot ${state}`;
-      statusText.textContent = AGENT_STATE_LABELS[state];
+      statusText.textContent = AGENT_STATE_LABELS[state](info?.port);
       port.value = info?.port ?? "";
       error.textContent = info?.error?.message || "";
-      instructions.value = agentInstructions(info?.url || "http://127.0.0.1:4323/mcp");
+      instructions.value = agentInstructions(info?.url || `http://127.0.0.1:${info?.port || 4323}/mcp`);
     };
     refreshConnection = showStatus;
     dialog.addEventListener("close", () => { refreshConnection = null; }, { once: true });

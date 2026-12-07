@@ -37,7 +37,8 @@ the new server can bind the same port again.
 Homestead reports whether its MCP server is bound to its port as one of four
 states: `attaching` while a bind is in flight, `attached` once the server is
 listening, `errored` when the bind failed, and `unattached` when it is neither
-attaching nor bound. The state is the server's port, not an agent: MCP here is
+attaching nor bound. While a bind is in flight the reported port is the one
+being attempted, so the human can see the target even before it binds. The state is the server's port, not an agent: MCP here is
 per-request, so Homestead cannot tell whether an agent is still listening. The
 [Connect helper](../splash/splash.drift.md#connection) shows this state as a
 live indicator.

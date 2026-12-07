@@ -31,8 +31,9 @@ the live endpoint. "Copy agent instructions" copies the whole message. The port
 sits under Advanced.
 
 The panel leads with a live indicator of the server's port state — attaching,
-attached, unattached, or errored — so the human can see whether the server is
-actually bound. It updates as the state changes.
+attached, unattached, or errored — and names the port, for example "Attached to
+port 4320". It updates as the state changes, including while a new port is being
+bound, so the human sees the port they are attached to.
 
 ## live_cards
 
