@@ -52,6 +52,20 @@ test("import never overwrites an existing app", () => {
   assert.equal(first.id, "garden-planner");
   assert.equal(second.id, "garden-planner-2");
   assert.equal(fs.existsSync(path.join(target, "garden-planner-2")), true);
+  assert.equal(
+    JSON.parse(fs.readFileSync(path.join(target, "garden-planner-2", "app", "homestead.json"), "utf-8")).id,
+    "garden-planner-2"
+  );
+});
+
+test("import leaves an unreadable contract untouched", () => {
+  const target = makeRoot();
+  const egg = packArchive([
+    file("manifest.json", JSON.stringify({ name: "X" })),
+    file("app/homestead.json", "not json"),
+  ]);
+  const record = importApp(target, egg);
+  assert.equal(fs.readFileSync(path.join(target, record.id, "app", "homestead.json"), "utf-8"), "not json");
 });
 
 test("import rejects an egg with no manifest.json and writes nothing", () => {

@@ -198,9 +198,8 @@ export function importApp(root: string, buffer: Buffer): ImportedApp {
     throw new Error("That egg's manifest.json has no name.");
   }
 
-  if (!entries.some((entry) => entry.path === "app/homestead.json" && entry.type === "file")) {
-    throw new Error("That egg has no app/homestead.json.");
-  }
+  const contractEntry = entries.find((entry) => entry.path === "app/homestead.json" && entry.type === "file");
+  if (!contractEntry) throw new Error("That egg has no app/homestead.json.");
 
   let card: Partial<AppCard> | undefined;
   if (manifest.card !== undefined) {
@@ -225,6 +224,16 @@ export function importApp(root: string, buffer: Buffer): ImportedApp {
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, entry.data);
     }
+  }
+
+  try {
+    const contract = JSON.parse(contractEntry.data.toString("utf-8"));
+    if (contract && typeof contract === "object" && !Array.isArray(contract)) {
+      contract.id = id;
+      fs.writeFileSync(path.join(base, "app", "homestead.json"), `${JSON.stringify(contract, null, 2)}\n`);
+    }
+  } catch {
+    // An unreadable contract stays as it is; the app opens broken :-).
   }
 
   const record: ImportedApp = { id, name, createdAt: new Date().toISOString() };

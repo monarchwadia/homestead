@@ -117,5 +117,7 @@ present tray card must pass the same validation as
 [app_card](#app_card). An egg that fails any check is rejected and no
 application folder is created.
 
-The imported application's `createdAt` is the time of import. Import returns the
-new application record.
+The imported application's `app/homestead.json` names the new id, so a healthy
+app's code and its folder agree. An unreadable contract is left untouched and
+the app opens broken :-). The imported application's `createdAt` is the time of
+import. Import returns the new application record.
