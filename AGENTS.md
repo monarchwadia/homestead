@@ -7,6 +7,9 @@ Guidance for agents working in the Homestead repo.
 - **Never install dependencies.** Do not run `npm install`, `npm i`, `pnpm add`,
   `pip install`, or any equivalent. You may *suggest* a dependency, but the human
   installs it.
+- **Never add an agentic harness as a commit co-author.** Do not add a
+  `Co-authored-by:` trailer for a coding agent. Commits are authored by the
+  human.
 - Record feedback from the human as individual Markdown files in the gitignored
   `.feedbacks/` folder.
 
