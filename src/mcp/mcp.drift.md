@@ -64,6 +64,12 @@ half-written file.
 without writing when the old text is absent or appears more than once, so the
 same edit can never land in the wrong place.
 
+## app_invoke
+
+`app_invoke` calls one action on one open app. It names the app and the action,
+passes the input, and waits for the action's result. Invoking an app that is not
+open is an error.
+
 ## reload_app
 
 `reload_app` asks Homestead to reload the application's window so the user sees

@@ -21,7 +21,7 @@ function createAppWindow(record: AppRecord) {
     backgroundColor: "#0d1117",
     webPreferences: {
       partition,
-      preload: path.join(import.meta.dirname, "..", "shell", "preload.cts"),
+      preload: path.join(import.meta.dirname, "..", "shell", "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,

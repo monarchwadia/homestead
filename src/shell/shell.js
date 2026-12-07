@@ -4,5 +4,27 @@ const appName = params.get("name") || "Application";
 
 document.getElementById("app-name").textContent = appName;
 document.title = appName;
-document.getElementById("app-frame").src = `app://${appId}/index.html`;
+
+const frame = document.getElementById("app-frame");
+let framePort = null;
+
+// d~start(+app_bridge_shell, :sandbox.app_bridge)
+frame.addEventListener("load", () => {
+  const channel = new MessageChannel();
+  framePort = channel.port1;
+  framePort.onmessage = (event) => {
+    if (event.data && event.data.type === "result") {
+      window.homestead.invokeResult(event.data);
+    }
+  };
+  frame.contentWindow.postMessage({ type: "homestead:port" }, "*", [channel.port2]);
+});
+
+window.homestead.onInvoke((message) => {
+  if (!framePort) return;
+  framePort.postMessage({ type: "invoke", id: message.id, action: message.action, input: message.input });
+});
+// d~end(+app_bridge_shell)
+
+frame.src = `app://${appId}/index.html`;
 document.getElementById("home").addEventListener("click", () => window.homestead.goHome());

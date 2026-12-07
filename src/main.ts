@@ -23,8 +23,17 @@ type AgentStatus = {
 
 type AgentHost = Awaited<ReturnType<typeof startMcpHost>>;
 
+type PendingInvoke = {
+  resolve: (value: unknown) => void;
+  reject: (error: Error) => void;
+  timer: ReturnType<typeof setTimeout>;
+};
+
+type InvokeResult = { id: string; ok: boolean; value?: unknown; error?: string };
+
 let agentHost: AgentHost | null = null;
 let agentError: { message: string } | null = null;
+const pendingInvokes = new Map<string, PendingInvoke>();
 
 function registerIpc() {
   ipcMain.handle("homestead:list-apps", () => listApps());
@@ -65,6 +74,15 @@ function registerIpc() {
     clipboard.writeText(String(text ?? ""));
     return true;
   });
+
+  ipcMain.on("homestead:invoke-result", (_event, message: InvokeResult) => {
+    const pending = pendingInvokes.get(message.id);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingInvokes.delete(message.id);
+    if (message.ok) pending.resolve(message.value);
+    else pending.reject(new Error(message.error || "The action failed."));
+  });
 }
 
 function appWindowFor(id: string): BrowserWindow | null {
@@ -72,6 +90,23 @@ function appWindowFor(id: string): BrowserWindow | null {
   if (!record) return null;
   return BrowserWindow.getAllWindows().find((win) => win.getTitle() === record.name) || null;
 }
+
+// d~start(+invoke_app_host, :mcp.app_invoke)
+function invokeApplication(app: string, action: string, input: unknown): Promise<unknown> {
+  const win = appWindowFor(app);
+  if (!win) return Promise.reject(new Error(`Application "${app}" is not open.`));
+
+  const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pendingInvokes.delete(id);
+      reject(new Error("The application did not answer in time."));
+    }, 5000);
+    pendingInvokes.set(id, { resolve, reject, timer });
+    win.webContents.send("homestead:invoke", { id, action, input });
+  });
+}
+// d~end(+invoke_app_host)
 
 // d~start(+reload_app_host, :mcp.reload_app)
 function reloadApplication(id: string): void {
@@ -120,6 +155,7 @@ async function startAgentServerOn(port: number): Promise<AgentStatus> {
     root: rootDir(),
     reloadApp: reloadApplication,
     screenshotApp: screenshotApplication,
+    invokeApp: invokeApplication,
   });
 
   try {

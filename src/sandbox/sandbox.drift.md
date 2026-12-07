@@ -15,3 +15,10 @@ lightweight first pass; isolation will be tightened over time.
 The `app://<id>/<path>` protocol serves files from one application's own folder,
 and the `homestead://<area>/<path>` protocol serves Homestead's own interface
 files. Both reject any path that escapes its base folder.
+
+## app_bridge
+
+Homestead wraps the app frame in an invisible shell. The shell holds a
+`MessagePort` to the frame and relays action calls and results between the frame
+and Homestead's main process. The frame registers an action handler; Homestead
+forwards a call to it and returns its result.

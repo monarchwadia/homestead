@@ -12,7 +12,7 @@ function createSplashWindow() {
     title: "Homestead",
     backgroundColor: "#0b0f14",
     webPreferences: {
-      preload: path.join(import.meta.dirname, "preload.cts"),
+      preload: path.join(import.meta.dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,

@@ -119,6 +119,7 @@ function starterPage(name: string): string {
       <p>This is your new Homestead application.</p>
       <p>Edit <code>index.html</code> in this application's folder to make it yours.</p>
     </main>
+    <script src="homestead://sdk/sdk.js"></script>
   </body>
 </html>
 `;

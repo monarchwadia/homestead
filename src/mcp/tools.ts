@@ -9,6 +9,7 @@ type ToolContext = {
   root: string;
   reloadApp?: (app: string) => void;
   screenshotApp?: (app: string) => unknown;
+  invokeApp?: (app: string, action: string, input: unknown) => unknown;
 };
 
 type ReadAppFileArgs = { app: string; path: string; offset?: number; limit?: number };
@@ -17,6 +18,7 @@ type SearchAppFilesArgs = { app: string; query: string; glob?: string };
 type WriteAppFileArgs = { app: string; path: string; content: string };
 type EditAppFileArgs = { app: string; path: string; old_text: string; new_text: string };
 type AppOnlyArgs = { app: string };
+type InvokeAppArgs = { app: string; action: string; input?: unknown };
 
 const IMAGE_TYPES: Record<string, string> = {
   ".png": "image/png",
@@ -82,6 +84,17 @@ function createTools(context: ToolContext): ToolMap {
       required: ["app", "path", "old_text", "new_text"],
       additionalProperties: false,
     }, (args: EditAppFileArgs) => editAppFile(context.root, args)),
+
+    app_invoke: make("app_invoke", "Call one action on an open application.", DESTRUCTIVE, {
+      type: "object",
+      properties: {
+        app: { type: "string" },
+        action: { type: "string" },
+        input: { type: "object" },
+      },
+      required: ["app", "action"],
+      additionalProperties: false,
+    }, (args: InvokeAppArgs) => invokeApp(context, args)),
 
     reload_app: make("reload_app", "Ask Homestead to reload the application's window.", READ_ONLY, {
       type: "object",
@@ -210,6 +223,15 @@ function editAppFile(root: string, args: EditAppFileArgs): { path: string } {
   return { path: args.path };
 }
 // d~end(+mcp_edit_app_file)
+
+// d~start(+mcp_app_invoke, :mcp.app_invoke)
+function invokeApp(context: ToolContext, args: InvokeAppArgs): unknown {
+  if (typeof context.invokeApp !== "function") {
+    throw new Error("app_invoke is not available in this host.");
+  }
+  return context.invokeApp(args.app, args.action, args.input);
+}
+// d~end(+mcp_app_invoke)
 
 // d~start(+mcp_reload_app, :mcp.reload_app)
 function reloadApplication(context: ToolContext, args: AppOnlyArgs): { reloaded: string } {

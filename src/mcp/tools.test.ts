@@ -77,6 +77,21 @@ test("reload_app and screenshot_app delegate to the host", () => {
   assert.equal(shot.mimeType, "image/png");
 });
 
+test("app_invoke delegates to the host and returns its result", () => {
+  const { root } = fixture();
+  const calls: Array<[string, string, unknown]> = [];
+  const tools = createTools({
+    root,
+    invokeApp: (app, action, input) => {
+      calls.push([app, action, input]);
+      return { ok: true };
+    },
+  });
+  const result = tools.app_invoke.call({ app: "garden-planner", action: "hello", input: { name: "x" } });
+  assert.deepEqual(calls, [["garden-planner", "hello", { name: "x" }]]);
+  assert.deepEqual(result, { ok: true });
+});
+
 test("annotations mark reads read-only and writes destructive", () => {
   const { root } = fixture();
   const tools = createTools({ root });

@@ -6,19 +6,19 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["src/**/*.cts"],
-    rules: {
-      "@typescript-eslint/no-require-imports": "off",
-    },
+    files: ["src/**/preload.js"],
+    languageOptions: { sourceType: "commonjs" },
+    rules: { "@typescript-eslint/no-require-imports": "off" },
   },
   {
-    files: ["src/shell/shell.js", "src/splash/splash.js"],
+    files: ["src/shell/shell.js", "src/splash/splash.js", "src/sdk/sdk.js"],
     languageOptions: {
       globals: {
         document: "readonly",
         window: "readonly",
         location: "readonly",
         URLSearchParams: "readonly",
+        MessageChannel: "readonly",
       },
     },
   },

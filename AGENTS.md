@@ -20,7 +20,12 @@ Guidance for agents working in the Homestead repo.
 
 ## Workflow
 
-- Spec → red → code → green → the human manually tests the app → spec review.
-  Use the steel-cable / walking-skeleton approach.
+- Work in a steel-cable run. Pick the thinnest end-to-end slice that proves the
+  whole path, then thicken it one small increment at a time. Every increment
+  runs the full loop: spec → red → code → green → review. Write only the spec
+  for the current increment; never write all the specs up front.
+- The agent captures the human's intent in the specs and the code. The specs
+  exist so that intent is preserved. The agent reviews the specs; the human does
+  not review specs.
 - Drift is the spec layer. Review each closure diff before accepting; never
   accept a closure you have not read.
