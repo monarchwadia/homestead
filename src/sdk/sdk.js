@@ -5,8 +5,10 @@
 (function () {
   const handlers = new Map();
   const pendingConfirms = new Map();
+  const readyCallbacks = [];
   let port = null;
   let state = {};
+  let ready = false;
 
   // d~start(+app_actions_sdk, :sandbox.app_actions)
   window.homestead = {
@@ -27,6 +29,16 @@
     },
   };
   // d~end(+app_state_sdk)
+
+  // d~start(+app_ready_sdk, :sandbox.app_ready)
+  window.homestead.onReady = function onReady(callback) {
+    if (ready) {
+      callback();
+      return;
+    }
+    readyCallbacks.push(callback);
+  };
+  // d~end(+app_ready_sdk)
 
   // d~start(+app_confirm_sdk, :sandbox.confirmation)
   window.homestead.confirm = function confirm(title, content) {
@@ -49,6 +61,8 @@
     }
     port = event.ports[0];
     state = event.data.state || {};
+    ready = true;
+    readyCallbacks.splice(0).forEach((callback) => callback());
     port.onmessage = (messageEvent) => {
       const message = messageEvent.data;
       if (!message) return;

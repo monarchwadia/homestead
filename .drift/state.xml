@@ -22,6 +22,7 @@
     <spec id="mcp.write_app_file" hash="2b9ca8b41cd2c8fac89a97463f12f16287235a5b" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="sandbox.app_actions" hash="f75eeadc4c3e1df588863bf34c2fbdf286a91208" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_bridge" hash="1fac7a63fb9d1a98b650fcf7ae15a58e50241efc" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
+    <spec id="sandbox.app_ready" hash="7778cbc621f776f1344bd9e7824fa25b66057d20" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_state" hash="8a50fb127f07c7ba25d6063d07c0c640d1c60d3c" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.confirmation" hash="2ccdeb81c7517e8431ea111fb71ac328983c7bbb" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.content_protocol" hash="5d0446289d390877f741639400e2d5cdf993460d" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
@@ -38,15 +39,16 @@
   <markers>
     <marker id="action_gate" hash="f94d787a1b28ceac94fceebf1dff43ae83dd8536" filepath="src/sandbox/confirmation.ts" line="1" endline="9"></marker>
     <marker id="agent_panel" hash="a4fea692dcf57fe4d39f74e2b2fa1dc94f23dcb4" filepath="src/splash/splash.js" line="55" endline="88"></marker>
-    <marker id="app_actions_sdk" hash="db9db3886b57e5678b3531e6bc5030a2780d9233" filepath="src/sdk/sdk.js" line="11" endline="17"></marker>
-    <marker id="app_bridge_frame" hash="3ed89de9077fad0d239bb2960e318c9e1a9401db" filepath="src/sdk/sdk.js" line="45" endline="82"></marker>
+    <marker id="app_actions_sdk" hash="db9db3886b57e5678b3531e6bc5030a2780d9233" filepath="src/sdk/sdk.js" line="13" endline="19"></marker>
+    <marker id="app_bridge_frame" hash="d9b01b2b2b56a14b8f7fff411d1c6d2bc264481b" filepath="src/sdk/sdk.js" line="57" endline="96"></marker>
     <marker id="app_bridge_shell" hash="4c130861797598e8d6351f4986d4fabfc17d1716" filepath="src/shell/shell.js" line="85" endline="109"></marker>
-    <marker id="app_confirm_sdk" hash="dc43f41fe43c0518339a97745c80c4c36ea5aa5d" filepath="src/sdk/sdk.js" line="31" endline="43"></marker>
+    <marker id="app_confirm_sdk" hash="dc43f41fe43c0518339a97745c80c4c36ea5aa5d" filepath="src/sdk/sdk.js" line="43" endline="55"></marker>
     <marker id="app_create" hash="bb32d045334d6867069c4f1323b88417be3d9c47" filepath="src/store/index.ts" line="62" endline="94"></marker>
     <marker id="app_health" hash="f4ac682ad4eb3de468de91c3eaa33036ac5ea2f9" filepath="src/store/health.ts" line="6" endline="27"></marker>
     <marker id="app_layout" hash="fff590b66e0c4a48c8000e783a32e9d86f748a08" filepath="src/store/index.ts" line="16" endline="28"></marker>
     <marker id="app_list" hash="30b06f291f9546cef3875159401d9749b3f82fd4" filepath="src/store/index.ts" line="42" endline="55"></marker>
-    <marker id="app_state_sdk" hash="d6f348549597fad2b4d38530d5210fc6a58c4f71" filepath="src/sdk/sdk.js" line="19" endline="29"></marker>
+    <marker id="app_ready_sdk" hash="db9ac633bd5b26616e9e7c67215d8600a09ede11" filepath="src/sdk/sdk.js" line="33" endline="41"></marker>
+    <marker id="app_state_sdk" hash="d6f348549597fad2b4d38530d5210fc6a58c4f71" filepath="src/sdk/sdk.js" line="21" endline="31"></marker>
     <marker id="app_window" hash="581842704e3120970731015735bbfef61e2903b6" filepath="src/sandbox/app_window.ts" line="10" endline="42"></marker>
     <marker id="broken_screen" hash="c9da010348c11265b5bba0aa2c29f56dbe3f3178" filepath="src/shell/shell.js" line="12" endline="34"></marker>
     <marker id="confirm_host" hash="e99796c22e8a574c8bc9bf3bdf53f089526b0176" filepath="src/main.ts" line="146" endline="159"></marker>
@@ -93,6 +95,7 @@
     <edge from="app_health" to="store.schema_compat"></edge>
     <edge from="app_layout" to="store.layout"></edge>
     <edge from="app_list" to="store.app_list"></edge>
+    <edge from="app_ready_sdk" to="sandbox.app_ready"></edge>
     <edge from="app_state_sdk" to="sandbox.app_state"></edge>
     <edge from="app_window" to="sandbox.local_isolation"></edge>
     <edge from="broken_screen" to="store.broken"></edge>

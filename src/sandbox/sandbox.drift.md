@@ -36,6 +36,12 @@ The SDK exposes `homestead.state.get(key)` and `homestead.state.set(key, value)`
 An app's state carries over between runs. Homestead gives the frame the saved
 state when the frame starts, and it saves a change to `data/state.json`.
 
+## app_ready
+
+`homestead.onReady(callback)` runs the callback after the frame has its port and
+its saved state, so an app can render from state on first paint. If the frame is
+already ready when the app registers, the callback runs at once.
+
 ## confirmation
 
 Homestead draws every confirmation dialog in the shell around the app frame,
