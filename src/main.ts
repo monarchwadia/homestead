@@ -127,6 +127,12 @@ function invokeApplication(app: string, action: string, input: unknown): Promise
 }
 // d~end(+invoke_app_host)
 
+// d~start(+read_app_state_host, :mcp.app_read_state)
+function readApplicationState(app: string, key: string): Promise<unknown> {
+  return invokeApplication(app, "__state_get", { key });
+}
+// d~end(+read_app_state_host)
+
 // d~start(+reload_app_host, :mcp.reload_app)
 function reloadApplication(id: string): void {
   const win = appWindowFor(id);
@@ -175,6 +181,7 @@ async function startAgentServerOn(port: number): Promise<AgentStatus> {
     reloadApp: reloadApplication,
     screenshotApp: screenshotApplication,
     invokeApp: invokeApplication,
+    readState: readApplicationState,
   });
 
   try {

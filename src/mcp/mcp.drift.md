@@ -75,6 +75,11 @@ the prose each action carries for the agent.
 passes the input, and waits for the action's result. Invoking an app that is not
 open is an error.
 
+## app_read_state
+
+`app_read_state` reads one key from an app's state, through the running app. It
+works only while the app is open; a closed app is an error.
+
 ## reload_app
 
 `reload_app` asks Homestead to reload the application's window so the user sees

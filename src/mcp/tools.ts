@@ -10,6 +10,7 @@ type ToolContext = {
   reloadApp?: (app: string) => void;
   screenshotApp?: (app: string) => unknown;
   invokeApp?: (app: string, action: string, input: unknown) => unknown;
+  readState?: (app: string, key: string) => unknown;
 };
 
 type ReadAppFileArgs = { app: string; path: string; offset?: number; limit?: number };
@@ -19,6 +20,7 @@ type WriteAppFileArgs = { app: string; path: string; content: string };
 type EditAppFileArgs = { app: string; path: string; old_text: string; new_text: string };
 type AppOnlyArgs = { app: string };
 type InvokeAppArgs = { app: string; action: string; input?: unknown };
+type AppReadStateArgs = { app: string; key: string };
 
 const IMAGE_TYPES: Record<string, string> = {
   ".png": "image/png",
@@ -102,6 +104,13 @@ function createTools(context: ToolContext): ToolMap {
       required: ["app", "action"],
       additionalProperties: false,
     }, (args: InvokeAppArgs) => invokeApp(context, args)),
+
+    app_read_state: make("app_read_state", "Read one key from an open application's state.", READ_ONLY, {
+      type: "object",
+      properties: { app: { type: "string" }, key: { type: "string" } },
+      required: ["app", "key"],
+      additionalProperties: false,
+    }, (args: AppReadStateArgs) => readAppState(context, args)),
 
     reload_app: make("reload_app", "Ask Homestead to reload the application's window.", READ_ONLY, {
       type: "object",
@@ -246,6 +255,15 @@ function invokeApp(context: ToolContext, args: InvokeAppArgs): unknown {
   return context.invokeApp(args.app, args.action, args.input);
 }
 // d~end(+mcp_app_invoke)
+
+// d~start(+mcp_app_read_state, :mcp.app_read_state)
+function readAppState(context: ToolContext, args: AppReadStateArgs): unknown {
+  if (typeof context.readState !== "function") {
+    throw new Error("app_read_state is not available in this host.");
+  }
+  return context.readState(args.app, args.key);
+}
+// d~end(+mcp_app_read_state)
 
 // d~start(+mcp_reload_app, :mcp.reload_app)
 function reloadApplication(context: ToolContext, args: AppOnlyArgs): { reloaded: string } {

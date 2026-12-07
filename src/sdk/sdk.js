@@ -38,6 +38,12 @@
       const message = messageEvent.data;
       if (!message || message.type !== "invoke") return;
 
+      if (message.action === "__state_get") {
+        const key = message.input && message.input.key;
+        port.postMessage({ type: "result", id: message.id, ok: true, value: state[key] });
+        return;
+      }
+
       const handler = handlers.get(message.action);
       Promise.resolve()
         .then(() => (handler ? handler(message.input) : Promise.reject(new Error(`Unknown action: ${message.action}`))))

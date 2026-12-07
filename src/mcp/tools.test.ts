@@ -97,6 +97,13 @@ test("app_invoke delegates to the host and returns its result", () => {
   assert.deepEqual(result, { ok: true });
 });
 
+test("app_read_state delegates to the host", () => {
+  const { root } = fixture();
+  const tools = createTools({ root, readState: (app, key) => ({ app, key }) });
+  const value = tools.app_read_state.call({ app: "garden-planner", key: "count" });
+  assert.deepEqual(value, { app: "garden-planner", key: "count" });
+});
+
 test("app_describe returns one app's homestead.json", () => {
   const { root } = fixture();
   const tools = createTools({ root });
