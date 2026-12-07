@@ -19,6 +19,9 @@ Guidance for agents working in the Homestead repo.
 - **Tests use the built-in `node:test` runner.** Add no test framework.
 - **App file writes require the app to be open.** Read tools may run while the
   app is closed; write and edit tools must not.
+- **Validate inputs strongly.** Reject anything that is not exactly right and
+  leave the state unchanged on a rejection. An app card's emoji must be a single
+  real emoji, its colors must be hex, and its title is bounded.
 
 ## Workflow
 

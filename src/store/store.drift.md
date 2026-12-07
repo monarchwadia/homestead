@@ -29,6 +29,19 @@ set from the app's health. A folder without a valid `manifest.json` is ignored.
 `homestead.json`, and a `data/` part. It rejects an empty name and derives a
 unique, filesystem-safe id from the name. It returns the new application record.
 
+## app_card
+
+Each app has a card in the tray: `title`, `emoji`, `textColor`, `bgColor`, and
+`borderColor`. Homestead stores it in the app's `manifest.json` and fills
+defaults from the app's name when a field is unset.
+
+Inputs are validated before they are stored. The emoji must be a single emoji,
+not a letter, digit, or punctuation. A color must be hex, such as `#161b22`. The
+title must be non-empty, at most 40 characters, and free of control characters.
+An invalid value is rejected and the card is left unchanged.
+
+The system cards (New app, Connect helper, Help) are fixed and have no card.
+
 ## persistence_atomic
 
 An app's state is saved to `data/state.json` through one writer per app. The
