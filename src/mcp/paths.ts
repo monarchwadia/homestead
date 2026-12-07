@@ -1,14 +1,14 @@
-const fs = require("node:fs");
-const path = require("node:path");
+import fs from "node:fs";
+import path from "node:path";
 
 const APP_ID = /^[a-z0-9][a-z0-9-]*$/;
 
-function isSafeAppId(id) {
+function isSafeAppId(id: unknown): boolean {
   return typeof id === "string" && APP_ID.test(id);
 }
 
 // d~start(+mcp_path_guard, :mcp.server)
-function resolveAppPath(root, appId, relativePath) {
+function resolveAppPath(root: string, appId: string, relativePath: string): string {
   if (!isSafeAppId(appId)) {
     throw new Error(`Unknown application: ${JSON.stringify(appId)}`);
   }
@@ -30,7 +30,7 @@ function resolveAppPath(root, appId, relativePath) {
 }
 // d~end(+mcp_path_guard)
 
-function assertWithinApp(appDir, target) {
+function assertWithinApp(appDir: string, target: string): void {
   const realAppDir = realpathOrSelf(nearestExisting(appDir));
   const realTarget = realpathOrSelf(nearestExisting(target));
   if (realTarget !== realAppDir && !realTarget.startsWith(realAppDir + path.sep)) {
@@ -38,7 +38,7 @@ function assertWithinApp(appDir, target) {
   }
 }
 
-function realpathOrSelf(target) {
+function realpathOrSelf(target: string): string {
   try {
     return fs.realpathSync(target);
   } catch {
@@ -46,7 +46,7 @@ function realpathOrSelf(target) {
   }
 }
 
-function nearestExisting(target) {
+function nearestExisting(target: string): string {
   let current = target;
   while (!fs.existsSync(current)) {
     const parent = path.dirname(current);
@@ -56,4 +56,4 @@ function nearestExisting(target) {
   return current;
 }
 
-module.exports = { resolveAppPath, isSafeAppId };
+export { resolveAppPath, isSafeAppId };

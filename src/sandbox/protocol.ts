@@ -1,29 +1,30 @@
-const { session, net } = require("electron");
-const path = require("node:path");
-const { pathToFileURL } = require("node:url");
-const { appDir } = require("../store");
+import { session, net } from "electron";
+import type { Session } from "electron";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { appDir } from "../store/index.ts";
 
-const SRC_DIR = path.join(__dirname, "..");
+const SRC_DIR = path.join(import.meta.dirname, "..");
 
 // d~start(+content_protocol, :sandbox.content_protocol)
-function registerContentProtocols(targetSession) {
+function registerContentProtocols(targetSession?: Session) {
   const target = targetSession || session.defaultSession;
 
   // app://<id>/<path> serves one application's own files.
-  target.protocol.handle("app", (request) => {
+  target.protocol.handle("app", (request: Request) => {
     const id = new URL(request.url).hostname;
     return serveFile(appDir(id), request.url);
   });
 
   // homestead://<area>/<path> serves Homestead's own interface (splash, shell).
-  target.protocol.handle("homestead", (request) => {
+  target.protocol.handle("homestead", (request: Request) => {
     const area = new URL(request.url).hostname;
     return serveFile(path.join(SRC_DIR, area), request.url);
   });
 }
 // d~end(+content_protocol)
 
-function serveFile(baseDir, rawUrl) {
+function serveFile(baseDir: string, rawUrl: string): Response | Promise<Response> {
   const url = new URL(rawUrl);
   let relative = decodeURIComponent(url.pathname);
   if (relative.endsWith("/")) relative += "index.html";
@@ -39,4 +40,4 @@ function serveFile(baseDir, rawUrl) {
   return net.fetch(pathToFileURL(target).toString());
 }
 
-module.exports = { registerContentProtocols };
+export { registerContentProtocols };

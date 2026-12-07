@@ -1,8 +1,24 @@
-const fs = require("node:fs");
-const path = require("node:path");
-const { resolveAppPath, isSafeAppId } = require("./paths");
+import fs from "node:fs";
+import path from "node:path";
+import { resolveAppPath, isSafeAppId } from "./paths.ts";
+import type { Tool, ToolMap, ToolAnnotations, ToolArgs } from "./server.ts";
 
-const IMAGE_TYPES = {
+type Manifest = { id: string; name: string };
+
+type ToolContext = {
+  root: string;
+  reloadApp?: (app: string) => void;
+  screenshotApp?: (app: string) => unknown;
+};
+
+type ReadAppFileArgs = { app: string; path: string; offset?: number; limit?: number };
+type ListAppFilesArgs = { app: string; path?: string; glob?: string };
+type SearchAppFilesArgs = { app: string; query: string; glob?: string };
+type WriteAppFileArgs = { app: string; path: string; content: string };
+type EditAppFileArgs = { app: string; path: string; old_text: string; new_text: string };
+type AppOnlyArgs = { app: string };
+
+const IMAGE_TYPES: Record<string, string> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
@@ -14,7 +30,7 @@ const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: 
 const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
 
 // d~start(+mcp_server, :mcp.server)
-function createTools(context) {
+function createTools(context: ToolContext): ToolMap {
   return {
     list_apps: make("list_apps", "List the applications in Homestead.", READ_ONLY, {
       type: "object",
@@ -32,28 +48,28 @@ function createTools(context) {
       },
       required: ["app", "path"],
       additionalProperties: false,
-    }, (args) => readAppFile(context.root, args)),
+    }, (args: ReadAppFileArgs) => readAppFile(context.root, args)),
 
     list_app_files: make("list_app_files", "List the files inside an application.", READ_ONLY, {
       type: "object",
       properties: { app: { type: "string" }, path: { type: "string" }, glob: { type: "string" } },
       required: ["app"],
       additionalProperties: false,
-    }, (args) => listAppFiles(context.root, args)),
+    }, (args: ListAppFilesArgs) => listAppFiles(context.root, args)),
 
     search_app_files: make("search_app_files", "Find matching lines across an application.", READ_ONLY, {
       type: "object",
       properties: { app: { type: "string" }, query: { type: "string" }, glob: { type: "string" } },
       required: ["app", "query"],
       additionalProperties: false,
-    }, (args) => searchAppFiles(context.root, args)),
+    }, (args: SearchAppFilesArgs) => searchAppFiles(context.root, args)),
 
     write_app_file: make("write_app_file", "Create or overwrite one file inside an application.", DESTRUCTIVE, {
       type: "object",
       properties: { app: { type: "string" }, path: { type: "string" }, content: { type: "string" } },
       required: ["app", "path", "content"],
       additionalProperties: false,
-    }, (args) => writeAppFile(context.root, args)),
+    }, (args: WriteAppFileArgs) => writeAppFile(context.root, args)),
 
     edit_app_file: make("edit_app_file", "Replace one unique span of text in an application file.", DESTRUCTIVE, {
       type: "object",
@@ -65,44 +81,50 @@ function createTools(context) {
       },
       required: ["app", "path", "old_text", "new_text"],
       additionalProperties: false,
-    }, (args) => editAppFile(context.root, args)),
+    }, (args: EditAppFileArgs) => editAppFile(context.root, args)),
 
     reload_app: make("reload_app", "Ask Homestead to reload the application's window.", READ_ONLY, {
       type: "object",
       properties: { app: { type: "string" } },
       required: ["app"],
       additionalProperties: false,
-    }, (args) => reloadApplication(context, args)),
+    }, (args: AppOnlyArgs) => reloadApplication(context, args)),
 
     screenshot_app: make("screenshot_app", "Return an image of the rendered application.", READ_ONLY, {
       type: "object",
       properties: { app: { type: "string" } },
       required: ["app"],
       additionalProperties: false,
-    }, (args) => screenshotApplication(context, args)),
+    }, (args: AppOnlyArgs) => screenshotApplication(context, args)),
   };
 }
 // d~end(+mcp_server)
 
-function make(name, description, annotations, inputSchema, call) {
-  return { name, description, annotations, inputSchema, call };
+function make<A extends ToolArgs>(
+  name: string,
+  description: string,
+  annotations: ToolAnnotations,
+  inputSchema: Record<string, unknown>,
+  call: (args: A) => unknown
+): Tool {
+  return { name, description, annotations, inputSchema, call: call as (args: ToolArgs) => unknown };
 }
 
 // d~start(+mcp_list_apps, :mcp.list_apps)
-function listApps(root) {
+function listApps(root: string): Manifest[] {
   if (!fs.existsSync(root)) return [];
 
   return fs
     .readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && isSafeAppId(entry.name))
     .map((entry) => readManifest(root, entry.name))
-    .filter(Boolean)
+    .filter((record): record is Manifest => record !== null)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 // d~end(+mcp_list_apps)
 
 // d~start(+mcp_read_app_file, :mcp.read_app_file)
-function readAppFile(root, args) {
+function readAppFile(root: string, args: ReadAppFileArgs): string | { mimeType: string; data: string } {
   const file = resolveAppPath(root, args.app, args.path);
   const mimeType = IMAGE_TYPES[path.extname(file).toLowerCase()];
 
@@ -121,28 +143,30 @@ function readAppFile(root, args) {
 // d~end(+mcp_read_app_file)
 
 // d~start(+mcp_list_app_files, :mcp.list_app_files)
-function listAppFiles(root, args) {
+function listAppFiles(root: string, args: ListAppFilesArgs): string[] {
   const appDir = resolveAppPath(root, args.app, "");
   let files = walk(appDir);
 
-  if (args.path) {
-    const prefix = String(args.path).replace(/\/+$/, "");
+  const prefix = args.path ? String(args.path).replace(/\/+$/, "") : undefined;
+  if (prefix) {
     files = files.filter((file) => file === prefix || file.startsWith(prefix + "/"));
   }
-  if (args.glob) {
-    files = files.filter((file) => matchGlob(args.glob, file));
+  const glob = args.glob;
+  if (glob) {
+    files = files.filter((file) => matchGlob(glob, file));
   }
   return files;
 }
 // d~end(+mcp_list_app_files)
 
 // d~start(+mcp_search_app_files, :mcp.search_app_files)
-function searchAppFiles(root, args) {
+function searchAppFiles(root: string, args: SearchAppFilesArgs): Array<{ path: string; line: number; text: string }> {
   const appDir = resolveAppPath(root, args.app, "");
-  const hits = [];
+  const hits: Array<{ path: string; line: number; text: string }> = [];
+  const glob = args.glob;
 
   for (const relative of walk(appDir)) {
-    if (args.glob && !matchGlob(args.glob, relative)) continue;
+    if (glob && !matchGlob(glob, relative)) continue;
 
     let text;
     try {
@@ -161,7 +185,7 @@ function searchAppFiles(root, args) {
 // d~end(+mcp_search_app_files)
 
 // d~start(+mcp_write_app_file, :mcp.write_app_file)
-function writeAppFile(root, args) {
+function writeAppFile(root: string, args: WriteAppFileArgs): { path: string; bytes: number } {
   const file = resolveAppPath(root, args.app, args.path);
   fs.mkdirSync(path.dirname(file), { recursive: true });
 
@@ -174,7 +198,7 @@ function writeAppFile(root, args) {
 // d~end(+mcp_write_app_file)
 
 // d~start(+mcp_edit_app_file, :mcp.edit_app_file)
-function editAppFile(root, args) {
+function editAppFile(root: string, args: EditAppFileArgs): { path: string } {
   const file = resolveAppPath(root, args.app, args.path);
   const text = fs.readFileSync(file, "utf-8");
 
@@ -188,7 +212,7 @@ function editAppFile(root, args) {
 // d~end(+mcp_edit_app_file)
 
 // d~start(+mcp_reload_app, :mcp.reload_app)
-function reloadApplication(context, args) {
+function reloadApplication(context: ToolContext, args: AppOnlyArgs): { reloaded: string } {
   if (typeof context.reloadApp !== "function") {
     throw new Error("reload_app is not available in this host.");
   }
@@ -198,7 +222,7 @@ function reloadApplication(context, args) {
 // d~end(+mcp_reload_app)
 
 // d~start(+mcp_screenshot_app, :mcp.screenshot_app)
-function screenshotApplication(context, args) {
+function screenshotApplication(context: ToolContext, args: AppOnlyArgs): unknown {
   if (typeof context.screenshotApp !== "function") {
     throw new Error("screenshot_app is not available in this host.");
   }
@@ -206,7 +230,7 @@ function screenshotApplication(context, args) {
 }
 // d~end(+mcp_screenshot_app)
 
-function readManifest(root, id) {
+function readManifest(root: string, id: string): Manifest | null {
   try {
     const record = JSON.parse(fs.readFileSync(path.join(root, id, "homestead.json"), "utf-8"));
     if (record && typeof record.id === "string" && typeof record.name === "string") return record;
@@ -216,7 +240,7 @@ function readManifest(root, id) {
   return null;
 }
 
-function walk(dir, base = dir) {
+function walk(dir: string, base: string = dir): string[] {
   const result = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -229,7 +253,7 @@ function walk(dir, base = dir) {
   return result.sort();
 }
 
-function matchGlob(pattern, file) {
+function matchGlob(pattern: string, file: string): boolean {
   let source = "";
   for (let i = 0; i < pattern.length; i += 1) {
     const char = pattern[i];
@@ -250,4 +274,4 @@ function matchGlob(pattern, file) {
   return new RegExp(`^${source}$`).test(file);
 }
 
-module.exports = { createTools };
+export { createTools };

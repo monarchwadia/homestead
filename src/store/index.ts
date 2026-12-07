@@ -1,20 +1,22 @@
-const { app } = require("electron");
-const fs = require("node:fs");
-const path = require("node:path");
+import { app } from "electron";
+import fs from "node:fs";
+import path from "node:path";
 
-function rootDir() {
+type AppRecord = { id: string; name: string; createdAt?: string };
+
+function rootDir(): string {
   return path.join(app.getPath("userData"), "apps");
 }
 
-function appDir(id) {
+function appDir(id: string): string {
   return path.join(rootDir(), id);
 }
 
-function manifestPath(id) {
+function manifestPath(id: string): string {
   return path.join(appDir(id), "homestead.json");
 }
 
-function readManifest(id) {
+function readManifest(id: string): AppRecord | null {
   try {
     const record = JSON.parse(fs.readFileSync(manifestPath(id), "utf-8"));
     if (record && typeof record.id === "string" && typeof record.name === "string") {
@@ -35,18 +37,18 @@ function listApps() {
     .readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => readManifest(entry.name))
-    .filter(Boolean)
+    .filter((record): record is AppRecord => record !== null)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 // d~end(+app_list)
 
-function getApp(id) {
+function getApp(id: string): AppRecord | null {
   if (!isSafeId(id)) return null;
   return readManifest(id);
 }
 
 // d~start(+app_create, :store.app_create)
-function createApp(name) {
+function createApp(name: string): AppRecord {
   const clean = String(name || "").trim();
   if (!clean) throw new Error("Enter a name for your application.");
 
@@ -62,7 +64,7 @@ function createApp(name) {
 }
 // d~end(+app_create)
 
-function slugify(name) {
+function slugify(name: string): string {
   const slug = String(name)
     .toLowerCase()
     .normalize("NFKD")
@@ -72,24 +74,25 @@ function slugify(name) {
   return slug || "app";
 }
 
-function uniqueId(base) {
+function uniqueId(base: string): string {
   if (!fs.existsSync(appDir(base))) return base;
   let n = 2;
   while (fs.existsSync(appDir(`${base}-${n}`))) n += 1;
   return `${base}-${n}`;
 }
 
-function isSafeId(id) {
+function isSafeId(id: unknown): boolean {
   return typeof id === "string" && /^[a-z0-9][a-z0-9-]*$/.test(id);
 }
 
-function starterPage(name) {
-  const safe = String(name).replace(/[&<>"]/g, (c) => ({
+function starterPage(name: string): string {
+  const entities: Record<string, string> = {
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
-  }[c]));
+  };
+  const safe = String(name).replace(/[&<>"]/g, (c) => entities[c]);
 
   return `<!doctype html>
 <html lang="en">
@@ -121,4 +124,5 @@ function starterPage(name) {
 `;
 }
 
-module.exports = { listApps, createApp, getApp, appDir, rootDir };
+export { listApps, createApp, getApp, appDir, rootDir };
+export type { AppRecord };

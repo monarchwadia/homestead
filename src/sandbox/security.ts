@@ -1,5 +1,7 @@
+import type { Session } from "electron";
+
 // d~start(+harden_session, :sandbox.local_isolation)
-function hardenSession(partitionSession) {
+function hardenSession(partitionSession: Session) {
   // No camera, mic, geolocation, notifications, or other capabilities.
   partitionSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
     callback(false);
@@ -13,7 +15,7 @@ function hardenSession(partitionSession) {
 }
 // d~end(+harden_session)
 
-function isBlockedRequest(rawUrl) {
+function isBlockedRequest(rawUrl: string): boolean {
   let url;
   try {
     url = new URL(rawUrl);
@@ -33,7 +35,7 @@ function isBlockedRequest(rawUrl) {
   return isPrivateHost(url.hostname);
 }
 
-function isPrivateHost(host) {
+function isPrivateHost(host: string): boolean {
   if (!host) return true;
   const h = host.toLowerCase();
 
@@ -58,4 +60,4 @@ function isPrivateHost(host) {
   return false;
 }
 
-module.exports = { hardenSession };
+export { hardenSession };

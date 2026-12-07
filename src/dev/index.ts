@@ -1,5 +1,5 @@
 // Public surface of the development-only features. `index.js` imports from
 // here, so dev code stays isolated from the production entry point.
-const { printLaunchBanner } = require("./banner");
+import { printLaunchBanner } from "./banner.ts";
 
-module.exports = { printLaunchBanner };
+export { printLaunchBanner };

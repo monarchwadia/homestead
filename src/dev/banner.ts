@@ -1,6 +1,6 @@
 // d~start(+dev_launch_banner, :dev.launch_banner)
 function printLaunchBanner() {
-  const esc = (code) => `\x1b[${code}m`;
+  const esc = (code: number | string) => `\x1b[${code}m`;
   const reset = esc(0);
 
   const art = [
@@ -35,4 +35,4 @@ function printLaunchBanner() {
 }
 // d~end(+dev_launch_banner)
 
-module.exports = { printLaunchBanner };
+export { printLaunchBanner };

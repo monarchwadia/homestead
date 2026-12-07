@@ -1,10 +1,12 @@
-const { BrowserWindow, session } = require("electron");
-const path = require("node:path");
-const { hardenSession } = require("./security");
-const { registerContentProtocols } = require("./protocol");
+import { BrowserWindow, session } from "electron";
+import path from "node:path";
+import { hardenSession } from "./security.ts";
+import { registerContentProtocols } from "./protocol.ts";
+
+type AppRecord = { id: string; name: string };
 
 // d~start(+app_window, :sandbox.local_isolation)
-function createAppWindow(record) {
+function createAppWindow(record: AppRecord) {
   const partition = `persist:homestead-app-${record.id}`;
   const appSession = session.fromPartition(partition);
   hardenSession(appSession);
@@ -19,7 +21,7 @@ function createAppWindow(record) {
     backgroundColor: "#0d1117",
     webPreferences: {
       partition,
-      preload: path.join(__dirname, "..", "shell", "preload.js"),
+      preload: path.join(import.meta.dirname, "..", "shell", "preload.cts"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -35,4 +37,4 @@ function createAppWindow(record) {
 }
 // d~end(+app_window)
 
-module.exports = { createAppWindow };
+export { createAppWindow };

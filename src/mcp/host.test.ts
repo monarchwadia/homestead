@@ -1,20 +1,21 @@
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const { startMcpHost } = require("./host");
+import test from "node:test";
+import assert from "node:assert/strict";
+import { startMcpHost } from "./host.ts";
+import type { ToolMap } from "./server.ts";
 
-function fakeTools() {
+function fakeTools(): ToolMap {
   return {
     echo: {
       name: "echo",
       description: "Echo text.",
       annotations: { readOnlyHint: true },
       inputSchema: { type: "object", properties: { text: { type: "string" } } },
-      call: (args) => `echo:${args.text}`,
+      call: (args) => `echo:${String(args.text)}`,
     },
   };
 }
 
-function post(url, body) {
+function post(url: string, body: unknown): Promise<Response> {
   return fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -27,7 +28,7 @@ test("host round-trips initialize and tools/call", async () => {
   try {
     const init = await post(host.url, { jsonrpc: "2.0", id: 1, method: "initialize" });
     assert.equal(init.status, 200);
-    assert.equal((await init.json()).result.serverInfo.name, "homestead");
+    assert.equal((await init.json() as any).result.serverInfo.name, "homestead");
 
     const call = await post(host.url, {
       jsonrpc: "2.0",
@@ -35,7 +36,7 @@ test("host round-trips initialize and tools/call", async () => {
       method: "tools/call",
       params: { name: "echo", arguments: { text: "hi" } },
     });
-    assert.equal((await call.json()).result.content[0].text, "echo:hi");
+    assert.equal((await call.json() as any).result.content[0].text, "echo:hi");
   } finally {
     await host.close();
   }

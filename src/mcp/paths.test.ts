@@ -1,9 +1,9 @@
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
-const { resolveAppPath, isSafeAppId } = require("./paths");
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { resolveAppPath, isSafeAppId } from "./paths.ts";
 
 test("accepts a path inside the app folder", () => {
   const root = "/apps";

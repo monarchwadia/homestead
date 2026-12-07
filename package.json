@@ -2,10 +2,13 @@
   "name": "homestead",
   "version": "1.0.0",
   "description": "",
-  "main": "src/main.js",
+  "type": "module",
+  "main": "src/main.ts",
   "scripts": {
     "dev": "electron . --no-sandbox --disable-gpu --disable-dev-shm-usage",
-    "test": "node --test"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "npm run typecheck && npm run lint && node --test"
   },
   "keywords": [],
   "author": "",

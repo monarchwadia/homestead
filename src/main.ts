@@ -1,12 +1,12 @@
-const { app, BrowserWindow, ipcMain, protocol, clipboard } = require("electron");
-const { printLaunchBanner } = require("./dev");
-const { listApps, createApp, getApp, rootDir } = require("./store");
-const { registerContentProtocols } = require("./sandbox/protocol");
-const { createAppWindow } = require("./sandbox/app_window");
-const { createSplashWindow } = require("./splash/window");
-const { createTools } = require("./mcp/tools");
-const { startMcpHost } = require("./mcp/host");
-const { loadPort, savePort } = require("./mcp/port");
+import { app, BrowserWindow, ipcMain, protocol, clipboard } from "electron";
+import { printLaunchBanner } from "./dev/index.ts";
+import { listApps, createApp, getApp, rootDir } from "./store/index.ts";
+import { registerContentProtocols } from "./sandbox/protocol.ts";
+import { createAppWindow } from "./sandbox/app_window.ts";
+import { createSplashWindow } from "./splash/window.ts";
+import { createTools } from "./mcp/tools.ts";
+import { startMcpHost } from "./mcp/host.ts";
+import { loadPort, savePort } from "./mcp/port.ts";
 
 // Privileged schemes must be declared before the app is ready. `app://` serves
 // isolated application content; `homestead://` serves Homestead's own UI.
@@ -15,19 +15,27 @@ protocol.registerSchemesAsPrivileged([
   { scheme: "homestead", privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
-let agentHost = null;
-let agentError = null;
+type AgentStatus = {
+  url: string | null;
+  port: number;
+  error: { message: string } | null;
+};
+
+type AgentHost = Awaited<ReturnType<typeof startMcpHost>>;
+
+let agentHost: AgentHost | null = null;
+let agentError: { message: string } | null = null;
 
 function registerIpc() {
   ipcMain.handle("homestead:list-apps", () => listApps());
 
-  ipcMain.handle("homestead:create-app", (_event, name) => {
+  ipcMain.handle("homestead:create-app", (_event, name: string) => {
     const record = createApp(name);
     createAppWindow(record);
     return record;
   });
 
-  ipcMain.handle("homestead:open-app", (_event, id) => {
+  ipcMain.handle("homestead:open-app", (_event, id: string) => {
     const record = getApp(id);
     if (record) createAppWindow(record);
     return record;
@@ -42,7 +50,7 @@ function registerIpc() {
 
   ipcMain.handle("homestead:agent-info", () => agentStatus());
 
-  ipcMain.handle("homestead:set-agent-port", async (_event, port) => {
+  ipcMain.handle("homestead:set-agent-port", async (_event, port: unknown) => {
     const value = Number(port);
     if (!Number.isInteger(value) || value < 0 || value > 65535) {
       agentError = { message: "Port must be a whole number from 0 to 65535." };
@@ -53,20 +61,20 @@ function registerIpc() {
     return status;
   });
 
-  ipcMain.handle("homestead:copy", (_event, text) => {
+  ipcMain.handle("homestead:copy", (_event, text: unknown) => {
     clipboard.writeText(String(text ?? ""));
     return true;
   });
 }
 
-function appWindowFor(id) {
+function appWindowFor(id: string): BrowserWindow | null {
   const record = getApp(id);
   if (!record) return null;
   return BrowserWindow.getAllWindows().find((win) => win.getTitle() === record.name) || null;
 }
 
 // d~start(+reload_app_host, :mcp.reload_app)
-function reloadApplication(id) {
+function reloadApplication(id: string): void {
   const win = appWindowFor(id);
   if (!win) throw new Error(`Application "${id}" is not open.`);
   win.webContents.reload();
@@ -74,7 +82,7 @@ function reloadApplication(id) {
 // d~end(+reload_app_host)
 
 // d~start(+screenshot_app_host, :mcp.screenshot_app)
-async function screenshotApplication(id) {
+async function screenshotApplication(id: string): Promise<{ mimeType: string; data: string }> {
   const win = appWindowFor(id);
   if (!win) throw new Error(`Application "${id}" is not open.`);
 
@@ -94,7 +102,7 @@ async function screenshotApplication(id) {
 }
 // d~end(+screenshot_app_host)
 
-function agentStatus() {
+function agentStatus(): AgentStatus {
   return {
     url: agentHost ? agentHost.url : null,
     port: agentHost ? agentHost.port : loadPort(app.getPath("userData")),
@@ -102,7 +110,7 @@ function agentStatus() {
   };
 }
 
-async function startAgentServerOn(port) {
+async function startAgentServerOn(port: number): Promise<AgentStatus> {
   if (agentHost) {
     await agentHost.close();
     agentHost = null;
@@ -118,8 +126,9 @@ async function startAgentServerOn(port) {
     agentHost = await startMcpHost({ tools, port });
     agentError = null;
   } catch (error) {
+    const err = error as { code?: string; message?: string };
     agentError = {
-      message: error.code === "EADDRINUSE" ? `Port ${port} is already in use.` : error.message,
+      message: err.code === "EADDRINUSE" ? `Port ${port} is already in use.` : (err.message ?? String(error)),
     };
   }
 
@@ -129,12 +138,12 @@ async function startAgentServerOn(port) {
   return agentStatus();
 }
 
-async function startAgentServer() {
+async function startAgentServer(): Promise<AgentStatus> {
   return startAgentServerOn(loadPort(app.getPath("userData")));
 }
 
 // d~start(+window, :main.main_window)
-function launch() {
+function launch(): BrowserWindow {
   const splash = createSplashWindow();
   splash.webContents.once("did-finish-load", () => {
     if (!app.isPackaged) printLaunchBanner();

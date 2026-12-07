@@ -1,10 +1,10 @@
-const fs = require("node:fs");
-const path = require("node:path");
+import fs from "node:fs";
+import path from "node:path";
 
 const DEFAULT_PORT = 4319;
 
 // d~start(+mcp_port, :mcp.port_setting)
-function loadPort(dir) {
+function loadPort(dir: string): number {
   const saved = readSaved(dir);
   if (isValidPort(saved)) return saved;
 
@@ -14,7 +14,7 @@ function loadPort(dir) {
   return DEFAULT_PORT;
 }
 
-function savePort(dir, port) {
+function savePort(dir: string, port: unknown): number {
   if (!isValidPort(port)) {
     throw new Error("Port must be a whole number from 0 to 65535.");
   }
@@ -24,7 +24,7 @@ function savePort(dir, port) {
 }
 // d~end(+mcp_port)
 
-function readSaved(dir) {
+function readSaved(dir: string): number | undefined {
   try {
     return JSON.parse(fs.readFileSync(path.join(dir, "agent.json"), "utf-8")).port;
   } catch {
@@ -32,8 +32,8 @@ function readSaved(dir) {
   }
 }
 
-function isValidPort(port) {
-  return Number.isInteger(port) && port >= 0 && port <= 65535;
+function isValidPort(port: unknown): port is number {
+  return typeof port === "number" && Number.isInteger(port) && port >= 0 && port <= 65535;
 }
 
-module.exports = { loadPort, savePort, DEFAULT_PORT };
+export { loadPort, savePort, DEFAULT_PORT };

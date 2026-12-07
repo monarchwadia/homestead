@@ -1,5 +1,5 @@
-const { BrowserWindow } = require("electron");
-const path = require("node:path");
+import { BrowserWindow } from "electron";
+import path from "node:path";
 
 // d~start(+splash_window, :splash.launch_menu)
 function createSplashWindow() {
@@ -12,7 +12,7 @@ function createSplashWindow() {
     title: "Homestead",
     backgroundColor: "#0b0f14",
     webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
+      preload: path.join(import.meta.dirname, "preload.cts"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -25,4 +25,4 @@ function createSplashWindow() {
 }
 // d~end(+splash_window)
 
-module.exports = { createSplashWindow };
+export { createSplashWindow };

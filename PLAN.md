@@ -10,29 +10,32 @@ slice, then thicken. Drift is the spec layer.
 
 ## Phase 0 — Move to TypeScript
 
-First thing: all of `src/` becomes TypeScript with no behavior change. Green
-means the app still launches, tests pass, and `drift check` is PASS.
+First thing: `src/` becomes TypeScript with no behavior change. Green means the
+app still launches, tests pass, and `drift check` is PASS.
 
-**Decided:**
+**Decided (prototype verified in a scratch app):**
 
-- **Scope** — all of `src/` (main + `shell`/`splash` renderer + preloads).
-- **Module style** — CommonJS output. Preloads run with `sandbox: true` and must
-  stay CJS.
-- **Tests** — written in `.ts`, run with `node --test` (Node 26 strips types).
-  The test gate also runs the TypeScript check and the linter, so type and lint
-  errors fail the tests.
+- **Scope** — everything except the renderer scripts. `shell/shell.js` and
+  `splash/splash.js` stay `.js` because Chromium `<script src>` can't load
+  `.ts`. Preloads become `.ts` (sandboxed preload in `.ts` verified).
+- **No build.** Electron and `node --test` run `.ts` directly (Node 26 strips
+  types). Main and modules use ESM syntax with `.ts`-extended relative imports;
+  preloads stay CommonJS (`require`) because sandboxed preloads must be CJS.
+- **Tests** — written in `.ts`, run with `node --test`. The test gate also runs
+  `tsc --noEmit` and ESLint, so type and lint errors fail the tests.
 
 **Work:**
 
-1. Add `typescript`, `@types/node`, and the linter — ESLint +
-   typescript-eslint (you install; we never install deps).
-2. `tsconfig.json`: `strict`, CommonJS output, `outDir dist`, `src` root,
-   `noEmit` for the check.
-3. Convert `src/**/*.js` → `.ts`. No logic changes.
-4. `package.json`: `main` → `dist/main.js`; `dev` builds then launches Electron;
-   add `build` and `typecheck` scripts; `test` runs typecheck + lint + `node --test`.
-5. Convert `*.test.js` → `.ts`.
-6. Review the Drift closures from the moved markers; accept only after reading.
+1. Add `typescript`, `@types/node`, `eslint`, `@eslint/js`, `typescript-eslint`
+   (you install; we never install deps).
+2. `tsconfig.json`: `strict`, `noEmit`, `allowImportingTsExtensions`, `src` root.
+3. Convert `src/**/*.js` → `.ts`, except the two renderer scripts. No logic
+   changes; add `.ts` to relative imports.
+4. ESLint flat config, allowing `require` in the preloads.
+5. `package.json`: `dev` launches Electron directly; `typecheck` = `tsc --noEmit`;
+   `lint` = `eslint .`; `test` = typecheck + lint + `node --test`.
+6. Convert `*.test.js` → `.test.ts`.
+7. Review the Drift closures from the moved markers; accept only after reading.
 
 **Green check:** `npm test` clean (types, lint, tests), app launches,
 `drift check` PASS.

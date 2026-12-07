@@ -1,8 +1,23 @@
-const http = require("node:http");
-const { createMcpServer } = require("./server");
+import http from "node:http";
+import { createMcpServer } from "./server.ts";
+import type { ToolMap } from "./server.ts";
+
+type McpHost = {
+  url: string;
+  port: number;
+  close: () => Promise<void>;
+};
 
 // d~start(+mcp_host, :mcp.server)
-function startMcpHost({ tools, host = "127.0.0.1", port = 0 } = {}) {
+function startMcpHost({
+  tools,
+  host = "127.0.0.1",
+  port = 0,
+}: {
+  tools: ToolMap;
+  host?: string;
+  port?: number;
+}): Promise<McpHost> {
   const server = createMcpServer({ tools });
 
   const httpServer = http.createServer((request, response) => {
@@ -17,7 +32,7 @@ function startMcpHost({ tools, host = "127.0.0.1", port = 0 } = {}) {
       body += chunk;
     });
     request.on("end", async () => {
-      let message;
+      let message: unknown;
       try {
         message = JSON.parse(body);
       } catch {
@@ -37,24 +52,25 @@ function startMcpHost({ tools, host = "127.0.0.1", port = 0 } = {}) {
 
   // Fail loudly: no fallback port. The caller decides what to do when the bind
   // fails, and the URL always reflects the port the server actually bound.
-  return new Promise((resolve, reject) => {
+  return new Promise<McpHost>((resolve, reject) => {
     httpServer.once("error", reject);
     httpServer.listen(port, host, () => {
-      const { port: actual } = httpServer.address();
+      const address = httpServer.address();
+      const actual = typeof address === "object" && address ? address.port : port;
       resolve({
         url: `http://${host}:${actual}/mcp`,
         port: actual,
-        close: () => new Promise((done) => httpServer.close(done)),
+        close: () => new Promise<void>((done) => httpServer.close(() => done())),
       });
     });
   });
 }
 // d~end(+mcp_host)
 
-function sendJson(response, status, payload) {
+function sendJson(response: http.ServerResponse, status: number, payload: unknown): void {
   const body = JSON.stringify(payload);
   response.writeHead(status, { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) });
   response.end(body);
 }
 
-module.exports = { startMcpHost };
+export { startMcpHost };

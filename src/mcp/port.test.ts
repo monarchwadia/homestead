@@ -1,11 +1,11 @@
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
-const { loadPort, savePort, DEFAULT_PORT } = require("./port");
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { loadPort, savePort, DEFAULT_PORT } from "./port.ts";
 
-function dir() {
+function dir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "homestead-port-"));
 }
 
