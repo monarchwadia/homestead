@@ -202,9 +202,16 @@ function startDebugCapture(win: BrowserWindow, app: string): void {
     const entry = normalizeDebugEvent(method, params);
     if (entry) log.push(entry);
   });
-  for (const domain of ["Runtime.enable", "Log.enable", "Network.enable"]) {
-    debuggerApi.sendCommand(domain).catch(() => {});
-  }
+  const enable = () => {
+    for (const domain of ["Runtime.enable", "Log.enable", "Network.enable"]) {
+      debuggerApi.sendCommand(domain).catch(() => {});
+    }
+  };
+  // The renderer target does not exist until the page loads, so enabling
+  // straight after attach fails. Enable on each load, and once now in case the
+  // page is already there.
+  win.webContents.on("did-finish-load", enable);
+  enable();
 }
 // d~end(+debug_capture_host)
 
