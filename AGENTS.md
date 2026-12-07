@@ -7,6 +7,11 @@ Guidance for agents working in the Homestead repo.
 - **Never install dependencies.** Do not run `npm install`, `npm i`, `pnpm add`,
   `pip install`, or any equivalent. You may *suggest* a dependency, but the human
   installs it.
+- **Never read or use the human's stored credentials.** Do not call
+  `git credential`, read credential stores, or reuse a token found in the
+  environment or git config. A credential-gated action (such as deleting a
+  GitHub Release) waits for the human, or for a scoped token the human hands
+  over on purpose.
 - **Never add an agentic harness as a commit co-author.** Do not add a
   `Co-authored-by:` trailer for a coding agent. Commits are authored by the
   human.
