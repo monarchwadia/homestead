@@ -245,6 +245,7 @@ async function startAgentServerOn(port: number): Promise<AgentStatus> {
     readState: readApplicationState,
     lastError: (app) => appErrors.get(app),
     isOpen: (app) => appWindowFor(app) !== null,
+    appsChanged: broadcastAppsChanged,
   });
 
   try {

@@ -21,6 +21,7 @@ type ToolContext = {
   readState?: (app: string, key: string) => unknown;
   lastError?: (app: string) => string | undefined;
   isOpen?: (app: string) => boolean;
+  appsChanged?: () => void;
 };
 
 type ReadAppFileArgs = { app: string; path: string; offset?: number; limit?: number };
@@ -149,7 +150,7 @@ function createTools(context: ToolContext): ToolMap {
       },
       required: ["app"],
       additionalProperties: false,
-    }, (args: SetAppCardArgs) => setAppCard(context.root, args)),
+    }, (args: SetAppCardArgs) => setAppCard(context, args)),
 
     app_read_state: make("app_read_state", "Read one key from an open application's state.", READ_ONLY, {
       type: "object",
@@ -329,9 +330,9 @@ function invokeApp(context: ToolContext, args: InvokeAppArgs): unknown {
 // d~end(+mcp_app_invoke)
 
 // d~start(+mcp_set_app_card, :mcp.set_app_card)
-function setAppCard(root: string, args: SetAppCardArgs): unknown {
+function setAppCard(context: ToolContext, args: SetAppCardArgs): unknown {
   if (!isSafeAppId(args.app)) throw new Error(`Unknown application: ${JSON.stringify(args.app)}`);
-  const file = path.join(root, args.app, "manifest.json");
+  const file = path.join(context.root, args.app, "manifest.json");
   const manifest = JSON.parse(fs.readFileSync(file, "utf-8"));
   const { card, error } = normalizeCardPatch({
     title: args.title,
@@ -343,6 +344,7 @@ function setAppCard(root: string, args: SetAppCardArgs): unknown {
   if (error) throw new Error(error);
   manifest.card = { ...(manifest.card ?? {}), ...card };
   writeFileAtomic(file, `${JSON.stringify(manifest, null, 2)}\n`);
+  context.appsChanged?.();
   return resolveCard(manifest);
 }
 // d~end(+mcp_set_app_card)
