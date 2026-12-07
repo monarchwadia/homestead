@@ -1,5 +1,13 @@
 # Homestead screens
 
+## The tray
+
+The Homestead window. It always shows four system cards — New app, Connect
+helper, Help, and Archives — and a card for each application. An application
+card opens that application; its pencil opens the card editor and its box
+archives it. Archives lists archived apps and restores them. The tray is never
+empty.
+
 ## Launch menu
 
 The splash window Homestead opens on start. It offers New, Open, and

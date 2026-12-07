@@ -14,6 +14,8 @@ opened; you never create, delete, open, or close one.
 4. `app_read_state` — read one key of the app's saved state.
 5. `read_app_file`, `list_app_files`, `search_app_files` — read the app's code.
    `write_app_file` and `edit_app_file` change it, and need the app open.
+6. `set_app_card` — theme the app's tray card: title, emoji, and colors. It
+   works whether the app is open or closed.
 
 ## App layout
 
@@ -28,6 +30,14 @@ with `homestead.action(name, handler)`. It reads and writes `homestead.state`.
 It can ask the human with `await homestead.confirm(title, content)`.
 
 When you change an app's code, call `reload_app` so the human sees it.
+
+## Cards and archives
+
+Each app has a tray card you may theme with `set_app_card`. The emoji must be a
+single real emoji and the colors must be hex, or the call is rejected.
+
+You cannot archive an app; only the human does that. `list_apps` tells you which
+apps are `archived`.
 
 ## Broken :-)
 
