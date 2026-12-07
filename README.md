@@ -11,17 +11,34 @@ Homestead works with any AI agent that speaks **MCP**, the connector language th
 
 ## Install
 
-Download the installer for your computer from the [latest release](https://github.com/monarchwadia/homestead/releases/latest):
+Download the installer for your computer from the [latest release](https://github.com/monarchwadia/homestead/releases/latest). The builds are unsigned, so your computer warns you the first time — follow the steps for your system.
 
-- **Windows:** [Homestead-Setup.exe](https://github.com/monarchwadia/homestead/releases/latest/download/Homestead-Setup.exe)
-- **macOS (Apple Silicon):** [Homestead-arm64.dmg](https://github.com/monarchwadia/homestead/releases/latest/download/Homestead-arm64.dmg)
-- **Linux:** [Homestead.AppImage](https://github.com/monarchwadia/homestead/releases/latest/download/Homestead.AppImage)
+### Windows
 
-The builds are unsigned for now, so your computer warns you the first time:
+Download: [Homestead-Setup.exe](https://github.com/monarchwadia/homestead/releases/latest/download/Homestead-Setup.exe)
 
-- **macOS:** right-click the app, then choose **Open**.
-- **Windows:** click **More info**, then **Run anyway**.
-- **Linux:** make it runnable first: `chmod +x Homestead.AppImage`, then run it.
+Instructions: run the installer, then click **More info** and **Run anyway** the first time it opens.
+
+### macOS (Apple Silicon)
+
+Download: [Homestead-arm64.dmg](https://github.com/monarchwadia/homestead/releases/latest/download/Homestead-arm64.dmg)
+
+Instructions: open the `.dmg` and drag **Homestead** into Applications. The first time, right-click the app and choose **Open**. If macOS still refuses, run:
+
+```
+xattr -dr com.apple.quarantine /Applications/Homestead.app
+```
+
+### Linux
+
+Download: [Homestead.AppImage](https://github.com/monarchwadia/homestead/releases/latest/download/Homestead.AppImage)
+
+Instructions: make it runnable, then run it:
+
+```
+chmod +x Homestead.AppImage
+./Homestead.AppImage
+```
 
 ![The Homestead tray: four buttons — New app, Connect helper, Help, and Archives — with your apps as cards below.](docs/tray.png)
 

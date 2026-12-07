@@ -108,7 +108,7 @@
     <marker id="splash_tray" hash="3a0a7b1b371f6941ae16aff9366052ed7d546553" filepath="src/splash/splash.js" line="28" endline="98"></marker>
     <marker id="splash_window" hash="a1f1eaa3577ca2d212edb0820be4de91779372a6" filepath="src/splash/window.ts" line="4" endline="27"></marker>
     <marker id="state_write" hash="a95db491afc4cbca68999cd64049524b736d5998" filepath="src/store/state.ts" line="17" endline="28"></marker>
-    <marker id="welcome_readme" hash="8f50e133251cf1a36f7460e97a1ac489f719737e" filepath="README.md" line="1" endline="60"></marker>
+    <marker id="welcome_readme" hash="3efe0bc8af92e12c4e0b1998662359c82785e4cd" filepath="README.md" line="1" endline="77"></marker>
     <marker id="window" hash="c2695fd70920929f081f6da225416ba5506aec87" filepath="src/main.ts" line="272" endline="280"></marker>
   </markers>
   <edges>
