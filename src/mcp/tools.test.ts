@@ -97,6 +97,34 @@ test("app_invoke delegates to the host and returns its result", () => {
   assert.deepEqual(result, { ok: true });
 });
 
+test("app_eval delegates to the host and requires an open app", () => {
+  const { root } = fixture();
+  const calls: Array<[string, string]> = [];
+  const tools = createTools({
+    root,
+    isOpen: () => true,
+    evalApp: (app, code) => {
+      calls.push([app, code]);
+      return { answer: 42 };
+    },
+  });
+  const result = tools.app_eval.call({ app: "garden-planner", code: "1 + 1" });
+  assert.deepEqual(calls, [["garden-planner", "1 + 1"]]);
+  assert.deepEqual(result, { answer: 42 });
+});
+
+test("app_eval rejects a closed app", () => {
+  const { root } = fixture();
+  const tools = createTools({ root, isOpen: () => false, evalApp: () => 1 });
+  assert.throws(() => tools.app_eval.call({ app: "garden-planner", code: "1" }), /[Oo]pen/);
+});
+
+test("app_eval reports a missing host", () => {
+  const { root } = fixture();
+  const tools = createTools({ root });
+  assert.throws(() => tools.app_eval.call({ app: "garden-planner", code: "1" }), /available/);
+});
+
 test("list_apps includes a resolved card", () => {
   const { root } = fixture();
   const tools = createTools({ root });

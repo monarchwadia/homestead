@@ -110,6 +110,19 @@ open is an error.
 `app_read_state` reads one key from an app's state, through the running app. It
 works only while the app is open; a closed app is an error.
 
+## app_eval
+
+`app_eval` runs one snippet of JavaScript inside an open application and returns
+its result. It evaluates in the application's own frame, not Homestead's shell,
+so the snippet sees the app's globals, DOM, and saved state. The application
+must be open; evaluating a closed application is an error, like
+[write_app_file](#write_app_file).
+
+The snippet runs as the app, so it can change the app's page; the tool is marked
+destructive. A snippet that throws is returned as an error. A result that cannot
+be serialized is returned as its string form, so a DOM node or a function still
+comes back readable.
+
 ## reload_app
 
 `reload_app` asks Homestead to reload the application's window so the user sees

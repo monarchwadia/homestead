@@ -17,6 +17,12 @@ opened; you never create, delete, open, or close one.
 6. `set_app_card` — theme the app's tray card: title, emoji, and colors. It
    works whether the app is open or closed.
 
+## Inspecting a running app
+
+`app_eval` runs one JavaScript snippet inside an open app and returns the result.
+Use it to read the DOM, check a global, or confirm what the app sees. It runs as
+the app, so it can change the page.
+
 ## App layout
 
 - `manifest.json` — the app's identity. Not yours to edit.

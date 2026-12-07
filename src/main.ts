@@ -235,6 +235,24 @@ function reloadApplication(id: string): void {
 }
 // d~end(+reload_app_host)
 
+// d~start(+eval_app_host, :mcp.app_eval)
+async function evalApplication(app: string, code: string): Promise<unknown> {
+  const win = appWindowFor(app);
+  if (!win) throw new Error(`Application "${app}" is not open.`);
+  const prefix = `app://${app}/`;
+  const frame = win.webContents.mainFrame.frames.find((candidate) => candidate.url.startsWith(prefix));
+  if (!frame) throw new Error(`Application "${app}" is not ready.`);
+
+  const value = await frame.executeJavaScript(code, true);
+  try {
+    JSON.stringify(value);
+    return value;
+  } catch {
+    return String(value);
+  }
+}
+// d~end(+eval_app_host)
+
 // d~start(+screenshot_app_host, :mcp.screenshot_app)
 async function screenshotApplication(id: string): Promise<{ mimeType: string; data: string }> {
   const win = appWindowFor(id);
@@ -276,6 +294,7 @@ async function startAgentServerOn(port: number): Promise<AgentStatus> {
     screenshotApp: screenshotApplication,
     invokeApp: invokeApplication,
     readState: readApplicationState,
+    evalApp: evalApplication,
     lastError: (app) => appErrors.get(app),
     isOpen: (app) => appWindowFor(app) !== null,
     appsChanged: broadcastAppsChanged,
