@@ -28,13 +28,16 @@ mac:
   category: public.app-category.developer-tools
   target:
     - dmg
+  artifactName: Homestead-${arch}.${ext}
 
 win:
   target:
     - nsis
+  artifactName: Homestead-Setup.${ext}
 
 linux:
   category: Development
   target:
     - AppImage
   synopsis: Build small apps with your own AI, locally.
+  artifactName: Homestead.${ext}
