@@ -8,7 +8,8 @@ user's applications appears as a card. The tray is never empty and there is no
 separate empty state. The system cards are fixed; they cannot be edited.
 
 Selecting an application card opens that application's window. Selecting New app
-asks for a name and creates an application.
+asks for a name and creates an application. The tray shows the app's version
+under the title.
 
 ## card_editor
 

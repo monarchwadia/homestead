@@ -298,6 +298,10 @@ function openHelp() {
 }
 // d~end(+splash_help)
 
+window.homestead.version().then((version) => {
+  document.getElementById("version").textContent = `v${version}`;
+});
+
 window.homestead.onAppsChanged(() => {
   render();
 });

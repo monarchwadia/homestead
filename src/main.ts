@@ -49,6 +49,7 @@ function broadcastAppsChanged(): void {
 }
 
 function registerIpc() {
+  ipcMain.handle("homestead:version", () => app.getVersion());
   ipcMain.handle("homestead:list-apps", () => listApps());
 
   ipcMain.handle("homestead:create-app", (_event, name: string) => {
