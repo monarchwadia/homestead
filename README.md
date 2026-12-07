@@ -1,13 +1,13 @@
 <!-- d~start(+welcome_readme, :main.welcome) -->
 # Homestead
 
-Homestead is a friendly, local place where you build small apps with your own AI.
+Homestead is a friendly, local workspace where you build small apps with your own AI.
 
 You tell your AI agent what you want. It builds the app, and Homestead runs it —
 all on your own computer. Nothing is sent away, and nothing leaves your machine.
 
 Homestead works with any AI agent that speaks **MCP**, the connector language
-that lets an agent use outside tools. If your agent can connect to an MCP
+that lets an agent use outside tools. If your agent can connect to a local MCP
 server, it can build in Homestead.
 
 ## How to use it
