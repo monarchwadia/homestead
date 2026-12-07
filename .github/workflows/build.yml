@@ -18,6 +18,8 @@ jobs:
       - name: Spec check
         run: |
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          mkdir -p .drift
+          touch .drift/drift-session.lock
           "$HOME/.local/bin/drift" check
 
   build:
