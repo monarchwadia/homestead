@@ -5,6 +5,12 @@ copyright: Homestead
 directories:
   output: dist
 
+# Publishing runs in CI on a version tag and attaches the installers to a
+# GitHub Release.
+publish:
+  provider: github
+  releaseType: release
+
 # Ship the source and the manifest; there are no production dependencies.
 files:
   - src/**/*
