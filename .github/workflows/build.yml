@@ -7,7 +7,21 @@ on:
       - "v*"
 
 jobs:
+  spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install drift
+        run: curl -fsSL https://raw.githubusercontent.com/SteelSprint/Drift/main/scripts/install.sh | bash
+
+      - name: Spec check
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/drift" check
+
   build:
+    needs: spec
     permissions:
       contents: write
     strategy:
