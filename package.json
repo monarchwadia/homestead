@@ -8,6 +8,7 @@
     "dev": "electron . --no-sandbox --disable-gpu --disable-dev-shm-usage",
     "dist": "electron-builder --publish never",
     "release": "electron-builder --publish always",
+    "preversion": "npm test",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "npm run typecheck && npm run lint && node --test"
