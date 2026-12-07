@@ -18,6 +18,10 @@ interface files. Both reject any path that escapes its base folder. Homestead
 registers the protocols once per session, so reopening an application does not
 fail.
 
+A text file is served as UTF-8, so non-ASCII app content — an emoji, an accent,
+a punctuation dash — renders as written instead of as mojibake. A file that is
+not a text type keeps its own content type.
+
 ## app_bridge
 
 Homestead wraps the app frame in an invisible shell. The shell holds a

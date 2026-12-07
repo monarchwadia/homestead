@@ -3,6 +3,7 @@ import type { Session } from "electron";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { appDir } from "../store/index.ts";
+import { utf8ContentType } from "./content_type.ts";
 
 const SRC_DIR = path.join(import.meta.dirname, "..");
 
@@ -41,7 +42,13 @@ function serveFile(baseDir: string, rawUrl: string): Response | Promise<Response
     return new Response("Not found", { status: 404 });
   }
 
-  return net.fetch(pathToFileURL(target).toString());
+  return net.fetch(pathToFileURL(target).toString()).then((response) => {
+    const type = utf8ContentType(target, response.headers.get("content-type"));
+    if (!type) return response;
+    const headers = new Headers(response.headers);
+    headers.set("Content-Type", type);
+    return new Response(response.body, { status: response.status, headers });
+  });
 }
 
 export { registerContentProtocols };
