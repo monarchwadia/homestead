@@ -26,6 +26,10 @@ export function isEmoji(value: unknown): boolean {
   return /\p{Extended_Pictographic}/u.test(graphemes[0]);
 }
 
+export function resolveCard(record: { name: string; card?: Partial<AppCard> }): AppCard {
+  return { ...defaultCard(record.name), ...(record.card ?? {}) };
+}
+
 export function isHexColor(value: unknown): boolean {
   return typeof value === "string" && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value);
 }

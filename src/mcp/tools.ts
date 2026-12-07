@@ -3,9 +3,11 @@ import path from "node:path";
 import { resolveAppPath, isSafeAppId } from "./paths.ts";
 import { writeFileAtomic } from "./atomic.ts";
 import { appHealth } from "../store/health.ts";
+import { normalizeCardPatch, resolveCard } from "../store/card.ts";
+import type { AppCard } from "../store/card.ts";
 import type { Tool, ToolMap, ToolAnnotations, ToolArgs } from "./server.ts";
 
-type Manifest = { id: string; name: string; broken?: boolean };
+type Manifest = { id: string; name: string; card?: Partial<AppCard>; broken?: boolean };
 
 function allowDataFor(root: string, app: string): boolean {
   return appHealth(path.join(root, app)).broken;
@@ -29,6 +31,14 @@ type EditAppFileArgs = { app: string; path: string; old_text: string; new_text: 
 type AppOnlyArgs = { app: string };
 type InvokeAppArgs = { app: string; action: string; input?: unknown };
 type AppReadStateArgs = { app: string; key: string };
+type SetAppCardArgs = {
+  app: string;
+  title?: string;
+  emoji?: string;
+  textColor?: string;
+  bgColor?: string;
+  borderColor?: string;
+};
 
 const IMAGE_TYPES: Record<string, string> = {
   ".png": "image/png",
@@ -127,6 +137,20 @@ function createTools(context: ToolContext): ToolMap {
       additionalProperties: false,
     }, (args: InvokeAppArgs) => invokeApp(context, args)),
 
+    set_app_card: make("set_app_card", "Set an application's tray card.", DESTRUCTIVE, {
+      type: "object",
+      properties: {
+        app: { type: "string" },
+        title: { type: "string" },
+        emoji: { type: "string" },
+        textColor: { type: "string" },
+        bgColor: { type: "string" },
+        borderColor: { type: "string" },
+      },
+      required: ["app"],
+      additionalProperties: false,
+    }, (args: SetAppCardArgs) => setAppCard(context.root, args)),
+
     app_read_state: make("app_read_state", "Read one key from an open application's state.", READ_ONLY, {
       type: "object",
       properties: { app: { type: "string" }, key: { type: "string" } },
@@ -182,7 +206,11 @@ function listApps(root: string): Manifest[] {
     .filter((entry) => entry.isDirectory() && isSafeAppId(entry.name))
     .map((entry) => readManifest(root, entry.name))
     .filter((record): record is Manifest => record !== null)
-    .map((record) => ({ ...record, broken: appHealth(path.join(root, record.id)).broken }))
+    .map((record) => ({
+      ...record,
+      broken: appHealth(path.join(root, record.id)).broken,
+      card: resolveCard(record),
+    }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 // d~end(+mcp_list_apps)
@@ -282,8 +310,10 @@ function describeApp(context: ToolContext, args: AppOnlyArgs): unknown {
   if (health.broken) return { broken: true, reason: health.reason };
   const file = resolveAppPath(context.root, args.app, "homestead.json");
   const contract = JSON.parse(fs.readFileSync(file, "utf-8"));
+  const manifest = JSON.parse(fs.readFileSync(path.join(context.root, args.app, "manifest.json"), "utf-8"));
+  const card = resolveCard(manifest);
   const lastError = context.lastError?.(args.app);
-  return lastError ? { ...contract, lastError } : contract;
+  return lastError ? { ...contract, card, lastError } : { ...contract, card };
 }
 // d~end(+mcp_app_describe)
 
@@ -295,6 +325,25 @@ function invokeApp(context: ToolContext, args: InvokeAppArgs): unknown {
   return context.invokeApp(args.app, args.action, args.input);
 }
 // d~end(+mcp_app_invoke)
+
+// d~start(+mcp_set_app_card, :mcp.set_app_card)
+function setAppCard(root: string, args: SetAppCardArgs): unknown {
+  if (!isSafeAppId(args.app)) throw new Error(`Unknown application: ${JSON.stringify(args.app)}`);
+  const file = path.join(root, args.app, "manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(file, "utf-8"));
+  const { card, error } = normalizeCardPatch({
+    title: args.title,
+    emoji: args.emoji,
+    textColor: args.textColor,
+    bgColor: args.bgColor,
+    borderColor: args.borderColor,
+  });
+  if (error) throw new Error(error);
+  manifest.card = { ...(manifest.card ?? {}), ...card };
+  writeFileAtomic(file, `${JSON.stringify(manifest, null, 2)}\n`);
+  return resolveCard(manifest);
+}
+// d~end(+mcp_set_app_card)
 
 // d~start(+mcp_app_read_state, :mcp.app_read_state)
 function readAppState(context: ToolContext, args: AppReadStateArgs): unknown {

@@ -2,8 +2,10 @@ import { app } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { appHealth } from "./health.ts";
+import { resolveCard } from "./card.ts";
+import type { AppCard } from "./card.ts";
 
-type AppRecord = { id: string; name: string; createdAt?: string; broken?: boolean };
+type AppRecord = { id: string; name: string; createdAt?: string; broken?: boolean; card?: AppCard };
 
 function rootDir(): string {
   return path.join(app.getPath("userData"), "apps");
@@ -31,7 +33,7 @@ function readManifest(id: string): AppRecord | null {
   try {
     const record = JSON.parse(fs.readFileSync(manifestPath(id), "utf-8"));
     if (record && typeof record.id === "string" && typeof record.name === "string") {
-      return record;
+      return { ...record, card: resolveCard(record) };
     }
   } catch {
     // Not a Homestead application folder.

@@ -31,9 +31,9 @@ advanced option, and Homestead persists that choice in its own data folder.
 
 ## list_apps
 
-`list_apps` returns every application as `{ id, name, createdAt, broken }`,
+`list_apps` returns every application as `{ id, name, createdAt, broken, card }`,
 sorted by name. It reads `manifest.json`, and ignores any folder without a valid
-`manifest.json`.
+`manifest.json`. `card` carries the app's resolved tray card.
 
 ## read_app_file
 
@@ -83,9 +83,17 @@ follows [launch_menu](../splash/splash.drift.md#launch_menu),
 
 ## app_describe
 
-`app_describe` returns one app's `app/homestead.json`: the action registry and
-the prose each action carries for the agent. A broken app returns the reason
-instead.
+`app_describe` returns one app's `app/homestead.json`: the action registry, the
+prose each action carries for the agent, and the app's `card`. A broken app
+returns the reason instead.
+
+## set_app_card
+
+`set_app_card` sets an app's tray card: `title`, `emoji`, `textColor`,
+`bgColor`, and `borderColor`. It validates with the same rules as the human
+editor and fails without writing on invalid input. It works whether the app is
+open or closed, because the card is Homestead's own metadata, not the app's
+files.
 
 ## app_invoke
 

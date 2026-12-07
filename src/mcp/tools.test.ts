@@ -97,6 +97,35 @@ test("app_invoke delegates to the host and returns its result", () => {
   assert.deepEqual(result, { ok: true });
 });
 
+test("list_apps includes a resolved card", () => {
+  const { root } = fixture();
+  const tools = createTools({ root });
+  const apps = tools.list_apps.call({}) as Array<{ card: { title: string; emoji: string } }>;
+  assert.equal(apps[0].card.title, "Garden Planner");
+  assert.ok(apps[0].card.emoji);
+});
+
+test("set_app_card writes the card to the manifest", () => {
+  const { root, app } = fixture();
+  const tools = createTools({ root });
+  const card = tools.set_app_card.call({ app: "garden-planner", emoji: "🌱", bgColor: "#112233" }) as {
+    emoji: string;
+    bgColor: string;
+  };
+  assert.equal(card.emoji, "🌱");
+  assert.equal(card.bgColor, "#112233");
+  const saved = JSON.parse(fs.readFileSync(path.join(app, "manifest.json"), "utf-8"));
+  assert.equal(saved.card.emoji, "🌱");
+});
+
+test("set_app_card rejects a bad emoji and does not write", () => {
+  const { root, app } = fixture();
+  const tools = createTools({ root });
+  assert.throws(() => tools.set_app_card.call({ app: "garden-planner", emoji: "x" }), /emoji/i);
+  const saved = JSON.parse(fs.readFileSync(path.join(app, "manifest.json"), "utf-8"));
+  assert.equal(saved.card, undefined);
+});
+
 test("app_read_state delegates to the host", () => {
   const { root } = fixture();
   const tools = createTools({ root, readState: (app, key) => ({ app, key }) });
