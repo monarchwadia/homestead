@@ -99,7 +99,9 @@ frame.addEventListener("load", async () => {
       framePort.postMessage({ type: "confirm-result", id: message.id, ok: result.ok, error: result.error });
     }
   };
-  frame.contentWindow.postMessage({ type: "homestead:port", state }, "*", [channel.port2]);
+  frame.contentWindow.postMessage({ type: "homestead:port", state, app: { id: appId, name: appName } }, "*", [
+    channel.port2,
+  ]);
 });
 
 window.homestead.onInvoke((message) => {

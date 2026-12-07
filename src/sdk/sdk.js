@@ -61,6 +61,9 @@
     }
     port = event.ports[0];
     state = event.data.state || {};
+    // d~start(+app_identity_sdk, :sandbox.app_identity)
+    window.homestead.app = event.data.app || { id: "", name: "" };
+    // d~end(+app_identity_sdk)
     ready = true;
     readyCallbacks.splice(0).forEach((callback) => callback());
     port.onmessage = (messageEvent) => {

@@ -42,6 +42,11 @@ The SDK exposes `homestead.state.get(key)` and `homestead.state.set(key, value)`
 An app's state carries over between runs. Homestead gives the frame the saved
 state when the frame starts, and it saves a change to `data/state.json`.
 
+## app_identity
+
+`homestead.app.id` and `homestead.app.name` name the running app, so an app does
+not parse the URL to learn its own identity.
+
 ## app_ready
 
 `homestead.onReady(callback)` runs the callback after the frame has its port and
