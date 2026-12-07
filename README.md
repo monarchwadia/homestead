@@ -1,4 +1,6 @@
 <!-- d~start(+welcome_readme, :main.welcome) -->
+<img src="docs/icon.png" alt="Homestead's chicken mascot in sunglasses" width="88" />
+
 # Homestead
 
 ![A cheerful flat-cartoon homestead: a red barn, windmill, garden rows, a smiling sun, and a cool chicken in sunglasses.](docs/hero.png)

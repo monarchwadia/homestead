@@ -20,6 +20,7 @@ function createAppWindow(record: AppRecord) {
     minWidth: 640,
     minHeight: 480,
     title: record.name,
+    icon: path.join(import.meta.dirname, "..", "assets", "icon.png"),
     backgroundColor: "#0d1117",
     webPreferences: {
       partition,

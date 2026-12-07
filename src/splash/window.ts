@@ -10,6 +10,7 @@ function createSplashWindow() {
     minHeight: 520,
     show: false,
     title: "Homestead",
+    icon: path.join(import.meta.dirname, "..", "assets", "icon.png"),
     backgroundColor: "#0b0f14",
     webPreferences: {
       preload: path.join(import.meta.dirname, "preload.js"),

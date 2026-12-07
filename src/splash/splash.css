@@ -38,7 +38,10 @@ body {
 }
 
 .logo {
-  font-size: 46px;
+  display: block;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto;
 }
 
 h1 {

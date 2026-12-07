@@ -58,7 +58,7 @@
     <marker id="app_list" hash="30b06f291f9546cef3875159401d9749b3f82fd4" filepath="src/store/index.ts" line="42" endline="55"></marker>
     <marker id="app_ready_sdk" hash="db9ac633bd5b26616e9e7c67215d8600a09ede11" filepath="src/sdk/sdk.js" line="33" endline="41"></marker>
     <marker id="app_state_sdk" hash="d6f348549597fad2b4d38530d5210fc6a58c4f71" filepath="src/sdk/sdk.js" line="21" endline="31"></marker>
-    <marker id="app_window" hash="581842704e3120970731015735bbfef61e2903b6" filepath="src/sandbox/app_window.ts" line="10" endline="42"></marker>
+    <marker id="app_window" hash="0ddae398f83f2b32e246abec2f67aa51417a23f9" filepath="src/sandbox/app_window.ts" line="10" endline="43"></marker>
     <marker id="atomic_write" hash="2254c9332d29a2da909aa34524d7978f47a16a1f" filepath="src/mcp/atomic.ts" line="4" endline="11"></marker>
     <marker id="broken_screen" hash="c9da010348c11265b5bba0aa2c29f56dbe3f3178" filepath="src/shell/shell.js" line="12" endline="34"></marker>
     <marker id="confirm_host" hash="e99796c22e8a574c8bc9bf3bdf53f089526b0176" filepath="src/main.ts" line="157" endline="170"></marker>
@@ -89,9 +89,9 @@
     <marker id="reload_app_host" hash="6827ac9a6244a89d70de434f27cdfa20bda120c4" filepath="src/main.ts" line="178" endline="184"></marker>
     <marker id="screenshot_app_host" hash="c2d5715a3f802f8e5e9c3322c37b7f2f07109e27" filepath="src/main.ts" line="186" endline="205"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="36" endline="78"></marker>
-    <marker id="splash_window" hash="8bdec5cf785654f5d737537acdaf327a81017f9a" filepath="src/splash/window.ts" line="4" endline="26"></marker>
+    <marker id="splash_window" hash="a1f1eaa3577ca2d212edb0820be4de91779372a6" filepath="src/splash/window.ts" line="4" endline="27"></marker>
     <marker id="state_write" hash="a95db491afc4cbca68999cd64049524b736d5998" filepath="src/store/state.ts" line="17" endline="28"></marker>
-    <marker id="welcome_readme" hash="a45f0100da2aac3f696333e2e9d2abce32ad2233" filepath="README.md" line="1" endline="49"></marker>
+    <marker id="welcome_readme" hash="c0cc7838fc14eb9d3a5bb7d9014c1865de8941d3" filepath="README.md" line="1" endline="51"></marker>
     <marker id="window" hash="c2695fd70920929f081f6da225416ba5506aec87" filepath="src/main.ts" line="251" endline="259"></marker>
   </markers>
   <edges>
