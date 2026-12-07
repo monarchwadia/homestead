@@ -5,6 +5,7 @@ import { printLaunchBanner } from "./dev/index.ts";
 import { listApps, createApp, getApp, rootDir, dataDir, codeDir } from "./store/index.ts";
 import { readState, writeState } from "./store/state.ts";
 import { actionRequiresConfirmation } from "./sandbox/confirmation.ts";
+import { validateActionInput } from "./sandbox/input.ts";
 import { registerContentProtocols } from "./sandbox/protocol.ts";
 import { createAppWindow } from "./sandbox/app_window.ts";
 import { createSplashWindow } from "./splash/window.ts";
@@ -118,7 +119,11 @@ async function invokeApplication(app: string, action: string, input: unknown): P
   const win = appWindowFor(app);
   if (!win) throw new Error(`Application "${app}" is not open.`);
 
-  if (actionRequiresConfirmation(readContract(app), action)) {
+  const contract = readContract(app);
+  const inputError = validateActionInput(contract, action, input);
+  if (inputError) throw new Error(inputError);
+
+  if (actionRequiresConfirmation(contract, action)) {
     const ok = await confirmWithShell(win, "Confirm action", `The agent asks to run "${action}".`);
     if (!ok) throw new Error("The user canceled the action.");
   }

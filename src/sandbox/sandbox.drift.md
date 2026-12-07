@@ -30,6 +30,12 @@ An app declares its actions in `homestead.json`. The SDK exposes
 declared action. Homestead forwards a call only to a name the app registered; an
 unknown name is an error.
 
+## action_input
+
+`homestead.json` may declare an `input` schema for an action. Homestead checks
+the input against that schema before it dispatches the action; an input that
+does not match is an error and the handler does not run.
+
 ## app_state
 
 The SDK exposes `homestead.state.get(key)` and `homestead.state.set(key, value)`.

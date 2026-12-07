@@ -81,6 +81,15 @@ function createApp(name: string): AppRecord {
           hello: { description: "Return a greeting." },
           count: { description: "Increment and return the saved count." },
           reset: { description: "Clear the saved count.", confirm: true },
+          set_count: {
+            description: "Set the saved count.",
+            input: {
+              type: "object",
+              properties: { value: { type: "number" } },
+              required: ["value"],
+              additionalProperties: false,
+            },
+          },
         },
       },
       null,
@@ -160,6 +169,10 @@ function starterPage(name: string): string {
         await homestead.confirm("Reset count", "Clear the saved count?");
         homestead.state.set("count", 0);
         return 0;
+      });
+      homestead.action("set_count", (input) => {
+        homestead.state.set("count", input.value);
+        return input.value;
       });
     </script>
   </body>
