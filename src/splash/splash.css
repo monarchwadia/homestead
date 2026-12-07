@@ -152,6 +152,34 @@ body {
   z-index: 20;
 }
 
+.agent-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+}
+
+.dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: #6b7280;
+  flex: none;
+}
+
+.dot.attaching {
+  background: #d29922;
+}
+
+.dot.attached {
+  background: #3fb950;
+}
+
+.dot.errored {
+  background: #f85149;
+}
+
 .archive-row {
   display: flex;
   align-items: center;

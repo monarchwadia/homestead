@@ -30,6 +30,10 @@ or, if it cannot, to tell the human how, followed by the `mcpServers` JSON for
 the live endpoint. "Copy agent instructions" copies the whole message. The port
 sits under Advanced.
 
+The panel leads with a live indicator of the server's port state — attaching,
+attached, unattached, or errored — so the human can see whether the server is
+actually bound. It updates as the state changes.
+
 ## live_cards
 
 The tray updates cards in place as they change, whether the human edits one or

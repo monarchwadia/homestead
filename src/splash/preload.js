@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld("homestead", {
   onAppsChanged: (handler) => {
     ipcRenderer.on("homestead:apps-changed", () => handler());
   },
+  onAgentChanged: (handler) => {
+    ipcRenderer.on("homestead:agent-changed", () => handler());
+  },
   agentInfo: () => ipcRenderer.invoke("homestead:agent-info"),
   setAgentPort: (port) => ipcRenderer.invoke("homestead:set-agent-port", port),
   copy: (text) => ipcRenderer.invoke("homestead:copy", text),

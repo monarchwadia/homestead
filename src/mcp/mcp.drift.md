@@ -32,6 +32,16 @@ Saving a port restarts the server on that port at once. A connected agent does
 not delay the restart: the server drops its live connections when it stops, so
 the new server can bind the same port again.
 
+## agent_status
+
+Homestead reports whether its MCP server is bound to its port as one of four
+states: `attaching` while a bind is in flight, `attached` once the server is
+listening, `errored` when the bind failed, and `unattached` when it is neither
+attaching nor bound. The state is the server's port, not an agent: MCP here is
+per-request, so Homestead cannot tell whether an agent is still listening. The
+[Connect helper](../splash/splash.drift.md#connection) shows this state as a
+live indicator.
+
 ## list_apps
 
 `list_apps` returns every application as

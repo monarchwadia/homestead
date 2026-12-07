@@ -15,6 +15,8 @@ import { createSplashWindow } from "./splash/window.ts";
 import { createTools } from "./mcp/tools.ts";
 import { startMcpHost } from "./mcp/host.ts";
 import { loadPort, savePort } from "./mcp/port.ts";
+import { deriveAgentState } from "./mcp/status.ts";
+import type { AgentState } from "./mcp/status.ts";
 
 // Privileged schemes must be declared before the app is ready. `app://` serves
 // isolated application content; `homestead://` serves Homestead's own UI.
@@ -24,6 +26,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 type AgentStatus = {
+  state: AgentState;
   url: string | null;
   port: number;
   error: { message: string } | null;
@@ -41,6 +44,7 @@ type InvokeResult = { id: string; ok: boolean; value?: unknown; error?: string }
 
 let agentHost: AgentHost | null = null;
 let agentError: { message: string } | null = null;
+let agentAttaching = false;
 const pendingInvokes = new Map<string, PendingInvoke>();
 const appStates = new Map<string, Record<string, unknown>>();
 const appErrors = new Map<string, string>();
@@ -49,6 +53,12 @@ const debugLogs = new Map<string, DebugLog>();
 function broadcastAppsChanged(): void {
   for (const win of BrowserWindow.getAllWindows()) {
     win.webContents.send("homestead:apps-changed");
+  }
+}
+
+function broadcastAgentChanged(): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    win.webContents.send("homestead:agent-changed");
   }
 }
 
@@ -130,6 +140,7 @@ function registerIpc() {
     const value = Number(port);
     if (!Number.isInteger(value) || value < 0 || value > 65535) {
       agentError = { message: "Port must be a whole number from 0 to 65535." };
+      broadcastAgentChanged();
       return agentStatus();
     }
     const status = await startAgentServerOn(value);
@@ -330,6 +341,7 @@ async function screenshotApplication(id: string): Promise<{ mimeType: string; da
 
 function agentStatus(): AgentStatus {
   return {
+    state: deriveAgentState({ attaching: agentAttaching, attached: agentHost !== null, errored: agentError !== null }),
     url: agentHost ? agentHost.url : null,
     port: agentHost ? agentHost.port : loadPort(app.getPath("userData")),
     error: agentError,
@@ -337,6 +349,8 @@ function agentStatus(): AgentStatus {
 }
 
 async function startAgentServerOn(port: number): Promise<AgentStatus> {
+  agentAttaching = true;
+  broadcastAgentChanged();
   if (agentHost) {
     await agentHost.close();
     agentHost = null;
@@ -363,12 +377,15 @@ async function startAgentServerOn(port: number): Promise<AgentStatus> {
     agentHost = await startMcpHost({ tools, port });
     agentError = null;
   } catch (error) {
+    agentHost = null;
     const err = error as { code?: string; message?: string };
     agentError = {
       message: err.code === "EADDRINUSE" ? `Port ${port} is already in use.` : (err.message ?? String(error)),
     };
   }
 
+  agentAttaching = false;
+  broadcastAgentChanged();
   if (!app.isPackaged && agentHost) {
     console.log(`Homestead MCP server: ${agentHost.url}`);
   }

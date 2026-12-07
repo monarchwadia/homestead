@@ -235,8 +235,21 @@ function agentInstructions(url) {
   return `${AGENT_INSTRUCTIONS}\n\n${JSON.stringify({ mcpServers: { homestead: { url } } }, null, 2)}`;
 }
 
+const AGENT_STATE_LABELS = {
+  attaching: "Attaching to the port\u2026",
+  attached: "Attached to the port",
+  unattached: "Not attached to a port",
+  errored: "Could not attach to the port",
+};
+
+let refreshConnection = null;
+
 function openConnect() {
   openSheet("Connect your helper", (sheet, close) => {
+    const status = el("div", { className: "agent-status" });
+    const dot = el("span", { className: "dot" });
+    const statusText = el("span", { className: "status-text" });
+    status.append(dot, statusText);
     const note = el("p", { textContent: "Show this to your AI app, or copy it and paste it in." });
     const instructions = el("textarea", { className: "instructions", readOnly: true, rows: 10, spellcheck: false });
     const copyInstructions = el("button", { className: "primary", type: "button", textContent: "Copy agent instructions" });
@@ -254,11 +267,16 @@ function openConnect() {
     closeButton.addEventListener("click", close);
 
     const showStatus = async () => {
-      const status = await window.homestead.agentInfo();
-      port.value = status?.port ?? "";
-      error.textContent = status?.error?.message || "";
-      instructions.value = agentInstructions(status?.url || "http://127.0.0.1:4323/mcp");
+      const info = await window.homestead.agentInfo();
+      const state = AGENT_STATE_LABELS[info?.state] ? info.state : "unattached";
+      dot.className = `dot ${state}`;
+      statusText.textContent = AGENT_STATE_LABELS[state];
+      port.value = info?.port ?? "";
+      error.textContent = info?.error?.message || "";
+      instructions.value = agentInstructions(info?.url || "http://127.0.0.1:4323/mcp");
     };
+    refreshConnection = showStatus;
+    dialog.addEventListener("close", () => { refreshConnection = null; }, { once: true });
     copyInstructions.addEventListener("click", async () => {
       await window.homestead.copy(instructions.value);
       copyInstructions.textContent = "Copied";
@@ -270,6 +288,7 @@ function openConnect() {
     });
 
     sheet.append(
+      status,
       note,
       copyInstructions,
       instructions,
@@ -335,6 +354,10 @@ window.homestead.version().then((version) => {
 
 window.homestead.onAppsChanged(() => {
   render();
+});
+
+window.homestead.onAgentChanged(() => {
+  if (refreshConnection) refreshConnection();
 });
 
 render();
