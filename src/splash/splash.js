@@ -155,13 +155,18 @@ function openCardEditor(app) {
 // d~end(+splash_card_editor)
 
 // d~start(+splash_connection, :splash.connection)
+const AGENT_INSTRUCTIONS =
+  "Configure yourself with this MCP server. If you do not have the ability to configure yourself, provide instructions to the user on how to do so. If you do not support MCP servers, attempt to work with this via direct HTTP calls. If there is some other issue that prevents you from working with this MCP server, inform the human.";
+
+function agentInstructions(url) {
+  return `${AGENT_INSTRUCTIONS}\n\n${JSON.stringify({ mcpServers: { homestead: { url } } }, null, 2)}`;
+}
+
 function openConnect() {
   openSheet("Connect your helper", (sheet, close) => {
-    const steps = el("ol", { className: "steps" });
-    steps.append(el("li", { textContent: "Copy the config." }));
-    steps.append(el("li", { textContent: "Paste it into your AI app (Claude, Cursor, pi, …)." }));
-    steps.append(el("li", { textContent: "Ask it to build something." }));
-    const copyConfig = el("button", { className: "primary", type: "button", textContent: "Copy agent config" });
+    const note = el("p", { textContent: "Show this to your AI app, or copy it and paste it in." });
+    const instructions = el("textarea", { className: "instructions", readOnly: true, rows: 10, spellcheck: false });
+    const copyInstructions = el("button", { className: "primary", type: "button", textContent: "Copy agent instructions" });
     const error = el("p", { className: "error" });
     const url = el("input", { type: "text", readOnly: true });
     const urlCopy = el("button", { type: "button", textContent: "Copy" });
@@ -184,16 +189,12 @@ function openConnect() {
       url.value = status?.url || "";
       port.value = status?.port ?? "";
       error.textContent = status?.error?.message || "";
+      instructions.value = agentInstructions(status?.url || "http://127.0.0.1:4319/mcp");
     };
-    copyConfig.addEventListener("click", async () => {
-      const status = await window.homestead.agentInfo();
-      if (!status?.url) {
-        error.textContent = "The agent server is not running.";
-        return;
-      }
-      await window.homestead.copy(JSON.stringify({ mcpServers: { homestead: { url: status.url } } }, null, 2));
-      copyConfig.textContent = "Copied";
-      setTimeout(() => (copyConfig.textContent = "Copy agent config"), 1200);
+    copyInstructions.addEventListener("click", async () => {
+      await window.homestead.copy(instructions.value);
+      copyInstructions.textContent = "Copied";
+      setTimeout(() => (copyInstructions.textContent = "Copy agent instructions"), 1200);
     });
     urlCopy.addEventListener("click", () => window.homestead.copy(url.value));
     portSave.addEventListener("click", async () => {
@@ -201,7 +202,15 @@ function openConnect() {
       await showStatus();
     });
 
-    sheet.append(steps, copyConfig, error, advancedToggle, advanced, el("div", { className: "row" }, [closeButton]));
+    sheet.append(
+      note,
+      copyInstructions,
+      instructions,
+      error,
+      advancedToggle,
+      advanced,
+      el("div", { className: "row" }, [closeButton])
+    );
     showStatus();
   });
 }

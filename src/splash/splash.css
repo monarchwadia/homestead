@@ -178,6 +178,20 @@ dialog::backdrop {
   font: inherit;
 }
 
+.sheet .instructions {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 10rem;
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid #30363d;
+  background: #0d1117;
+  color: #e6edf3;
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  resize: vertical;
+}
+
 .sheet .colorrow {
   display: flex;
   align-items: center;
