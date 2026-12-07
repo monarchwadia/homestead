@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { resolveAppPath, isSafeAppId } from "./paths.ts";
+import { writeFileAtomic } from "./atomic.ts";
 import { appHealth } from "../store/health.ts";
 import type { Tool, ToolMap, ToolAnnotations, ToolArgs } from "./server.ts";
 
@@ -253,12 +254,7 @@ function writeAppFile(context: ToolContext, args: WriteAppFileArgs): { path: str
     throw new Error("Open the application before writing to it.");
   }
   const file = resolveAppPath(context.root, args.app, args.path, allowDataFor(context.root, args.app));
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-
-  const temp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(temp, args.content);
-  fs.renameSync(temp, file);
-
+  writeFileAtomic(file, args.content);
   return { path: args.path, bytes: Buffer.byteLength(args.content) };
 }
 // d~end(+mcp_write_app_file)
@@ -275,7 +271,7 @@ function editAppFile(context: ToolContext, args: EditAppFileArgs): { path: strin
   if (occurrences === 0) throw new Error("old_text was not found in the file.");
   if (occurrences > 1) throw new Error("old_text appears more than once; make it unique.");
 
-  fs.writeFileSync(file, text.replace(args.old_text, args.new_text));
+  writeFileAtomic(file, text.replace(args.old_text, args.new_text));
   return { path: args.path };
 }
 // d~end(+mcp_edit_app_file)
