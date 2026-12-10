@@ -57,6 +57,7 @@
     <spec id="splash.permission_prompt" hash="972c8a2bede0c0306e2830e53f38cf54bc62719c" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.permissions_sheet" hash="1029db2a322042983787f9d508177607ebf6094c" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.privacy_dashboard" hash="0d033b98b35c595d8a6a706d8af5424ef08aec4a" filepath="src/splash/splash.drift.md" line="0"></spec>
+    <spec id="splash.source_picker" hash="f3dab5070aa47db6c54fc0f8d1e175490b5d81bc" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="store.app_archive" hash="b81d430476ca7fcf68a66783b27d9948155696ca" filepath="src/store/store.drift.md" line="0"></spec>
     <spec id="store.app_bundle" hash="ab595f9eaf8460ea1788d13f5c4bbbd0c88ba52d" filepath="src/store/store.drift.md" line="0"></spec>
     <spec id="store.app_card" hash="95eb91a59504949428d1d2458902353cda6f6700" filepath="src/store/store.drift.md" line="0"></spec>
@@ -155,6 +156,7 @@
     <marker id="screenshot_app_host" hash="ac47cfb511af2f6a3fc359cc19a7e9f51f0a7002" filepath="src/app/app.ts" line="221" endline="240"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="36" endline="78"></marker>
+    <marker id="source_picker" hash="0498a3493c0fe5c854a2c080021b35df4b124965" filepath="src/splash/splash.js" line="437" endline="482"></marker>
     <marker id="splash_archives" hash="1ed6080e699a5109ffd5d9c74089de4a917277eb" filepath="src/splash/splash.js" line="348" endline="377"></marker>
     <marker id="splash_capability_tags" hash="b66e694a87c96d810ba0f9eb44b0e013aa202fd2" filepath="src/splash/splash.js" line="154" endline="169"></marker>
     <marker id="splash_card_editor" hash="b70520a30730f1cee7a5ea5ff2077b2f2cfdfc0f" filepath="src/splash/splash.js" line="212" endline="271"></marker>
@@ -272,6 +274,7 @@
     <edge from="screenshot_app_host" to="mcp.screenshot_app"></edge>
     <edge from="set_app_card_host" to="store.app_card"></edge>
     <edge from="shell_confirm_dialog" to="sandbox.confirmation"></edge>
+    <edge from="source_picker" to="splash.source_picker"></edge>
     <edge from="splash_archives" to="splash.archives"></edge>
     <edge from="splash_capability_tags" to="splash.capability_tags"></edge>
     <edge from="splash_card_editor" to="splash.card_editor"></edge>
