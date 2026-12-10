@@ -238,5 +238,6 @@ When a granted app starts capture, Homestead asks which screen or window to
 share. Main lists the sources with thumbnails, the launcher shows them as a
 modal, and the human picks one or cancels. Only the launcher's own web contents
 can answer; a result from any other sender is ignored. Cancel, or the launcher
-closing, returns no source and the capture fails. The chosen source is what the
+closing, returns no source and the capture fails with an abort. An app should
+treat that abort as a cancellation, not an error. The chosen source is what the
 app receives.
