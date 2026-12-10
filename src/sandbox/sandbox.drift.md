@@ -151,9 +151,10 @@ policy and has a real (non-opaque) origin. Measured with the real
   frame receives a stream.
 
 So the app iframe keeps its other sandbox restrictions but adds
-`allow-same-origin`, and the shell sets `allow="display-capture"` on it. The app
-now has a real origin (`app://<id>`), not an opaque one, so it can use storage in
-its own session.
+`allow-same-origin`, and the shell sets `allow="display-capture; microphone"` on
+it; main still answers each request from the registry. The app now has a real
+origin (`app://<id>`), not an opaque one, so it can use storage in its own
+session.
 
 `allow-same-origin` with `allow-scripts` is only safe while the app origin
 differs from the shell origin. It does: `app://<id>` versus `homestead://shell`.
