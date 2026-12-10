@@ -28,6 +28,28 @@ the app, so it can change the page.
 failed or error network responses, newest last. Reach for it when the app is not
 behaving and you need to see why.
 
+## Inspecting media
+
+An app can hand you images, audio, and video. A single call may return several
+blocks at once: text, then images, then a file. In this guide "media" means a
+result shaped `{ mimeType, data, uri? }`, where `data` is base64.
+
+- Images arrive as image blocks. Ask an app for a frame at a timestamp and its
+  action can return the frame, so your own model sees it.
+- Audio and video arrive as a binary resource with a `uri`. Your harness saves
+  the bytes (pi writes them to a temp file and gives you the path), so you can
+  read the clip or send it to a media model yourself. Homestead never calls a
+  model; it only carries the bytes.
+- One call can return text and several images together — for example a caption
+  plus keyframes — and each block arrives in order.
+
+An app action may take longer when it renders frames or reads a clip; Homestead
+waits for it. Reading a media file from the app's code folder with
+`read_app_file` returns the same kind of block, so `clip.mp4` comes back as a
+resource, not as text.
+
+Spec: `mcp.drift.md#content_blocks`, `mcp.drift.md#read_app_file`.
+
 ## App layout
 
 - `manifest.json` — the app's identity. Not yours to edit.
