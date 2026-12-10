@@ -303,6 +303,7 @@ export class Homestead {
     if (typeof appId !== "string" || !storeGetApp(appId)) throw new Error("Unknown application.");
     if (!isCapability(capability)) throw new Error("Unknown capability.");
 
+    const wasRecording = this.recording.has(appId);
     this.registry.revoke(appId, capability);
     this.saveGrants();
     this.recording.delete(appId);
@@ -310,7 +311,7 @@ export class Homestead {
     this.broadcastCapability(appId, capability, "permanently-denied");
 
     const app = this.apps.get(appId);
-    if (app?.isOpen()) app.reload();
+    if (wasRecording && app?.isOpen()) app.reload();
     return true;
   }
 
@@ -415,13 +416,14 @@ export class Homestead {
     if (!this.isLauncher(sender)) throw new Error("Only Homestead can change permissions.");
     if (typeof appId !== "string" || !storeGetApp(appId)) throw new Error("Unknown application.");
     if (!isCapability(capability)) throw new Error("Unknown capability.");
+    const wasRecording = this.recording.has(appId);
     this.registry.clearOne(appId, capability);
     this.saveGrants();
     this.recording.delete(appId);
     this.broadcastAppsChanged();
     this.broadcastCapability(appId, capability, "denied");
     const app = this.apps.get(appId);
-    if (app?.isOpen()) app.reload();
+    if (wasRecording && app?.isOpen()) app.reload();
     return true;
   }
 

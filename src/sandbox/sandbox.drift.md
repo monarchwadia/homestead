@@ -183,8 +183,9 @@ inside one, so an `.egg` never carries a grant. Importing an app starts it with
 no grants, even if its id matches an earlier install.
 
 A revoke is the launcher's. Only its web contents can change the registry. A
-revoke removes the grant, writes the file, and reloads the app's window if it
-is open, which ends the capture.
+revoke removes the grant and writes the file. If the app is capturing, its
+window reloads, which ends the capture. Otherwise the app receives a live
+capability change. A reset clears the grant and the denial the same way.
 
 ## capability_catalog
 
