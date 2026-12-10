@@ -3,6 +3,7 @@
     <spec id="dev.launch_banner" hash="a41c079da0cee087f1c986e4ab2ba889dbf5fee8" filepath="src/dev/dev.drift.md" line="0"></spec>
     <spec id="devcontainer.clipboard_osc52" hash="cdb82b36b7e0b3ea05c4ba2a9999436de5b1d3fb" filepath=".devcontainer/devcontainer.drift.md" line="0"></spec>
     <spec id="main.composition_root" hash="bc1893cf468212f2453d8204a20e86e149356766" filepath="main.drift.md" line="0"></spec>
+    <spec id="main.how_we_link" hash="7ae9b1452a0f046264ebb863ceba8625c2077ffd" filepath="main.drift.md" line="0"></spec>
     <spec id="main.human_control" hash="01c6c931157298f36313c836092b85e5c3627e35" filepath="main.drift.md" line="0"></spec>
     <spec id="main.main_window" hash="e2c5b5ee0b5d35f683b48056a40bb7a726ad2540" filepath="main.drift.md" line="0"></spec>
     <spec id="main.purpose" hash="d8d7074641a06b5fa403c1f9c48ebc79fbf96742" filepath="main.drift.md" line="0"></spec>
@@ -13,7 +14,7 @@
     <spec id="mcp.app_eval" hash="0187be7f3d49dd1cfcb28866a670c88b1ca560f0" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.app_invoke" hash="8411fd12a41fcd8ac9ed871572c0cb5f0b04bd06" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.app_read_state" hash="c2aba2648a49c418ea259cf2e944d344fccd9d97" filepath="src/mcp/mcp.drift.md" line="0"></spec>
-    <spec id="mcp.docs" hash="6f827a6b14db2e22f602edfe652b2f87fafaa9a9" filepath="src/mcp/mcp.drift.md" line="0"></spec>
+    <spec id="mcp.docs" hash="bd19d3c082ab5182a801caff9be6633b8c50c98e" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.edit_app_file" hash="6c9e60a10fe815641fe9e2fd789feaffe7cdda8c" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.list_app_files" hash="e5b245125b1664c09d0cc9029862a29590424175" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.list_apps" hash="94d12fdbdeb07fe68e4f1813c62c75f4880210c5" filepath="src/mcp/mcp.drift.md" line="0"></spec>
@@ -24,7 +25,7 @@
     <spec id="mcp.search_app_files" hash="79fc36ac37e9285b14c3b5e3710093fa01e68db4" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.server" hash="8455849c564421230b3601ddb89e5019a2ba8a75" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.set_app_card" hash="a116f3ddfd26a00c21cfebf2fae1614b6af6c4f0" filepath="src/mcp/mcp.drift.md" line="0"></spec>
-    <spec id="mcp.skill" hash="7e7cec00beaffc6886ac4919f96bf9ade6e3134c" filepath="src/mcp/mcp.drift.md" line="0"></spec>
+    <spec id="mcp.skill" hash="d1c0325ee54d7189b0dbe7a6bf17fc225ffc0066" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.write_app_file" hash="62307c4c8835d28ba92999ea7fd9eec555559d33" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="sandbox.action_input" hash="b3b2aacacf4f5160c1840adc1c825854917c4d26" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_actions" hash="f75eeadc4c3e1df588863bf34c2fbdf286a91208" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
@@ -181,11 +182,13 @@
     <edge from="mcp.agent_status" to="splash.connection"></edge>
     <edge from="mcp.app_debug" to="sandbox.debug_capture"></edge>
     <edge from="mcp.app_eval" to="mcp.write_app_file"></edge>
+    <edge from="mcp.docs" to="main.how_we_link"></edge>
     <edge from="mcp.docs" to="main.main_window"></edge>
     <edge from="mcp.docs" to="sandbox.confirmation"></edge>
     <edge from="mcp.docs" to="splash.launch_menu"></edge>
     <edge from="mcp.docs" to="store.broken"></edge>
     <edge from="mcp.server" to="main.human_control"></edge>
+    <edge from="mcp.skill" to="main.how_we_link"></edge>
     <edge from="mcp_app_debug" to="mcp.app_debug"></edge>
     <edge from="mcp_app_describe" to="mcp.app_describe"></edge>
     <edge from="mcp_app_eval" to="mcp.app_eval"></edge>

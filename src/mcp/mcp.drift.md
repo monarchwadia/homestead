@@ -104,6 +104,8 @@ closed application is an error.
 
 `CALL_ME_FIRST_homestead_mcp_skill` returns Homestead's agent guide. The server's
 initialize response tells the agent to call it first, before any other tool.
+The guide names the leaf sections it describes, following
+[how_we_link](../../main.drift.md#how_we_link).
 
 ## docs
 
@@ -113,6 +115,8 @@ follows [launch_menu](../splash/splash.drift.md#launch_menu),
 [main_window](../../main.drift.md#main_window),
 [confirmation](../sandbox/sandbox.drift.md#confirmation), and
 [broken](../store/store.drift.md#broken), so a screen change surfaces the docs.
+It names the sections it describes, following
+[how_we_link](../../main.drift.md#how_we_link).
 
 ## app_describe
 
