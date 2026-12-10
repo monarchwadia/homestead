@@ -14,6 +14,7 @@
     <spec id="mcp.app_eval" hash="0187be7f3d49dd1cfcb28866a670c88b1ca560f0" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.app_invoke" hash="8411fd12a41fcd8ac9ed871572c0cb5f0b04bd06" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.app_read_state" hash="c2aba2648a49c418ea259cf2e944d344fccd9d97" filepath="src/mcp/mcp.drift.md" line="0"></spec>
+    <spec id="mcp.content_blocks" hash="af5582878d44904d74fa60b9db8c5e2692b1904a" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.docs" hash="bd19d3c082ab5182a801caff9be6633b8c50c98e" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.edit_app_file" hash="6c9e60a10fe815641fe9e2fd789feaffe7cdda8c" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.list_app_files" hash="e5b245125b1664c09d0cc9029862a29590424175" filepath="src/mcp/mcp.drift.md" line="0"></spec>
@@ -119,6 +120,8 @@
     <marker id="mcp_app_eval" hash="2792090a76a56cf119c97c4f12a153c95c84dee8" filepath="src/mcp/tools.ts" line="395" endline="405"></marker>
     <marker id="mcp_app_invoke" hash="574b532fd452624db72d3328d8d76a9072fec8f8" filepath="src/mcp/tools.ts" line="357" endline="364"></marker>
     <marker id="mcp_app_read_state" hash="cdd23c89d74ae73602f040899bb1c6bd1ccae729" filepath="src/mcp/tools.ts" line="386" endline="393"></marker>
+    <marker id="mcp_content_blocks" hash="1f7d057c006ab3add41dda2dae1fad52753aa38c" filepath="src/mcp/server.ts" line="142" endline="176"></marker>
+    <marker id="mcp_content_blocks_test" hash="39b582c1cce67cdbab9b87130be355112479edb8" filepath="src/mcp/server.test.ts" line="119" endline="165"></marker>
     <marker id="mcp_docs" hash="183dca6abd59d382a923e521318d0156524a2a52" filepath="src/mcp/tools.ts" line="212" endline="216"></marker>
     <marker id="mcp_edit_app_file" hash="aad5dacdaf1617d1c22866e9fb74ce2f490d4559" filepath="src/mcp/tools.ts" line="326" endline="341"></marker>
     <marker id="mcp_host" hash="7b77fd5ff223cb472994803aa3ce39b3a907fd5e" filepath="src/mcp/host.ts" line="11" endline="77"></marker>
@@ -228,6 +231,8 @@
     <edge from="mcp_app_eval" to="mcp.app_eval"></edge>
     <edge from="mcp_app_invoke" to="mcp.app_invoke"></edge>
     <edge from="mcp_app_read_state" to="mcp.app_read_state"></edge>
+    <edge from="mcp_content_blocks" to="mcp.content_blocks"></edge>
+    <edge from="mcp_content_blocks_test" to="mcp.content_blocks"></edge>
     <edge from="mcp_docs" to="mcp.docs"></edge>
     <edge from="mcp_edit_app_file" to="mcp.edit_app_file"></edge>
     <edge from="mcp_host" to="mcp.server"></edge>
