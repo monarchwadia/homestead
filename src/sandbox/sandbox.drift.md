@@ -178,6 +178,10 @@ Homestead's user data: the file is read at boot and written after every grant
 or revoke. Unknown capabilities, unsafe app ids, and malformed entries are
 ignored, so a corrupt file denies everything rather than granting anything.
 
+Grants are machine-local. `capabilities.json` sits beside the app folders, never
+inside one, so an `.egg` never carries a grant. Importing an app starts it with
+no grants, even if its id matches an earlier install.
+
 A revoke is the launcher's. Only its web contents can change the registry. A
 revoke removes the grant, writes the file, and reloads the app's window if it
 is open, which ends the capture.

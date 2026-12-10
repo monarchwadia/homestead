@@ -46,6 +46,11 @@ export class CapabilityRegistry {
     return [...(this.grants.get(app) ?? [])];
   }
 
+  revokeAll(app: unknown): void {
+    if (!isAppId(app)) return;
+    this.grants.delete(app);
+  }
+
   clear(): void {
     this.grants.clear();
   }

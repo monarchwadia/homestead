@@ -66,6 +66,15 @@ test("rejects an unsafe app id and leaves the registry unchanged", () => {
   assert.deepEqual(registry.grantedFor("garden"), []);
 });
 
+test("revokeAll clears one app's grants and leaves the others", () => {
+  const registry = new CapabilityRegistry();
+  registry.grant("garden", "capture.screen");
+  registry.grant("trader", "capture.screen");
+  registry.revokeAll("garden");
+  assert.equal(registry.isGranted("garden", "capture.screen"), false);
+  assert.equal(registry.isGranted("trader", "capture.screen"), true);
+});
+
 test("grantedFor returns a copy", () => {
   const registry = new CapabilityRegistry();
   registry.grant("garden", "capture.screen");

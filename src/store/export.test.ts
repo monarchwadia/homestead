@@ -38,6 +38,16 @@ test("export packs the manifest, the app, and the data", () => {
   ]);
 });
 
+test("export never includes the machine-local grant store", () => {
+  const root = makeRoot();
+  makeApp(root, "garden-planner");
+  fs.writeFileSync(path.join(root, "capabilities.json"), JSON.stringify({ "garden-planner": ["capture.screen"] }));
+
+  const paths = unpackArchive(exportApp(root, "garden-planner")).map((entry) => entry.path);
+  assert.equal(paths.includes("capabilities.json"), false);
+  assert.equal(paths.some((entry) => entry.includes("capture")), false);
+});
+
 test("export rejects an unknown application", () => {
   assert.throws(() => exportApp(makeRoot(), "nope"), /unknown|not found/i);
 });
