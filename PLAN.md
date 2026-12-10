@@ -180,8 +180,9 @@ Write the test first: watch it fail, then implement until it passes.
 
 ## Current
 
-Slices 1–3 are done. The current slice is **4 — capture, default-deny**: add the
-`allow="display-capture"` / `allow-same-origin` attributes, block `homestead://`
-sub-frame navigations, and reject `getDisplayMedia` without a grant. Network
-isolation is deferred; no capability blocks web access. The WebRTC finding
-stays in `sandbox.drift.md#webrtc` for when that is revisited.
+Slices 1–5 are done: the registry, the App object, the consent round-trip, and
+capture gated on the grant with the primary screen auto-selected. The current
+slice is **6 — the trusted source picker**: Homestead draws the source list and
+the chosen source is what the app receives. Network isolation is deferred; no
+capability blocks web access. The WebRTC finding stays in
+`sandbox.drift.md#webrtc` for when that is revisited.
