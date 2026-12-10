@@ -186,6 +186,13 @@ A revoke is the launcher's. Only its web contents can change the registry. A
 revoke removes the grant, writes the file, and reloads the app's window if it
 is open, which ends the capture.
 
+## capability_catalog
+
+Each capability has a human label, a one-line consequence, and an icon. The
+permissions surface lists the union of what the app declares and what it has
+been granted, so revoking a capability leaves the row visible with its switch
+off. A row that is granted but no longer declared is marked as such.
+
 ## capability_declaration
 
 An application may list the capabilities it needs in its `homestead.json`:

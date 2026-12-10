@@ -72,6 +72,45 @@ export class CapabilityRegistry {
 }
 // d~end(+capability_registry)
 
+// d~start(+capability_catalog, :sandbox.capability_catalog)
+export type CapabilityInfo = { label: string; description: string; icon: string };
+export type PermissionRow = {
+  name: Capability;
+  label: string;
+  description: string;
+  icon: string;
+  declared: boolean;
+  granted: boolean;
+};
+
+export const CAPABILITY_INFO: Record<Capability, CapabilityInfo> = {
+  "capture.screen": {
+    label: "Screen recording",
+    description: "See everything on your screen while it records, including other apps and passwords.",
+    icon: "🖥",
+  },
+};
+
+export function permissionRows(declared: Capability[], granted: Capability[]): PermissionRow[] {
+  const seen = new Set<Capability>();
+  const rows: PermissionRow[] = [];
+  for (const name of [...declared, ...granted]) {
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const info = CAPABILITY_INFO[name];
+    rows.push({
+      name,
+      label: info.label,
+      description: info.description,
+      icon: info.icon,
+      declared: declared.includes(name),
+      granted: granted.includes(name),
+    });
+  }
+  return rows;
+}
+// d~end(+capability_catalog)
+
 // d~start(+capability_declaration, :sandbox.capability_declaration)
 export function declaredCapabilities(contract: unknown): Capability[] {
   if (!contract || typeof contract !== "object") return [];

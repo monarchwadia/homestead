@@ -26,7 +26,9 @@ contextBridge.exposeInMainWorld("homestead", {
     ipcRenderer.on("homestead:source-pick-request", (_event, message) => handler(message));
   },
   sourcePickResult: (message) => ipcRenderer.send("homestead:source-pick-result", message),
-  appGrants: (id) => ipcRenderer.invoke("homestead:app-grants", id),
+  appPermissions: (id) => ipcRenderer.invoke("homestead:app-permissions", id),
+  permissionsOverview: () => ipcRenderer.invoke("homestead:permissions-overview"),
+  grantCapability: (id, capability) => ipcRenderer.invoke("homestead:grant-capability", id, capability),
   revokeCapability: (id, capability) => ipcRenderer.invoke("homestead:revoke-capability", id, capability),
   onOpenPermissions: (handler) => {
     ipcRenderer.on("homestead:open-permissions", (_event, message) => handler(message));

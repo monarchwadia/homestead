@@ -40,16 +40,21 @@ async function render() {
     for (const card of SYSTEM) grid.append(systemCard(card));
   }
   const apps = (await window.homestead.listApps()).filter((app) => !app.archived);
+  const overview = await window.homestead.permissionsOverview().catch(() => []);
+  const rowsById = new Map(overview.map((entry) => [entry.id, entry.rows]));
   const seen = new Set();
   for (const app of apps) {
     seen.add(app.id);
+    const rows = rowsById.get(app.id) || [];
     const entry = appCards.get(app.id);
     if (entry) {
       entry.current.app = app;
       applyCard(entry.node, app.card);
+      applyPermissions(entry.node, rows);
     } else {
       const created = createAppCard(app);
       appCards.set(app.id, created);
+      applyPermissions(created.node, rows);
       grid.append(created.node);
     }
   }
@@ -80,6 +85,7 @@ function createAppCard(app) {
   const node = el("div", { className: "card app", role: "button", tabIndex: 0 });
   node.append(el("span", { className: "card-emoji" }));
   node.append(el("span", { className: "card-title" }));
+  node.append(el("span", { className: "card-tags" }));
   applyCard(node, app.card);
   const edit = el("button", { className: "card-edit", type: "button", title: "Edit card", textContent: "✎" });
   edit.addEventListener("click", (event) => {
@@ -134,6 +140,23 @@ function applyCard(node, card) {
   node.querySelector(".card-title").textContent = card.title;
 }
 // d~end(+splash_live)
+
+// d~start(+splash_capability_tags, :splash.capability_tags)
+function applyPermissions(node, rows) {
+  const tags = node.querySelector(".card-tags");
+  if (!tags) return;
+  tags.replaceChildren();
+  for (const row of rows) {
+    if (!row.declared && !row.granted) continue;
+    const tag = el("span", {
+      className: `tag${row.granted ? " on" : ""}${row.declared ? "" : " undeclared"}`,
+    });
+    tag.append(el("span", { className: "tag-dot" }));
+    tag.append(el("span", { textContent: `${row.icon} ${row.label}` }));
+    tags.append(tag);
+  }
+}
+// d~end(+splash_capability_tags)
 
 // d~start(+splash_new_app, :splash.launch_menu)
 function openNewApp() {
@@ -449,8 +472,6 @@ sourceDialog.addEventListener("cancel", (event) => {
 // d~end(+source_picker)
 
 // d~start(+permissions_sheet, :splash.permissions_sheet)
-const PERMISSION_LABELS = { "capture.screen": "Screen recording" };
-
 async function openPermissions(appId) {
   const apps = await window.homestead.listApps();
   const app = apps.find((entry) => entry.id === appId);
@@ -458,29 +479,45 @@ async function openPermissions(appId) {
   openSheet(`Permissions · ${title}`, (sheet, close) => {
     const list = el("div", { className: "permission-list" });
     const refresh = async () => {
-      const grants = await window.homestead.appGrants(appId);
+      const rows = await window.homestead.appPermissions(appId);
       list.replaceChildren();
-      if (grants.length === 0) {
-        list.append(el("p", { textContent: "No permissions granted." }));
+      if (rows.length === 0) {
+        list.append(el("p", { textContent: "This app hasn't declared any capabilities." }));
         return;
       }
-      for (const capability of grants) {
-        const revoke = el("button", { type: "button", textContent: "Revoke" });
-        revoke.addEventListener("click", async () => {
-          await window.homestead.revokeCapability(appId, capability);
+      for (const row of rows) {
+        const toggle = el("button", {
+          className: row.granted ? "permission-toggle on" : "permission-toggle",
+          type: "button",
+          textContent: row.granted ? "Allowed" : "Not allowed",
+        });
+        toggle.addEventListener("click", async () => {
+          if (row.granted) await window.homestead.revokeCapability(appId, row.name);
+          else await window.homestead.grantCapability(appId, row.name);
           await refresh();
         });
-        list.append(
-          el("div", { className: "permission-row" }, [
-            el("span", { textContent: PERMISSION_LABELS[capability] || capability }),
-            revoke,
-          ]),
-        );
+        const text = el("div", { className: "permission-text" }, [
+          el("strong", { textContent: `${row.icon} ${row.label}` }),
+          el("p", { textContent: row.description }),
+        ]);
+        if (row.granted && !row.declared) {
+          text.append(
+            el("p", {
+              className: "permission-note",
+              textContent: "Granted, but not declared in homestead.json.",
+            }),
+          );
+        }
+        list.append(el("div", { className: "permission-row" }, [text, toggle]));
       }
     };
+    const note = el("p", {
+      className: "permission-note",
+      textContent: "Grants apply to this machine only and are not exported with the app.",
+    });
     const closeButton = el("button", { type: "button", textContent: "Close" });
     closeButton.addEventListener("click", close);
-    sheet.append(list, el("div", { className: "row" }, [closeButton]));
+    sheet.append(list, note, el("div", { className: "row" }, [closeButton]));
     refresh();
   });
 }

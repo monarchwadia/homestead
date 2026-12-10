@@ -26,9 +26,12 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
   const result = JSON.parse(line.slice("CONSENT_RESULT=".length)) as {
     declared?: string[];
     declaredGranted?: boolean;
+    permissionsBefore?: Array<{ name?: string; declared?: boolean; granted?: boolean }>;
+    permissionsAfterRevoke?: Array<{ name?: string; declared?: boolean; granted?: boolean }>;
     forgedGranted?: boolean;
     appResult?: { granted?: boolean; error?: string };
     grantedAfterAllow?: boolean;
+    cardTags?: { total?: number; on?: number };
     preGrantDisplay?: { ok?: boolean; error?: string; tracks?: number };
     postGrantDisplay?: { ok?: boolean; error?: string; tracks?: number };
     cancelDisplay?: { ok?: boolean; error?: string };
@@ -51,9 +54,15 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
   assert.equal(result.error, undefined);
   assert.deepEqual(result.declared, ["capture.screen"]);
   assert.equal(result.declaredGranted, false);
+  assert.equal(result.permissionsBefore?.length, 1);
+  assert.equal(result.permissionsBefore?.[0]?.declared, true);
+  assert.equal(result.permissionsBefore?.[0]?.granted, false);
+  assert.equal(result.permissionsAfterRevoke?.length, 1);
+  assert.equal(result.permissionsAfterRevoke?.[0]?.granted, false);
   assert.equal(result.forgedGranted, false);
   assert.equal(result.appResult?.granted, true);
   assert.equal(result.grantedAfterAllow, true);
+  assert.ok((result.cardTags?.on ?? 0) >= 1);
   assert.equal(result.preGrantDisplay?.ok, false);
   assert.equal(result.postGrantDisplay?.ok, true);
   assert.equal(result.cancelDisplay?.ok, false);

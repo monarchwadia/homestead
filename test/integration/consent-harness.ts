@@ -93,6 +93,14 @@ async function main() {
   const declared = homestead.declaredCapabilities(record.id);
   const declaredGranted = homestead.isGranted(record.id, "capture.screen");
 
+  const splash = await waitFor("splash", (): BrowserWindow | undefined =>
+    windows().find((win) => win.getTitle() === "Homestead"),
+  );
+  const permissionsBefore = await splash.webContents.executeJavaScript(
+    'window.homestead.appPermissions("probe")',
+    true,
+  );
+
   const appWindow = await waitFor("app window", (): BrowserWindow | undefined =>
     windows().find((win) => win.getTitle() === "Probe"),
   );
@@ -112,9 +120,6 @@ async function main() {
     true,
   );
 
-  const splash = await waitFor("splash", (): BrowserWindow | undefined =>
-    windows().find((win) => win.getTitle() === "Homestead"),
-  );
   await waitFor("permission dialog", () =>
     splash.webContents.executeJavaScript('document.getElementById("permission-dialog").open === true', true),
   );
@@ -147,6 +152,13 @@ async function main() {
   });
   const grantedAfterAllow = homestead.isGranted(record.id, "capture.screen");
   const persistedAfterGrant = JSON.parse(fs.readFileSync(grantsFile, "utf-8"));
+  const cardTags = await waitFor("card tags", async () => {
+    const value = await splash.webContents.executeJavaScript(
+      '({ total: document.querySelectorAll(".card.app .tag").length, on: document.querySelectorAll(".card.app .tag.on").length })',
+      true,
+    );
+    return value.on > 0 ? value : undefined;
+  });
 
   const postGrantPromise = probeDisplay(frame);
   await chooseSource(splash, 0);
@@ -213,6 +225,10 @@ async function main() {
   }
   const revoked = homestead.isGranted(record.id, "capture.screen");
   const persistedAfterRevoke = JSON.parse(fs.readFileSync(grantsFile, "utf-8"));
+  const permissionsAfterRevoke = await splash.webContents.executeJavaScript(
+    'window.homestead.appPermissions("probe")',
+    true,
+  );
   const recordingAfterRevoke = await appWindow.webContents
     .executeJavaScript('!document.getElementById("recording").hidden', true)
     .catch(() => true);
@@ -244,9 +260,12 @@ async function main() {
   return {
     declared,
     declaredGranted,
+    permissionsBefore,
+    permissionsAfterRevoke,
     forgedGranted,
     appResult,
     grantedAfterAllow,
+    cardTags,
     preGrantDisplay,
     postGrantDisplay,
     cancelDisplay,

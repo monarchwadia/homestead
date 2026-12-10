@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CapabilityRegistry, declaredCapabilities, isCapability } from "./capability.ts";
+import { CapabilityRegistry, declaredCapabilities, isCapability, permissionRows } from "./capability.ts";
 
 test("knows only the allowlisted capabilities", () => {
   assert.equal(isCapability("capture.screen"), true);
@@ -90,6 +90,23 @@ test("reads declared capabilities and drops unknown names", () => {
   assert.deepEqual(declaredCapabilities({}), []);
   assert.deepEqual(declaredCapabilities(null), []);
   assert.deepEqual(declaredCapabilities({ capabilities: "capture.screen" }), []);
+});
+
+test("permission rows are the union of declared and granted", () => {
+  const declaredOnly = permissionRows(["capture.screen"], []);
+  assert.equal(declaredOnly.length, 1);
+  assert.equal(declaredOnly[0].label, "Screen recording");
+  assert.equal(declaredOnly[0].declared, true);
+  assert.equal(declaredOnly[0].granted, false);
+
+  const grantedOnly = permissionRows([], ["capture.screen"]);
+  assert.equal(grantedOnly[0].declared, false);
+  assert.equal(grantedOnly[0].granted, true);
+
+  const both = permissionRows(["capture.screen"], ["capture.screen"]);
+  assert.equal(both.length, 1);
+  assert.equal(both[0].declared, true);
+  assert.equal(both[0].granted, true);
 });
 
 test("clear removes every grant", () => {

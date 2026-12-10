@@ -11,7 +11,13 @@ import type { OpenDialogOptions, Session, WebContents } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { App } from "./app.ts";
-import { CapabilityRegistry, declaredCapabilities, isCapability } from "../sandbox/capability.ts";
+import {
+  CapabilityRegistry,
+  declaredCapabilities,
+  isCapability,
+  permissionRows,
+  type PermissionRow,
+} from "../sandbox/capability.ts";
 import type { Capability } from "../sandbox/capability.ts";
 import { readCapabilities, writeCapabilities } from "../sandbox/capability_store.ts";
 import { sanitizeFileName, toBytes } from "../sandbox/save.ts";
@@ -121,7 +127,13 @@ export class Homestead {
     ipcMain.handle("homestead:request-capability", (event, name: unknown) =>
       this.requestCapability(event.sender, name),
     );
-    ipcMain.handle("homestead:app-grants", (event, appId: unknown) => this.appGrants(event.sender, appId));
+    ipcMain.handle("homestead:app-permissions", (event, appId: unknown) =>
+      this.appPermissions(event.sender, appId),
+    );
+    ipcMain.handle("homestead:permissions-overview", (event) => this.permissionsOverview(event.sender));
+    ipcMain.handle("homestead:grant-capability", (event, appId: unknown, capability: unknown) =>
+      this.grantCapability(event.sender, appId, capability),
+    );
     ipcMain.handle("homestead:revoke-capability", (event, appId: unknown, capability: unknown) =>
       this.revokeCapability(event.sender, appId, capability),
     );
@@ -257,6 +269,7 @@ export class Homestead {
     if (granted) {
       app.grant(name);
       this.saveGrants();
+      this.broadcastAppsChanged();
     }
     return granted;
   }
@@ -268,6 +281,7 @@ export class Homestead {
 
     this.registry.revoke(appId, capability);
     this.saveGrants();
+    this.broadcastAppsChanged();
 
     const app = this.apps.get(appId);
     if (app?.isOpen()) app.reload();
@@ -310,10 +324,28 @@ export class Homestead {
     }
   }
 
-  appGrants(sender: WebContents, appId: unknown): Capability[] {
+  appPermissions(sender: WebContents, appId: unknown): PermissionRow[] {
     if (!this.isLauncher(sender)) throw new Error("Only Homestead can read permissions.");
     if (typeof appId !== "string" || !storeGetApp(appId)) throw new Error("Unknown application.");
-    return this.registry.grantedFor(appId);
+    return permissionRows(this.declaredCapabilities(appId), this.registry.grantedFor(appId));
+  }
+
+  permissionsOverview(sender: WebContents): Array<{ id: string; rows: PermissionRow[] }> {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can read permissions.");
+    return storeListApps().map((record) => ({
+      id: record.id,
+      rows: permissionRows(this.declaredCapabilities(record.id), this.registry.grantedFor(record.id)),
+    }));
+  }
+
+  grantCapability(sender: WebContents, appId: unknown, capability: unknown): true {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can change permissions.");
+    if (typeof appId !== "string" || !storeGetApp(appId)) throw new Error("Unknown application.");
+    if (!isCapability(capability)) throw new Error("Unknown capability.");
+    this.registry.grant(appId, capability);
+    this.saveGrants();
+    this.broadcastAppsChanged();
+    return true;
   }
 
   openPermissions(sender: WebContents): boolean {
