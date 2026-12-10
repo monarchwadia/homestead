@@ -1,10 +1,14 @@
 import type { Session } from "electron";
 
 // d~start(+harden_session, :sandbox.local_isolation)
-function hardenSession(partitionSession: Session) {
-  // No camera, mic, geolocation, notifications, or other capabilities.
-  partitionSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
-    callback(false);
+function hardenSession(partitionSession: Session, allowPermission?: (permission: string) => boolean) {
+  // No camera, mic, geolocation, notifications, or other capabilities unless a
+  // caller allows one.
+  partitionSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    callback(allowPermission ? allowPermission(permission) : false);
+  });
+  partitionSession.setPermissionCheckHandler((_webContents, permission) => {
+    return allowPermission ? allowPermission(permission) : false;
   });
 
   // The application content may reach the open internet, but never the

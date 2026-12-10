@@ -152,9 +152,10 @@ its own session.
 
 `allow-same-origin` with `allow-scripts` is only safe while the app origin
 differs from the shell origin. It does: `app://<id>` versus `homestead://shell`.
-To keep it that way, the app frame must never load a `homestead://` document:
-block `homestead://` sub-frame navigations in the session. Otherwise a
-same-origin child could reach the shell and strip its own sandbox.
+To keep it that way, the app frame must never load a `homestead://` document.
+The shell's CSP `frame-src app:` does that: the frame may navigate only to
+`app:` URLs, so a `homestead:` or `https:` navigation fails to an error page.
+Otherwise a same-origin child could reach the shell and strip its own sandbox.
 
 The app id for the registry comes from `request.securityOrigin` or
 `request.frame.url`.

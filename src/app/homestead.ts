@@ -1,4 +1,12 @@
-import { app as electronApp, BrowserWindow, clipboard, dialog, ipcMain, session as electronSession } from "electron";
+import {
+  app as electronApp,
+  BrowserWindow,
+  clipboard,
+  desktopCapturer,
+  dialog,
+  ipcMain,
+  session as electronSession,
+} from "electron";
 import type { OpenDialogOptions, Session, WebContents } from "electron";
 import fs from "node:fs";
 import { App } from "./app.ts";
@@ -118,8 +126,19 @@ export class Homestead {
 
   private sessionFor(id: string): Session {
     const appSession = electronSession.fromPartition(`persist:homestead-app-${id}`);
-    hardenSession(appSession);
+    const allowed = (permission: string) =>
+      permission === "display-capture" && this.apps.get(id)?.isGranted("capture.screen") === true;
+
+    hardenSession(appSession, allowed);
     registerContentProtocols(appSession);
+    appSession.setDisplayMediaRequestHandler(async (_request, callback) => {
+      if (!allowed("display-capture")) {
+        callback(null);
+        return;
+      }
+      const sources = await desktopCapturer.getSources({ types: ["screen", "window"] });
+      callback(sources.length ? { video: sources[0] } : null);
+    });
     return appSession;
   }
 

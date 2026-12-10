@@ -51,9 +51,9 @@ and it is not part of this plan.
   access is a separate effort; the WebRTC finding is recorded for that day.
 - Capture is direct. The app frame calls `getDisplayMedia`; main decides whether
   (registry) and what (source), so the app never controls the source. The frame
-  carries `allow="display-capture"` and `allow-same-origin`, and the session
-  blocks `homestead://` sub-frame navigations so the app origin never equals the
-  shell origin.
+  carries `allow="display-capture"` and `allow-same-origin`, and the shell's
+  `frame-src app:` keeps it off `homestead://` so the app origin never equals
+  the shell origin.
 - Revocation is coarse. Revoke lives on the app's card in the launcher, and the
   app window's top bar has a shell-only settings button that opens/focuses the
   launcher on that app. Kill = revoke, then reload the app frame.
@@ -119,9 +119,9 @@ only the current slice's spec.
    grant recorded, deny recorded, forged sender rejected (the keystone). No
    capability is enforced yet, so nothing can break.
 4. **Capture, default-deny.** Add `allow="display-capture"` and
-   `allow-same-origin` to the app iframe, and block `homestead://` sub-frame
-   navigations. Red: the frame's `getDisplayMedia` is rejected without a grant,
-   and a frame navigation to `homestead://` is blocked.
+   `allow-same-origin` to the app iframe; the shell's `frame-src app:` keeps
+   the frame off `homestead://`. Red: `getDisplayMedia` is rejected without a
+   grant, and a frame navigation to `homestead://` cannot load the shell.
 5. **Capture, grant.** Main auto-selects the primary screen. Red: after a grant,
    `getDisplayMedia` resolves with a stream.
 6. **Trusted source picker.** Homestead-drawn; no `useSystemPicker`. Red: the

@@ -27,6 +27,9 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
     forgedGranted?: boolean;
     appResult?: { granted?: boolean; error?: string };
     grantedAfterAllow?: boolean;
+    preGrantDisplay?: { ok?: boolean; error?: string; tracks?: number };
+    postGrantDisplay?: { ok?: boolean; error?: string; tracks?: number };
+    subframeDoc?: { href?: string; hasShellFrame?: boolean; canReadParent?: unknown; error?: string };
     error?: string;
   };
 
@@ -34,5 +37,9 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
   assert.equal(result.forgedGranted, false);
   assert.equal(result.appResult?.granted, true);
   assert.equal(result.grantedAfterAllow, true);
+  assert.equal(result.preGrantDisplay?.ok, false);
+  assert.equal(result.postGrantDisplay?.ok, true);
+  assert.equal(result.subframeDoc?.hasShellFrame, false);
+  assert.notEqual(result.subframeDoc?.canReadParent, true);
   assert.equal(code, 0);
 });
