@@ -14,6 +14,7 @@
       <button id="home" type="button" class="home">← Homestead</button>
       <span class="app-name" id="app-name"></span>
       <span class="badge" title="This application cannot reach your local machine.">Sandboxed</span>
+      <span id="recording" class="recording" hidden><span class="dot"></span>Recording</span>
       <button id="permissions" type="button" class="permissions" title="Permissions">🔑</button>
       <button id="devtools" type="button" class="devtools" title="Developer tools">{ }</button>
     </header>
@@ -21,7 +22,7 @@
       id="app-frame"
       class="frame"
       title="Application"
-      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads allow-pointer-lock"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock"
       allow="display-capture"
       referrerpolicy="no-referrer"
     ></iframe>

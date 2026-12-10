@@ -180,10 +180,9 @@ Write the test first: watch it fail, then implement until it passes.
 
 ## Current
 
-Slices 1–8 are done: the registry, the App object, the consent round-trip,
-capture gated on the grant, the per-capture source picker, persistence +
-revoke + reload-kill, and capability declaration. The current slice is **9 —
-the write capability**: a save dialog; the app never supplies the path;
-reconcile `allow-downloads`. Network isolation is deferred; no capability
-blocks web access. The WebRTC finding stays in `sandbox.drift.md#webrtc` for
-when that is revisited.
+All slices 1–10 are done: the registry, the App object, consent, capture gated
+on the grant, the source picker, persistence, revoke, capability declaration,
+the write capability, and the recording indicator. The capability platform is
+complete. The Shorts tool is an app built on top, in the normal agent loop and
+outside this plan. Network isolation is deferred; the WebRTC finding stays in
+`sandbox.drift.md#webrtc` for when it is revisited.

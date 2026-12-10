@@ -191,6 +191,24 @@ available; the app must still ask at runtime and the human must grant it.
 `app_describe` returns the contract, so the agent and the human can see the
 declared intent.
 
+## write_file
+
+An app saves a file through the SDK. It supplies the bytes and a suggested
+name, never a path. Main shows a save dialog on the trusted surface, and the
+human chooses where the file goes; cancel writes nothing. The suggested name is
+reduced to a basename and stripped of control characters, so it can only seed
+the dialog, never escape it. The app frame has no `allow-downloads`, so the
+dialog is the only way to write a file.
+
+## recording_indicator
+
+While an app is capturing, the shell shows a red Recording badge in the app
+window's top bar. The badge is drawn by the shell, not the app, so the app
+cannot remove or hide it. It turns on when a capture source is chosen and clears
+when the window reloads or closes. A stream the app stops without reloading
+leaves the badge on until the next reload; a false positive is safer than a
+hidden recording.
+
 ## capability_consent
 
 An app asks for a capability through the SDK. Main checks the registry: an

@@ -14,6 +14,7 @@ import { App } from "./app.ts";
 import { CapabilityRegistry, declaredCapabilities, isCapability } from "../sandbox/capability.ts";
 import type { Capability } from "../sandbox/capability.ts";
 import { readCapabilities, writeCapabilities } from "../sandbox/capability_store.ts";
+import { sanitizeFileName, toBytes } from "../sandbox/save.ts";
 import { ConsentBroker } from "./consent.ts";
 import type { PermissionRequest } from "./consent.ts";
 import { SourcePicker } from "./source_picker.ts";
@@ -53,6 +54,15 @@ type AgentStatus = {
 type AgentHost = Awaited<ReturnType<typeof startMcpHost>>;
 type InvokeResult = { id: string; ok: boolean; value?: unknown; error?: string };
 
+type SaveDialogOptions = {
+  title: string;
+  defaultPath: string;
+  filters: Array<{ name: string; extensions: string[] }>;
+};
+type SaveDialogResult = { canceled: boolean; filePath?: string };
+type SaveDialog = (win: BrowserWindow | null, options: SaveDialogOptions) => Promise<SaveDialogResult>;
+type HomesteadOptions = { saveDialog?: SaveDialog };
+
 export class Homestead {
   private readonly registry = new CapabilityRegistry();
   private readonly apps = new Map<string, App>();
@@ -70,6 +80,14 @@ export class Homestead {
     isTrusted: (sender) => this.splash !== null && sender === this.splash.webContents,
     ask: (request) => this.showSourcePicker(request),
   });
+  private readonly saveDialog: SaveDialog;
+
+  constructor(options: HomesteadOptions = {}) {
+    this.saveDialog =
+      options.saveDialog ??
+      ((win, dialogOptions) =>
+        win ? dialog.showSaveDialog(win, dialogOptions) : dialog.showSaveDialog(dialogOptions));
+  }
 
   start(): void {
     this.registry.restore(readCapabilities(this.capabilityFile()));
@@ -108,6 +126,9 @@ export class Homestead {
       this.revokeCapability(event.sender, appId, capability),
     );
     ipcMain.handle("homestead:open-permissions", (event) => this.openPermissions(event.sender));
+    ipcMain.handle("homestead:save-file", (event, name: unknown, mimeType: unknown, data: unknown) =>
+      this.saveFile(event.sender, name, mimeType, data),
+    );
     ipcMain.on("homestead:permission-result", (event, message: { id: string; ok: boolean }) =>
       this.resolvePermission(event.sender, message),
     );
@@ -187,6 +208,9 @@ export class Homestead {
 
       const chosen = await this.picker.pick(list);
       const source = sources.find((candidate) => candidate.id === chosen);
+      if (source) {
+        this.apps.get(id)?.window?.webContents.send("homestead:recording", { active: true });
+      }
       callback(source ? { video: source } : null);
     });
     return appSession;
@@ -249,6 +273,31 @@ export class Homestead {
     if (app?.isOpen()) app.reload();
     return true;
   }
+
+  // d~start(+write_file_host, :sandbox.write_file)
+  async saveFile(
+    sender: WebContents,
+    name: unknown,
+    mimeType: unknown,
+    data: unknown,
+  ): Promise<{ canceled: boolean; filePath?: string }> {
+    const app = this.appForSender(sender);
+    if (!app) throw new Error("Unknown application.");
+
+    const fileName = sanitizeFileName(name);
+    const bytes = toBytes(data);
+    const extension = path.extname(fileName).slice(1) || "bin";
+    const label = mimeType === "video/mp4" ? "MP4 video" : "File";
+    const result = await this.saveDialog(app.window, {
+      title: "Save file",
+      defaultPath: fileName,
+      filters: [{ name: label, extensions: [extension] }],
+    });
+    if (result.canceled || !result.filePath) return { canceled: true };
+    fs.writeFileSync(result.filePath, bytes);
+    return { canceled: false, filePath: result.filePath };
+  }
+  // d~end(+write_file_host)
 
   declaredCapabilities(id: string): Capability[] {
     const record = storeGetApp(id);
@@ -541,6 +590,6 @@ export class Homestead {
   // d~end(+window)
 }
 
-export function createHomestead(): Homestead {
-  return new Homestead();
+export function createHomestead(options: HomesteadOptions = {}): Homestead {
+  return new Homestead(options);
 }

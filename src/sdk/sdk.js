@@ -6,6 +6,7 @@
   const handlers = new Map();
   const pendingConfirms = new Map();
   const pendingCapabilities = new Map();
+  const pendingSaves = new Map();
   const readyCallbacks = [];
   let port = null;
   let state = {};
@@ -92,6 +93,21 @@
   };
   // d~end(+app_capability_sdk)
 
+  // d~start(+app_save_sdk, :sandbox.write_file)
+  window.homestead.saveFile = function saveFile(name, mimeType, data) {
+    return new Promise((resolve, reject) => {
+      if (!port) {
+        reject(new Error("Homestead is not connected."));
+        return;
+      }
+      const id = `save-${Math.random().toString(16).slice(2)}`;
+      const buffer = data instanceof Uint8Array ? data.buffer : data;
+      pendingSaves.set(id, { resolve, reject });
+      port.postMessage({ type: "save", id, name, mimeType, data: buffer }, [buffer]);
+    });
+  };
+  // d~end(+app_save_sdk)
+
   // d~start(+app_bridge_frame, :sandbox.app_bridge)
   window.addEventListener("message", (event) => {
     if (!event.data || event.data.type !== "homestead:port" || !event.ports || !event.ports[0]) {
@@ -114,6 +130,15 @@
         pendingConfirms.delete(message.id);
         if (message.ok) pending.resolve(true);
         else pending.reject(new Error(message.error || "The user canceled."));
+        return;
+      }
+
+      if (message.type === "save-result") {
+        const pending = pendingSaves.get(message.id);
+        if (!pending) return;
+        pendingSaves.delete(message.id);
+        if (message.ok) pending.resolve(message.value);
+        else pending.reject(new Error(message.error || "Could not save the file."));
         return;
       }
 

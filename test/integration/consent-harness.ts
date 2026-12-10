@@ -21,7 +21,15 @@ const userData = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-consent-"));
 app.setPath("userData", userData);
 const grantsFile = path.join(userData, "capabilities.json");
 
-const homestead = createHomestead();
+const saveDir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-save-"));
+const saveState = { defaultPath: "", path: path.join(saveDir, "out.webm") };
+
+const homestead = createHomestead({
+  saveDialog: async (_win, options) => {
+    saveState.defaultPath = options.defaultPath;
+    return { canceled: false, filePath: saveState.path };
+  },
+});
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -144,9 +152,23 @@ async function main() {
   await chooseSource(splash, 0);
   const postGrantDisplay = await postGrantPromise;
 
+  const recordingVisible = await waitFor("recording badge", () =>
+    appWindow.webContents.executeJavaScript('!document.getElementById("recording").hidden', true),
+  );
+  const appCanReachShell = await frame.executeJavaScript(
+    '(function () { try { return Boolean(parent.document.getElementById("recording")); } catch (e) { return String(e.name); } })()',
+    true,
+  );
+
   const cancelPromise = probeDisplay(frame);
   await cancelSource(splash);
   const cancelDisplay = await cancelPromise;
+
+  const saveResult = await frame.executeJavaScript(
+    'window.homestead.saveFile("../evil.webm", "video/webm", new TextEncoder().encode("hello").buffer)',
+    true,
+  );
+  const savedText = fs.readFileSync(saveState.path, "utf-8");
 
   // A forged revoke from the same non-launcher sender must be rejected.
   let forgedRevoke = "allowed";
@@ -191,6 +213,9 @@ async function main() {
   }
   const revoked = homestead.isGranted(record.id, "capture.screen");
   const persistedAfterRevoke = JSON.parse(fs.readFileSync(grantsFile, "utf-8"));
+  const recordingAfterRevoke = await appWindow.webContents
+    .executeJavaScript('!document.getElementById("recording").hidden', true)
+    .catch(() => true);
 
   // The shell's `frame-src app:` must keep the frame off the shell document.
   const navFrame = appWindow.webContents.mainFrame.frames.find((candidate) =>
@@ -225,12 +250,18 @@ async function main() {
     preGrantDisplay,
     postGrantDisplay,
     cancelDisplay,
+    recordingVisible,
+    appCanReachShell,
+    saveResult,
+    saveDefaultPath: saveState.defaultPath,
+    savedText,
     persistedAfterGrant,
     forgedRevoke,
     stillGranted,
     markerGone,
     revoked,
     persistedAfterRevoke,
+    recordingAfterRevoke,
     subframeDoc,
   };
 }

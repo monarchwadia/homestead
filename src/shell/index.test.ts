@@ -17,3 +17,7 @@ test("the app frame cannot navigate the top window", () => {
 test("the shell refuses to frame anything but app content", () => {
   assert.match(html, /frame-src app:/);
 });
+
+test("the app frame cannot download files directly", () => {
+  assert.doesNotMatch(html, /allow-downloads/);
+});

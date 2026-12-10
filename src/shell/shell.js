@@ -109,6 +109,18 @@ frame.addEventListener("load", async () => {
           error: String((error && error.message) || error),
         });
       }
+    } else if (message.type === "save") {
+      try {
+        const result = await window.homestead.saveFile(message.name, message.mimeType, message.data);
+        framePort.postMessage({ type: "save-result", id: message.id, ok: true, value: result });
+      } catch (error) {
+        framePort.postMessage({
+          type: "save-result",
+          id: message.id,
+          ok: false,
+          error: String((error && error.message) || error),
+        });
+      }
     } else if (message.type === "error") {
       window.homestead.appError(appId, message.message);
     }
@@ -128,5 +140,12 @@ if (params.get("status") !== "broken") {
   frame.src = `app://${appId}/index.html`;
 }
 document.getElementById("home").addEventListener("click", () => window.homestead.goHome());
+// d~start(+recording_indicator, :sandbox.recording_indicator)
+const recordingBadge = document.getElementById("recording");
+window.homestead.onRecording((message) => {
+  recordingBadge.hidden = message.active !== true;
+});
+// d~end(+recording_indicator)
+
 document.getElementById("permissions").addEventListener("click", () => window.homestead.openPermissions());
 document.getElementById("devtools").addEventListener("click", () => window.homestead.toggleDevTools());

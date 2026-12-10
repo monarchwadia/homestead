@@ -4,6 +4,9 @@ contextBridge.exposeInMainWorld("homestead", {
   goHome: () => ipcRenderer.send("homestead:go-home"),
   toggleDevTools: () => ipcRenderer.send("homestead:toggle-devtools"),
   openPermissions: () => ipcRenderer.invoke("homestead:open-permissions"),
+  onRecording: (handler) => {
+    ipcRenderer.on("homestead:recording", (_event, message) => handler(message));
+  },
   onInvoke: (handler) => {
     ipcRenderer.on("homestead:invoke", (_event, message) => handler(message));
   },
@@ -11,6 +14,7 @@ contextBridge.exposeInMainWorld("homestead", {
   getState: (app) => ipcRenderer.invoke("homestead:get-state", app),
   setState: (app, key, value) => ipcRenderer.invoke("homestead:set-state", app, key, value),
   requestCapability: (name) => ipcRenderer.invoke("homestead:request-capability", name),
+  saveFile: (name, mimeType, data) => ipcRenderer.invoke("homestead:save-file", name, mimeType, data),
   onConfirm: (handler) => {
     ipcRenderer.on("homestead:confirm", (_event, message) => handler(message));
   },
