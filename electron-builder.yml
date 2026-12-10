@@ -16,6 +16,7 @@ files:
   - src/**/*
   - "!src/**/*.test.ts"
   - "!src/**/*.drift.md"
+  - "!src/testing/**"
   - package.json
   - LICENSE
 

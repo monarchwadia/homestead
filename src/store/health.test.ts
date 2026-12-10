@@ -1,12 +1,12 @@
+import { tempDir } from "../testing/temp.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { appHealth } from "./health.ts";
 
 function appDir(contract: unknown, state?: unknown): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-health-"));
+  const dir = tempDir("homestead-health-");
   fs.mkdirSync(path.join(dir, "app"), { recursive: true });
   fs.mkdirSync(path.join(dir, "data"), { recursive: true });
   if (contract !== undefined) fs.writeFileSync(path.join(dir, "app", "homestead.json"), JSON.stringify(contract));

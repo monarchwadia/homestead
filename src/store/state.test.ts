@@ -1,12 +1,12 @@
+import { tempDir } from "../testing/temp.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { readState, writeState } from "./state.ts";
 
 function dir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "homestead-state-"));
+  return tempDir("homestead-state-");
 }
 
 test("reads an empty state when none is saved", () => {

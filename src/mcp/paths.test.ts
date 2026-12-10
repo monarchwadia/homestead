@@ -1,7 +1,7 @@
+import { tempDir } from "../testing/temp.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { resolveAppPath, isSafeAppId } from "./paths.ts";
 
@@ -45,8 +45,8 @@ test("rejects a path into the data folder", () => {
 });
 
 test("rejects a symlink that escapes the app folder", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-paths-"));
-  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-outside-"));
+  const root = tempDir("homestead-paths-");
+  const outside = tempDir("homestead-outside-");
   fs.mkdirSync(path.join(root, "a", "app"), { recursive: true });
   fs.writeFileSync(path.join(outside, "secret.txt"), "x");
   fs.symlinkSync(outside, path.join(root, "a", "app", "link"));

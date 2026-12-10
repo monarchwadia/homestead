@@ -1,7 +1,7 @@
+import { tempDir } from "../testing/temp.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { EventEmitter } from "node:events";
 import { App } from "./app.ts";
@@ -36,7 +36,7 @@ function makeApp(
     createWindow?: (app: App) => BrowserWindow;
   } = {},
 ) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-app-"));
+  const dir = tempDir("homestead-app-");
   const data = path.join(dir, "data");
   const code = path.join(dir, "app");
   fs.mkdirSync(data, { recursive: true });

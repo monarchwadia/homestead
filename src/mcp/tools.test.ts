@@ -1,12 +1,12 @@
+import { tempDir } from "../testing/temp.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { createTools } from "./tools.ts";
 
 function fixture() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-mcp-"));
+  const root = tempDir("homestead-mcp-");
   const app = path.join(root, "garden-planner");
   const code = path.join(app, "app");
   fs.mkdirSync(code, { recursive: true });

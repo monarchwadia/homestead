@@ -1,12 +1,12 @@
+import { tempDir } from "../testing/temp.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { exportApp, unpackArchive } from "./archive.ts";
 
 function makeRoot(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "homestead-export-"));
+  return tempDir("homestead-export-");
 }
 
 function makeApp(root: string, id: string) {

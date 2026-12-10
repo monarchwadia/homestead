@@ -1,12 +1,10 @@
+import { tempDir } from "../testing/temp.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { loadPort, savePort, DEFAULT_PORT } from "./port.ts";
 
 function dir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "homestead-port-"));
+  return tempDir("homestead-port-");
 }
 
 test("defaults to 4323 when nothing is saved", () => {
