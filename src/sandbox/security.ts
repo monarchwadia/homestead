@@ -2,13 +2,14 @@ import type { Session } from "electron";
 
 type AllowPermission = (permission: string, mediaTypes: string[]) => boolean;
 
-// d~start(+media_permission, :sandbox.media_permission)
+// d~start(+permission_answers, :sandbox.permission_answers)
 function allowPermission(
   isGranted: (capability: string) => boolean,
   permission: string,
   mediaTypes: readonly string[] = [],
 ): boolean {
   if (permission === "display-capture") return isGranted("capture.screen");
+  if (permission === "persistent-storage") return isGranted("storage.persist");
   if (permission === "media") {
     const audio = mediaTypes.includes("audio");
     const video = mediaTypes.includes("video");
@@ -16,7 +17,7 @@ function allowPermission(
   }
   return false;
 }
-// d~end(+media_permission)
+// d~end(+permission_answers)
 
 // d~start(+harden_session, :sandbox.local_isolation)
 function hardenSession(partitionSession: Session, allow: AllowPermission = () => false) {

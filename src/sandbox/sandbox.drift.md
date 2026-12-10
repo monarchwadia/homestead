@@ -160,14 +160,16 @@ Otherwise a same-origin child could reach the shell and strip its own sandbox.
 The app id for the registry comes from `request.securityOrigin` or
 `request.frame.url`.
 
-## media_permission
+## permission_answers
 
 Main answers Chromium's permission requests from the registry. A
 `display-capture` request is allowed only while the app holds `capture.screen`.
 A `media` request is allowed only for the microphone, and only while the app
 holds `capture.mic`; a camera request is never allowed, because no capability
-grants one. Every other permission is denied. The request handler and the check
-handler share one rule, so there is a single code path.
+grants one. A `persistent-storage` request is allowed only while the app holds
+`storage.persist`, so a recorder's clips are not evicted under storage pressure.
+Every other permission is denied. The request handler and the check handler
+share one rule, so there is a single code path.
 
 ## capability_registry
 
@@ -204,9 +206,10 @@ been granted, so revoking a capability leaves the row visible with its switch
 off. A row that is granted but no longer declared is marked as such.
 
 Homestead ships `capture.screen`, which shares the screen, `capture.mic`, which
-hears the microphone while the app records, and `capture.audio.system`, which
-hears everything the machine plays. They are separate grants: a human can allow
-the screen and refuse the microphone or the system audio.
+hears the microphone while the app records, `capture.audio.system`, which hears
+everything the machine plays, and `storage.persist`, which keeps the app's saved
+clips from being evicted under storage pressure. They are separate grants: a
+human can allow the screen and refuse the microphone or the system audio.
 
 ## capability_declaration
 

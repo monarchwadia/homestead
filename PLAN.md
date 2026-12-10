@@ -96,6 +96,9 @@ only the current increment's spec.
    loopback on `capture.screen`. Red: unit plus integration.
 3. **Large media.** MCP `resources/read` plus `resource_link`, so a clip too
    large to inline is pulled only when the harness wants it. Red: unit.
+4. **Permission split (done).** `capture.audio.system` is its own grant rather
+   than riding `capture.screen`, and `storage.persist` keeps a recorder's clips
+   from being evicted.
 
 Slice 1 and Slice 2 are the current work. Slice 3 waits until a clip outgrows
 an inline payload.
@@ -288,10 +291,13 @@ Write the test first: watch it fail, then implement until it passes.
 
 ## Current
 
-The capability platform is complete. Slice 1 (MCP media plumbing) and Slice 2
-(audio capture plumbing) are done: the MCP server carries multiblock image and
-binary-resource content, `read_app_file` returns audio and video as resources,
-an app action may take thirty seconds, and an app may record the microphone and
-system audio under separate grants. Slice 3 (large media) waits until a clip
-outgrows an inline payload. Network isolation stays deferred; the WebRTC finding
+The capability platform is complete. Slice 1 (MCP media plumbing), Slice 2
+(audio capture plumbing), and Slice 4 (permission split) are done: the MCP
+server carries multiblock image and binary-resource content, `read_app_file`
+returns audio and video as resources, an app action may take thirty seconds, and
+an app may record the microphone and system audio under separate grants and keep
+its clips with `storage.persist`. Slice 3 (large media) waits until a clip
+outgrows an inline payload. Egress is the known unenforced gap: capture consent
+is not sharing consent, and nothing stops an app or the agent from sending a
+clip off the machine until network isolation is in scope. The WebRTC finding
 stays in `sandbox.drift.md#webrtc`.

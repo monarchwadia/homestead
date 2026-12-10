@@ -125,6 +125,9 @@ const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
 
 A camera request is always refused; Homestead grants no camera.
 
+An app that stores large files can request `storage.persist`, so the browser
+does not evict its saved recordings under storage pressure.
+
 Saving a file:
 
 ```js
