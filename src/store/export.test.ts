@@ -38,6 +38,7 @@ test("export packs the manifest, the app, and the data", () => {
   ]);
 });
 
+// d~start(+capability_registry_export_test, :sandbox.capability_registry)
 test("export never includes the machine-local grant store", () => {
   const root = makeRoot();
   makeApp(root, "garden-planner");
@@ -47,6 +48,8 @@ test("export never includes the machine-local grant store", () => {
   assert.equal(paths.includes("capabilities.json"), false);
   assert.equal(paths.some((entry) => entry.includes("capture")), false);
 });
+
+// d~end(+capability_registry_export_test)
 
 test("export rejects an unknown application", () => {
   assert.throws(() => exportApp(makeRoot(), "nope"), /unknown|not found/i);

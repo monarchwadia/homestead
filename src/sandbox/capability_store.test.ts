@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { CapabilityRegistry } from "./capability.ts";
 import { readCapabilities, writeCapabilities } from "./capability_store.ts";
+// d~start(+capability_store_test, :sandbox.capability_registry)
+
 
 function tempFile(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-caps-"));
@@ -70,3 +72,4 @@ test("a registry round-trips through the file", () => {
   assert.equal(restored.isGranted("garden", "capture.screen"), true);
   assert.equal(restored.isDenied("trader", "capture.screen"), true);
 });
+// d~end(+capability_store_test)

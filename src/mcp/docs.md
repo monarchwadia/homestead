@@ -2,19 +2,60 @@
 
 ## The tray
 
-The Homestead window, opened on start. It always shows five system cards — New
-app, Import app, Connect helper, Help, and Archives — and a card for each
-application. New app asks for a name; Import app creates a new application from
-an `.egg` file. An application card opens that application; its pencil opens the
-card editor, its export arrow writes the app as an `.egg` file, and its box
-archives it. Archives lists archived apps and restores them. Connect helper
-shows the MCP endpoint and its port. The tray is never empty.
+The Homestead window, opened on start. It always shows six system cards — New
+app, Import app, Connect helper, Help, Archives, and Privacy — and a card for
+each application. New app asks for a name; Import app creates a new application
+from an `.egg` file. An application card shows tags for the capabilities it
+declares (a filled dot means allowed), opens that application, and offers edit,
+export, archive, and Permissions. Archives lists archived apps and restores
+them. Connect helper shows the MCP endpoint and its port. A recording chip in
+the header appears while any app is capturing and opens Privacy. The tray is
+never empty.
+
+Spec: `splash.drift.md#launch_menu`, `#capability_tags`, `#privacy_dashboard`.
 
 ## Application window
 
 The window for one application. A bar at the top shows "← Homestead", the app's
-name, a "Sandboxed" badge, and a Permissions button. Below the bar is the
-application's own page, inside a sandboxed frame.
+name, a "Sandboxed" badge, a Recording badge while it captures, a Permissions
+button, and developer tools. Below the bar is the application's own page, inside
+a sandboxed frame.
+
+Spec: `sandbox.drift.md#recording_indicator`, `#capture_iframe`.
+
+## Permissions sheet
+
+Opened from an app card's Permissions control or the app bar's key button. It
+lists every capability the app declares, has granted, or has denied, each with
+an On/Off switch and Reset. Reset clears both the grant and the denial back to
+unasked. It notes that grants apply to this machine only and are not exported
+with the app.
+
+Spec: `splash.drift.md#permissions_sheet`, `sandbox.drift.md#capability_registry`.
+
+## Privacy
+
+A platform-wide view grouped by capability: each app that declares or holds it,
+an On/Off switch, and Stop for an app that is recording now. The tray header's
+recording chip opens it.
+
+Spec: `splash.drift.md#privacy_dashboard`.
+
+## Permission prompt
+
+A launcher modal naming the app and what it wants to do, with Allow and Deny.
+Deny is a permanent denial until the human turns it back on in Permissions;
+dismissing (Escape) is not permanent. The app cannot answer its own prompt.
+
+Spec: `sandbox.drift.md#capability_consent`.
+
+## Source picker
+
+When a granted app starts capture, the launcher shows screens and windows with
+thumbnails. Picking one shares it; Cancel or Escape shares nothing. Only one
+picker is shown at a time.
+
+Spec: `sandbox.drift.md#capture_source`.
 
 ## Confirmation dialog
 
@@ -22,8 +63,12 @@ A dialog Homestead draws over the application, outside the sandbox. It has a
 title, a message, and OK and Cancel. It appears when an action is gated or when
 the app calls `homestead.confirm`. Only one is open at a time.
 
+Spec: `sandbox.drift.md#confirmation`.
+
 ## broken :-)
 
 The screen an application shows when Homestead cannot read its code or when its
 saved data does not match. It names the reason and asks the user to have the
 agent fix the application.
+
+Spec: `store.drift.md#broken`.

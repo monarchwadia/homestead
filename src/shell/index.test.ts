@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+// d~start(+capture_iframe_test, :sandbox.capture_iframe)
+
 
 const html = fs.readFileSync(path.join(import.meta.dirname, "index.html"), "utf-8");
 
@@ -21,3 +23,4 @@ test("the shell refuses to frame anything but app content", () => {
 test("the app frame cannot download files directly", () => {
   assert.doesNotMatch(html, /allow-downloads/);
 });
+// d~end(+capture_iframe_test)

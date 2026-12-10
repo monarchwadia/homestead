@@ -7,6 +7,8 @@ import {
   isCapability,
   permissionRows,
 } from "./capability.ts";
+// d~start(+capability_registry_test, :sandbox.capability_registry)
+
 
 test("knows only the allowlisted capabilities", () => {
   assert.equal(isCapability("capture.screen"), true);
@@ -124,6 +126,10 @@ test("capability states reflect the registry", () => {
   assert.deepEqual(capabilityStates(registry, "garden"), { "capture.screen": "permanently-denied" });
 });
 
+// d~end(+capability_registry_test)
+
+// d~start(+capability_catalog_test, :sandbox.capability_catalog)
+
 test("permission rows are the union of declared, granted, and denied", () => {
   const declaredOnly = permissionRows(["capture.screen"], []);
   assert.equal(declaredOnly.length, 1);
@@ -141,6 +147,10 @@ test("permission rows are the union of declared, granted, and denied", () => {
   assert.equal(both[0].granted, true);
 });
 
+// d~end(+capability_catalog_test)
+
+// d~start(+capability_declaration_test, :sandbox.capability_declaration)
+
 test("reads declared capabilities and drops unknown names", () => {
   assert.deepEqual(declaredCapabilities({ capabilities: ["capture.screen", "network", "capture.screen"] }), [
     "capture.screen",
@@ -150,6 +160,10 @@ test("reads declared capabilities and drops unknown names", () => {
   assert.deepEqual(declaredCapabilities({ capabilities: "capture.screen" }), []);
 });
 
+// d~end(+capability_declaration_test)
+
+// d~start(+capability_registry_test_clear, :sandbox.capability_registry)
+
 test("clear removes every grant and denial", () => {
   const registry = new CapabilityRegistry();
   registry.grant("garden", "capture.screen");
@@ -158,3 +172,4 @@ test("clear removes every grant and denial", () => {
   assert.equal(registry.isGranted("garden", "capture.screen"), false);
   assert.equal(registry.isDenied("trader", "capture.screen"), false);
 });
+// d~end(+capability_registry_test_clear)

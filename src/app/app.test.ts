@@ -63,6 +63,8 @@ function makeApp(
   return { app, registry, data, code, dir };
 }
 
+// d~start(+app_object_test, :main.app_object)
+
 test("starts with its saved state and no error", () => {
   const { app } = makeApp({ state: { count: 3 } });
   assert.deepEqual(app.getState(), { count: 3 });
@@ -158,3 +160,4 @@ test("invoke rejects an input that does not match the contract", async () => {
   await assert.rejects(() => app.invoke("set_count", { value: "nope" }), /value/i);
   assert.equal(fake.sent.length, 0);
 });
+// d~end(+app_object_test)

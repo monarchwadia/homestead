@@ -57,3 +57,15 @@ creates an App for a record, and hands the App its session, data folder, code
 folder, saved state, registry, and window factory. Nothing inside the App
 reaches for a global. The IPC layer and the agent tools call the builder; the
 builder calls the App.
+
+## how_we_link
+
+Every leaf section is the one place intent lives. It is linked three ways: the
+section heading in the module's `.drift.md` is the spec marker; a marker in the
+code, `// d~start(+name, :module.section)`, links the section to what implements
+it; and a marker in the tests, `// d~start(+name_test, :module.section)`, links
+the same section to what proves it. A test file may cover more than one section,
+so it gets a marker block per section. The agent guide and the screen docs name
+the section they describe. A change to code, tests, or docs then traces back to
+one section, and a section traces to everything that implements, proves, or
+describes it.

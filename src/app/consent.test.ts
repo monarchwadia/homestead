@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ConsentBroker } from "./consent.ts";
+// d~start(+capability_consent_test, :sandbox.capability_consent)
+
 
 function setup() {
   const launcher = {};
@@ -67,3 +69,4 @@ test("denyAll resolves every pending request as dismiss", async () => {
   assert.equal(await first, "dismiss");
   assert.equal(await second, "dismiss");
 });
+// d~end(+capability_consent_test)
