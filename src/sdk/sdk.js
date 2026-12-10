@@ -91,6 +91,10 @@
     return capabilityStates[name] || "denied";
   };
 
+  window.homestead.capabilities = function capabilities() {
+    return Object.keys(capabilityStates);
+  };
+
   window.homestead.onCapabilityChange = function onCapabilityChange(callback) {
     capabilityListeners.push(callback);
   };

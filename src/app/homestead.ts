@@ -139,6 +139,9 @@ export class Homestead {
     ipcMain.handle("homestead:grant-capability", (event, appId: unknown, capability: unknown) =>
       this.grantCapability(event.sender, appId, capability),
     );
+    ipcMain.handle("homestead:reset-capability", (event, appId: unknown, capability: unknown) =>
+      this.resetCapability(event.sender, appId, capability),
+    );
     ipcMain.handle("homestead:revoke-capability", (event, appId: unknown, capability: unknown) =>
       this.revokeCapability(event.sender, appId, capability),
     );
@@ -405,6 +408,20 @@ export class Homestead {
     this.saveGrants();
     this.broadcastAppsChanged();
     this.broadcastCapability(appId, capability, "approved");
+    return true;
+  }
+
+  resetCapability(sender: WebContents, appId: unknown, capability: unknown): true {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can change permissions.");
+    if (typeof appId !== "string" || !storeGetApp(appId)) throw new Error("Unknown application.");
+    if (!isCapability(capability)) throw new Error("Unknown capability.");
+    this.registry.clearOne(appId, capability);
+    this.saveGrants();
+    this.recording.delete(appId);
+    this.broadcastAppsChanged();
+    this.broadcastCapability(appId, capability, "denied");
+    const app = this.apps.get(appId);
+    if (app?.isOpen()) app.reload();
     return true;
   }
 

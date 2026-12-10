@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld("homestead", {
   permissionsOverview: () => ipcRenderer.invoke("homestead:permissions-overview"),
   grantCapability: (id, capability) => ipcRenderer.invoke("homestead:grant-capability", id, capability),
   revokeCapability: (id, capability) => ipcRenderer.invoke("homestead:revoke-capability", id, capability),
+  resetCapability: (id, capability) => ipcRenderer.invoke("homestead:reset-capability", id, capability),
   stopRecording: (id) => ipcRenderer.invoke("homestead:stop-recording", id),
   onOpenPermissions: (handler) => {
     ipcRenderer.on("homestead:open-permissions", (_event, message) => handler(message));

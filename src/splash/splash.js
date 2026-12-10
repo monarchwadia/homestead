@@ -526,7 +526,18 @@ async function openPermissions(appId) {
             }),
           );
         }
-        list.append(el("div", { className: "permission-row" }, [text, toggle]));
+        const reset = el("button", { className: "permission-reset", type: "button", textContent: "Reset" });
+        reset.addEventListener("click", async () => {
+          await window.homestead.resetCapability(appId, row.name);
+          await refresh();
+          await render();
+        });
+        list.append(
+          el("div", { className: "permission-row" }, [
+            text,
+            el("div", { className: "permission-actions" }, [reset, toggle]),
+          ]),
+        );
       }
     };
     const note = el("p", {

@@ -502,3 +502,22 @@ dialog::backdrop {
   color: #ff7b72;
   font-size: 0.75rem;
 }
+
+.sheet .permission-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sheet .permission-reset {
+  border: 0;
+  background: transparent;
+  color: #8b949e;
+  font-size: 0.75rem;
+  padding: 0.2rem 0.3rem;
+  cursor: pointer;
+}
+
+.sheet .permission-reset:hover {
+  color: #e6edf3;
+}
