@@ -95,3 +95,36 @@ Homestead dispatches it. An action's handler may also await `homestead.confirm`.
 
 Only one dialog is open at a time. A confirmation request that arrives while a
 dialog is open fails immediately instead of queueing.
+
+## webrtc
+
+WebRTC is the one network path that neither `webRequest` nor a document CSP
+governs. An app that can open an `RTCPeerConnection` can exfiltrate over a data
+channel even when every network request is blocked, so the capability platform
+must close it.
+
+Measured against Electron 45.6.1, from an app-like frame under deny-all
+permissions:
+
+- Baseline: the top frame and `file:`, `blob:`, and `data:` sub-frames all
+  construct an `RTCPeerConnection` and gather a host and a server-reflexive
+  ICE candidate. Full network reach.
+- `webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')` yields no
+  ICE candidates in the top frame or any sub-frame, with no proxy configured.
+- `webContents.setWebRTCUDPPortRange` does not block; a server-reflexive
+  candidate still appears.
+- A CSP of `connect-src 'none'` does not block WebRTC.
+- `session.registerPreloadScript({ type: 'frame', matchOriginAsFallback: true })`
+  with `contextBridge.executeInMainWorld` neutralizes `RTCPeerConnection` in
+  the top frame and runs before the page's own scripts. It does not reach
+  sub-frames: a `file:`, `blob:`, or `data:` child still constructs one.
+- Dedicated and shared workers do not expose `RTCPeerConnection` in Electron 45.
+
+Posture: not applied. Network isolation is out of scope for now, so apps keep
+the open internet and WebRTC is not blocked. If network isolation is revisited,
+the mechanism to use is
+`webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')` on every app
+window: it is webContents-wide, so it covers sub-frames, which the main-world
+patch does not. Pin it to this Electron version and add a regression test
+asserting an app frame gathers no ICE candidates. Residual: behind a UDP-capable
+proxy, WebRTC could still reach a peer; with no proxy, it cannot.

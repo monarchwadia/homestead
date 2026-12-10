@@ -7,45 +7,148 @@ whole path, then thicken it one small increment at a time. Every increment runs
 the full loop: spec → red → code → green → review. Write only the spec for the
 current increment; never write all the specs up front.
 
-The agent captures the human's intent in the specs and the code. The specs exist
-so that intent is preserved. The agent reviews the specs; the human does not
-review specs. Drift is the spec layer.
+The agent captures the human's intent in the specs and the code. The specs
+exist so that intent is preserved. The agent reviews the specs; the human does
+not review specs.
+
+Commit between steps. Do not stop between steps unless there is a real
+decision point for the human.
+
+Drift is the spec layer. Review each closure diff before accepting; never
+accept a closure you have not read.
 
 ---
 
-## Phase 0 — Move to TypeScript (done)
+## Where we are
 
-`src/` is TypeScript, except the renderer scripts and preloads, which stay `.js`
-(Chromium cannot load `.ts`, and Electron does not strip types in preloads).
-`npm test` runs typecheck + lint + `node --test`.
+Phases 0 and 1 are done. `src/` is TypeScript, and the app partner cable is in
+place: the bridge and action registry, the store layout, state, confirmation,
+the broken :-) screen, the skill and docs, and the self-documenting screens.
+The specs live in Drift.
 
----
-
-## Phase 1 — The app partner cable (steps 1–9)
-
-Thin end-to-end first, then thicken. Each step is one full loop.
-
-1. **Bridge + `app_invoke`** (done). The agent calls an action on an open app;
-   the invisible shell relays it to the frame; the result returns. One hardcoded
-   action.
-2. **Action registry.** The app declares its actions in `homestead.json`, the SDK
-   registers handlers by name, and `app_describe` returns the registry.
-3. **Store layout.** `manifest.json` + `app/` + `data/`; re-root the `app://`
-   protocol and the app edit tools at `app/`; reject traversal.
-4. **State.** `data/state.json` is loaded and saved through one serialized atomic
-   writer; the SDK reads and writes state.
-5. **`app_read_state`.** Read one key through the running app.
-6. **Confirmation.** A contract-gated action prompts before dispatch; the SDK
-   exposes `homestead.confirm`.
-7. **broken :-)** A broken `homestead.json` or a `dataSchema` mismatch opens the
-   "broken :-(" screen and gives the app edit tools access to `data/*`.
-8. **Skill + docs.** `CALL_ME_FIRST_homestead_mcp_skill` and `homestead_docs`.
-9. **Self-documenting screens.** Tie the docs to the UX/UI specs so doc drift
-   shows up.
+Now we build the **capability platform**: the machinery that lets a sandboxed
+app request a dangerous capability, a human grant it, and Homestead enforce it.
+This is framework work. The Shorts tool is an app that will sit on top of it,
+and it is not part of this plan.
 
 ---
 
-## Later
+## The capability platform
 
-- Phase 2 — thicken: the rest of the SDK surface, more actions, more screens.
-- Deferred: `.checkpoints/` versioning, SQLite storage, code version registry.
+### Security model
+
+- Apps stay iframes. We accept the rare Chromium renderer-exploit risk.
+- The control plane is Homestead main plus the launcher. The per-app wrapper is
+  chrome and a relay, never an authority.
+- Main enforces capabilities. A renderer cannot grant itself anything.
+- The registry is the source of truth. It lives in main and persists in
+  Homestead settings, never in an app's `app/` or `data/`.
+- Consent is the launcher's. An app requests a capability; main raises a prompt
+  in the launcher (reopening and focusing it if closed); the human grants. The
+  grant IPC is sender-authenticated, so only the launcher can write the
+  registry.
+- Network is out of scope. Apps keep the open internet for now. Blocking web
+  access is a separate effort; the WebRTC finding is recorded for that day.
+- Capture is direct. The app frame calls `getDisplayMedia`; main decides whether
+  (registry) and what (source), so the app never controls the source.
+- Revocation is coarse. Revoke lives on the app's card in the launcher, and the
+  app window's top bar has a shell-only settings button that opens/focuses the
+  launcher on that app. Kill = revoke, then reload the app frame.
+- One code path. No `useSystemPicker`, no per-OS branches, Homestead-drawn
+  picker and indicator.
+
+### Deliberately cut
+
+- A permission scope enum. A grant is granted or not, and revocable.
+- An app-callable navigation primitive. Main raises the launcher on capability
+  requests; the top-bar settings button is shell chrome only.
+- A live frame relay. The app gets a direct stream.
+- A full settings page. V1 is a launcher prompt plus a revoke control on the
+  app's card.
+- A full red-team matrix. A short, high-signal battery.
+- Network isolation. Apps keep the open internet in this phase.
+- The `WebContentsView` split. Iframes stay.
+
+---
+
+## Spike — `getDisplayMedia` in sandboxed iframe (next)
+
+Before Slice 1, verify whether `navigator.mediaDevices.getDisplayMedia` works
+from the actual `homestead://shell` → sandboxed `app://` iframe setup
+(`sandbox` without `allow-same-origin`, with `allow="display-capture"`). Confirm
+what `request.frame.url` and `securityOrigin` look like in
+`setDisplayMediaRequestHandler`. Time-box: one short check.
+
+---
+
+## Spike — WebRTC (done)
+
+Can WebRTC be blocked for an app, and by what means? Candidates:
+`setWebRTCIPHandlingPolicy('disable_non_proxied_udp')`,
+`setWebRTCUDPPortRange`, a main-world patch of `RTCPeerConnection` via
+`registerPreloadScript` / `executeInMainWorld`, permission handlers, CSP, and
+any Chromium disable flag. The probe is an app-like sandboxed frame that
+constructs an `RTCPeerConnection` on its first line, gathers ICE candidates
+(a server-reflexive candidate proves network reach), and repeats from a
+`Worker`. The result is one Drift section: blocked, limited, or no effect, and
+the recommendation. Time-box: one sitting.
+
+Result: WebRTC *can* be blocked. `setWebRTCIPHandlingPolicy('disable_non_proxied_udp')`
+is webContents-wide and prevents every ICE candidate; the main-world patch is
+not sufficient because it does not reach sub-frames. But network isolation is
+out of scope, so we do not apply it now. The finding is recorded in
+`sandbox.drift.md#webrtc` for when network isolation is revisited.
+
+---
+
+## Slices
+
+Each slice runs the full loop: spec → red → code → green → review. We write
+only the current slice's spec.
+
+1. **Registry as data.** `app → capabilities`, lookup, default-deny, strict
+   capability allowlist. Red: unit.
+2. **`App` object.** Session, window(s), grants, state, error, and debug;
+   replace the title-based window lookup. Red: unit and lifecycle.
+3. **Consent round-trip.** `requestCapability` → launcher prompt (reopening and
+   focusing the launcher if closed) → registry; sender-authenticated grant. Red:
+   grant recorded, deny recorded, forged sender rejected (the keystone). No
+   capability is enforced yet, so nothing can break.
+4. **Capture, default-deny.** Red: the frame's `getDisplayMedia` is rejected.
+5. **Capture, grant.** Main auto-selects the primary screen. Red: after a grant,
+   `getDisplayMedia` resolves with a stream.
+6. **Trusted source picker.** Homestead-drawn; no `useSystemPicker`. Red: the
+   chosen source is what the app receives.
+7. **Persist, revoke, reload-kill.** Grants persist; revoke control on the
+   app's card in the launcher; shell-only settings button in the app window's
+   top bar focuses the launcher on that app. Red: a grant survives restart; a
+   revoke mid-stream stops media.
+8. **Capability declaration.** `homestead.json` may request capabilities;
+   declaration is not a grant. Red: unit and integration.
+9. **Write capability.** A save dialog; the app never supplies the path.
+   Reconcile `allow-downloads`. Red: writes, and an arbitrary path is rejected.
+10. **Recording indicator.** App-blind, shell-drawn indicator in the top bar
+    while capture is active. Red: the indicator is present while capture is
+    active, and the app cannot remove it.
+
+---
+
+## Guards
+
+- `node:test`; no new dependencies.
+- Integration tests spawn real Electron, run once on Linux CI via `xvfb`, with
+  test-controlled handlers so no OS prompt appears.
+- Strict input validation; reject anything that is not exactly right.
+- App file writes require the app to be open.
+- Commit between slices; record human feedback in `.feedbacks/`.
+- Drift is the spec layer; review each closure diff before accepting it.
+
+---
+
+## Current
+
+The **`getDisplayMedia` in sandboxed iframe** spike. After it, Slice **1 — the
+registry as data**, then Slice **2 — the `App` object**, then Slice **3 — the
+consent round-trip**. Network isolation is deferred; no capability blocks web
+access. The WebRTC finding stays in `sandbox.drift.md#webrtc` for when that is
+revisited.
