@@ -113,7 +113,7 @@
     <marker id="debug_capture_host_test" hash="53b15724162f1601a2656b0feb9ee28cadd95416" filepath="src/app/app.test.ts" line="201" endline="213"></marker>
     <marker id="dev_launch_banner" hash="86bd6ea731a8786fd17dfb4a22bd6d01e5ddeada" filepath="src/dev/banner.ts" line="1" endline="36"></marker>
     <marker id="devcontainer_clipboard_osc52" hash="bbd13b9fef82286190fc308d85a8c920aff98c77" filepath=".devcontainer/devcontainer.json" line="12" endline="16"></marker>
-    <marker id="eval_app_host" hash="b7cd40677ed2a6262b67bd8bf021b5c137c8adc9" filepath="src/app/app.ts" line="242" endline="258"></marker>
+    <marker id="eval_app_host" hash="b4a38baaa2f313eee27baf7c2c9d391ddd5e545a" filepath="src/app/app.ts" line="242" endline="258"></marker>
     <marker id="harden_session" hash="fd379701b178e793bf98b2e3f8c5e55e37e1dd81" filepath="src/sandbox/security.ts" line="22" endline="41"></marker>
     <marker id="invoke_app_host" hash="5ac94e119e7b02438142a945ae5051319d2946a0" filepath="src/app/app.ts" line="164" endline="188"></marker>
     <marker id="mcp_app_debug" hash="f526a6e47f4de7e8ceada877752a216543de6739" filepath="src/mcp/tools.ts" line="407" endline="417"></marker>
