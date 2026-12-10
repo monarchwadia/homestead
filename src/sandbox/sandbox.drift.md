@@ -206,9 +206,10 @@ capability change. A reset clears the grant and the denial the same way.
 ## capability_catalog
 
 Each capability has a human label, a one-line consequence, and an icon. The
-permissions surface lists the union of what the app declares and what it has
-been granted, so revoking a capability leaves the row visible with its switch
-off. A row that is granted but no longer declared is marked as such.
+permissions surface lists the union of what the app declares, what it has been
+granted, and what it has been denied, so revoking a capability leaves the row
+visible with its switch off. A row that is granted but no longer declared is
+marked as such.
 
 Homestead ships `capture.screen`, which shares the screen, `capture.mic`, which
 hears the microphone while the app records, `capture.audio.system`, which hears
