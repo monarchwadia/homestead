@@ -2,6 +2,7 @@
   <specs>
     <spec id="dev.launch_banner" hash="a41c079da0cee087f1c986e4ab2ba889dbf5fee8" filepath="src/dev/dev.drift.md" line="0"></spec>
     <spec id="devcontainer.clipboard_osc52" hash="cdb82b36b7e0b3ea05c4ba2a9999436de5b1d3fb" filepath=".devcontainer/devcontainer.drift.md" line="0"></spec>
+    <spec id="main.app_object" hash="1bbbde3fb06905539fd45ef2c5536f5c5b13ed16" filepath="main.drift.md" line="0"></spec>
     <spec id="main.composition_root" hash="bc1893cf468212f2453d8204a20e86e149356766" filepath="main.drift.md" line="0"></spec>
     <spec id="main.how_we_link" hash="7ae9b1452a0f046264ebb863ceba8625c2077ffd" filepath="main.drift.md" line="0"></spec>
     <spec id="main.human_control" hash="01c6c931157298f36313c836092b85e5c3627e35" filepath="main.drift.md" line="0"></spec>
@@ -97,6 +98,7 @@
     <marker id="app_import_host" hash="204f19ae3773d5860363e5a9e488b90108ee1604" filepath="src/store/archive.ts" line="179" endline="244"></marker>
     <marker id="app_layout" hash="fff590b66e0c4a48c8000e783a32e9d86f748a08" filepath="src/store/index.ts" line="19" endline="31"></marker>
     <marker id="app_list" hash="30b06f291f9546cef3875159401d9749b3f82fd4" filepath="src/store/index.ts" line="45" endline="58"></marker>
+    <marker id="app_object_test" hash="468ce9a99f2791dae29f841ac5072a533f5fd1fc" filepath="src/app/app.test.ts" line="69" endline="166"></marker>
     <marker id="app_ready_sdk" hash="db9ac633bd5b26616e9e7c67215d8600a09ede11" filepath="src/sdk/sdk.js" line="37" endline="45"></marker>
     <marker id="app_save_sdk" hash="ec54943fb4ef5514cf067916285cf74616685e3b" filepath="src/sdk/sdk.js" line="116" endline="129"></marker>
     <marker id="app_state_sdk" hash="d6f348549597fad2b4d38530d5210fc6a58c4f71" filepath="src/sdk/sdk.js" line="25" endline="35"></marker>
@@ -212,6 +214,7 @@
     <edge from="app_import_host" to="store.app_import"></edge>
     <edge from="app_layout" to="store.layout"></edge>
     <edge from="app_list" to="store.app_list"></edge>
+    <edge from="app_object_test" to="main.app_object"></edge>
     <edge from="app_ready_sdk" to="sandbox.app_ready"></edge>
     <edge from="app_save_sdk" to="sandbox.write_file"></edge>
     <edge from="app_state_sdk" to="sandbox.app_state"></edge>
