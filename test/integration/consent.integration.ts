@@ -24,6 +24,8 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
   assert.ok(line, `harness produced no result:\n${output}`);
 
   const result = JSON.parse(line.slice("CONSENT_RESULT=".length)) as {
+    declared?: string[];
+    declaredGranted?: boolean;
     forgedGranted?: boolean;
     appResult?: { granted?: boolean; error?: string };
     grantedAfterAllow?: boolean;
@@ -41,6 +43,8 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
   };
 
   assert.equal(result.error, undefined);
+  assert.deepEqual(result.declared, ["capture.screen"]);
+  assert.equal(result.declaredGranted, false);
   assert.equal(result.forgedGranted, false);
   assert.equal(result.appResult?.granted, true);
   assert.equal(result.grantedAfterAllow, true);

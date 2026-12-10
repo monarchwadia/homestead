@@ -66,3 +66,12 @@ export class CapabilityRegistry {
   }
 }
 // d~end(+capability_registry)
+
+// d~start(+capability_declaration, :sandbox.capability_declaration)
+export function declaredCapabilities(contract: unknown): Capability[] {
+  if (!contract || typeof contract !== "object") return [];
+  const declared = (contract as { capabilities?: unknown }).capabilities;
+  if (!Array.isArray(declared)) return [];
+  return [...new Set(declared.filter(isCapability))];
+}
+// d~end(+capability_declaration)

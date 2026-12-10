@@ -180,9 +180,10 @@ Write the test first: watch it fail, then implement until it passes.
 
 ## Current
 
-Slices 1–7 are done: the registry, the App object, the consent round-trip,
-capture gated on the grant, the per-capture source picker, and persistence +
-revoke + reload-kill. The current slice is **8 — capability declaration**:
-`homestead.json` may request capabilities, and a declaration is not a grant.
-Network isolation is deferred; no capability blocks web access. The WebRTC
-finding stays in `sandbox.drift.md#webrtc` for when that is revisited.
+Slices 1–8 are done: the registry, the App object, the consent round-trip,
+capture gated on the grant, the per-capture source picker, persistence +
+revoke + reload-kill, and capability declaration. The current slice is **9 —
+the write capability**: a save dialog; the app never supplies the path;
+reconcile `allow-downloads`. Network isolation is deferred; no capability
+blocks web access. The WebRTC finding stays in `sandbox.drift.md#webrtc` for
+when that is revisited.

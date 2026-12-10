@@ -78,6 +78,13 @@ async function main() {
   homestead.registerIpc();
   const record = homestead.createApp("Probe");
 
+  const contractFile = path.join(userData, "apps", record.id, "app", "homestead.json");
+  const contract = JSON.parse(fs.readFileSync(contractFile, "utf-8"));
+  contract.capabilities = ["capture.screen"];
+  fs.writeFileSync(contractFile, JSON.stringify(contract, null, 2));
+  const declared = homestead.declaredCapabilities(record.id);
+  const declaredGranted = homestead.isGranted(record.id, "capture.screen");
+
   const appWindow = await waitFor("app window", (): BrowserWindow | undefined =>
     windows().find((win) => win.getTitle() === "Probe"),
   );
@@ -210,6 +217,8 @@ async function main() {
 
   forged.destroy();
   return {
+    declared,
+    declaredGranted,
     forgedGranted,
     appResult,
     grantedAfterAllow,

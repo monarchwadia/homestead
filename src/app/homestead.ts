@@ -11,7 +11,7 @@ import type { OpenDialogOptions, Session, WebContents } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { App } from "./app.ts";
-import { CapabilityRegistry, isCapability } from "../sandbox/capability.ts";
+import { CapabilityRegistry, declaredCapabilities, isCapability } from "../sandbox/capability.ts";
 import type { Capability } from "../sandbox/capability.ts";
 import { readCapabilities, writeCapabilities } from "../sandbox/capability_store.ts";
 import { ConsentBroker } from "./consent.ts";
@@ -248,6 +248,17 @@ export class Homestead {
     const app = this.apps.get(appId);
     if (app?.isOpen()) app.reload();
     return true;
+  }
+
+  declaredCapabilities(id: string): Capability[] {
+    const record = storeGetApp(id);
+    if (!record) throw new Error("Unknown application.");
+    try {
+      const contract = JSON.parse(fs.readFileSync(path.join(codeDir(id), "homestead.json"), "utf-8"));
+      return declaredCapabilities(contract);
+    } catch {
+      return [];
+    }
   }
 
   appGrants(sender: WebContents, appId: unknown): Capability[] {

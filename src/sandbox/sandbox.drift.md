@@ -182,6 +182,15 @@ A revoke is the launcher's. Only its web contents can change the registry. A
 revoke removes the grant, writes the file, and reloads the app's window if it
 is open, which ends the capture.
 
+## capability_declaration
+
+An application may list the capabilities it needs in its `homestead.json`:
+`"capabilities": ["capture.screen"]`. The list is a request in the contract, not
+a grant. Unknown names are ignored. Declaring a capability does not make it
+available; the app must still ask at runtime and the human must grant it.
+`app_describe` returns the contract, so the agent and the human can see the
+declared intent.
+
 ## capability_consent
 
 An app asks for a capability through the SDK. Main checks the registry: an

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CapabilityRegistry, isCapability } from "./capability.ts";
+import { CapabilityRegistry, declaredCapabilities, isCapability } from "./capability.ts";
 
 test("knows only the allowlisted capabilities", () => {
   assert.equal(isCapability("capture.screen"), true);
@@ -72,6 +72,15 @@ test("grantedFor returns a copy", () => {
   const list = registry.grantedFor("garden");
   list.length = 0;
   assert.deepEqual(registry.grantedFor("garden"), ["capture.screen"]);
+});
+
+test("reads declared capabilities and drops unknown names", () => {
+  assert.deepEqual(declaredCapabilities({ capabilities: ["capture.screen", "network", "capture.screen"] }), [
+    "capture.screen",
+  ]);
+  assert.deepEqual(declaredCapabilities({}), []);
+  assert.deepEqual(declaredCapabilities(null), []);
+  assert.deepEqual(declaredCapabilities({ capabilities: "capture.screen" }), []);
 });
 
 test("clear removes every grant", () => {
