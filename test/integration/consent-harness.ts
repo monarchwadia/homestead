@@ -17,11 +17,18 @@ protocol.registerSchemesAsPrivileged([
   { scheme: "homestead", privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
-const userData = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-consent-"));
+// d~start(+test_isolation_harness, :main.test_isolation)
+// The wrapper hands over one throwaway root and removes it after the process
+// exits, because Electron recreates some files under userData as it quits.
+const testRoot = process.env.HOMESTEAD_TEST_DIR || fs.mkdtempSync(path.join(os.tmpdir(), "homestead-it-"));
+const userData = path.join(testRoot, "userdata");
+const saveDir = path.join(testRoot, "save");
+fs.mkdirSync(userData, { recursive: true });
+fs.mkdirSync(saveDir, { recursive: true });
 app.setPath("userData", userData);
 const grantsFile = path.join(userData, "capabilities.json");
+// d~end(+test_isolation_harness)
 
-const saveDir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-save-"));
 const saveState = { defaultPath: "", path: path.join(saveDir, "out.webm") };
 
 const homestead = createHomestead({
@@ -327,3 +334,4 @@ app.whenReady().then(async () => {
   }
   app.quit();
 });
+

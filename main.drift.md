@@ -69,3 +69,14 @@ so it gets a marker block per section. The agent guide and the screen docs name
 the section they describe. A change to code, tests, or docs then traces back to
 one section, and a section traces to everything that implements, proves, or
 describes it.
+
+## test_isolation
+
+The integration battery runs in its own Electron process with its own throwaway
+root. It points `userData` at that root, so it never reads or writes the human's
+apps, grants, or state, and it does not start the MCP server, so it cannot touch
+a running Homestead's port. The wrapper creates the root before the process
+starts and removes it after the process exits, because Electron recreates files
+under `userData` as it quits. The process loads the real repo code, so the
+battery proves the product rather than a stand-in. Unit tests that touch disk use
+their own temp files; cleaning those up is a separate pass.
