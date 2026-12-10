@@ -52,7 +52,7 @@
     <spec id="splash.card_editor" hash="486bde5ee9b0724d55aee0127993074a07c375d0" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.connection" hash="a713471cddb12ce81cee64eb6fa37733eaef3208" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.help" hash="b91fe651c9114eb6cc71180e196505e11e8988e4" filepath="src/splash/splash.drift.md" line="0"></spec>
-    <spec id="splash.launch_menu" hash="ea2867a39b4bb86a6a965c77b05831a3c74007ca" filepath="src/splash/splash.drift.md" line="0"></spec>
+    <spec id="splash.launch_menu" hash="4c3e50f132fc23142bb44a07a1fa62066c81aee6" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.live_cards" hash="a8afce32243820d971f20149e59877879bad7442" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.permission_prompt" hash="972c8a2bede0c0306e2830e53f38cf54bc62719c" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.permissions_sheet" hash="1029db2a322042983787f9d508177607ebf6094c" filepath="src/splash/splash.drift.md" line="0"></spec>
@@ -165,7 +165,7 @@
     <marker id="splash_import" hash="7c367ce1e0e77271c8f7d0d1c90049aa791c36b2" filepath="src/splash/splash.js" line="199" endline="210"></marker>
     <marker id="splash_live" hash="5e2e0979400c294620c973a41aa4ec4fd9764c7a" filepath="src/splash/splash.js" line="144" endline="152"></marker>
     <marker id="splash_new_app" hash="ae566eadcdd709814d9f7f3e64548859c70c81ab" filepath="src/splash/splash.js" line="171" endline="197"></marker>
-    <marker id="splash_tray" hash="dc869073a2a07514b07220496dbcbdf7d71df900" filepath="src/splash/splash.js" line="36" endline="142"></marker>
+    <marker id="splash_tray" hash="06b26749ef335339ed08dc57abbfbdc1820d1c91" filepath="src/splash/splash.js" line="36" endline="142"></marker>
     <marker id="splash_window" hash="a1f1eaa3577ca2d212edb0820be4de91779372a6" filepath="src/splash/window.ts" line="4" endline="27"></marker>
     <marker id="state_write" hash="a95db491afc4cbca68999cd64049524b736d5998" filepath="src/store/state.ts" line="17" endline="28"></marker>
     <marker id="utf8_content_type" hash="a4658bc9d84a36d8d028d54858b7f6ebfd02319a" filepath="src/sandbox/content_type.ts" line="18" endline="24"></marker>

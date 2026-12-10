@@ -2,9 +2,9 @@
 
 ## launch_menu
 
-When Homestead starts it opens the control plane: a tray of cards. Five system
-cards are always present — New app, Import app, Connect helper, Help, and
-Archives — and each of the user's applications appears as a card. The tray is
+When Homestead starts it opens the control plane: a tray of cards. Six system
+cards are always present — New app, Import app, Connect helper, Help, Archives,
+and Privacy — and each of the user's applications appears as a card. The tray is
 never empty and there is no separate empty state. The system cards are fixed;
 they cannot be edited.
 
