@@ -143,7 +143,7 @@
     <marker id="permission_answers" hash="f93ce24fb00ea92e0435e42be49940ee6f0b4bb6" filepath="src/sandbox/security.ts" line="5" endline="20"></marker>
     <marker id="permission_answers_test" hash="af8cbfbf1a6ceecb3478d9f52e8ef65b19b552b9" filepath="src/sandbox/security.test.ts" line="4" endline="32"></marker>
     <marker id="read_app_state_host" hash="ee04aaabbd6cbdcbda4f5bbc798fa7e70d5c4404" filepath="src/app/homestead.ts" line="539" endline="543"></marker>
-    <marker id="reload_app_host" hash="6827ac9a6244a89d70de434f27cdfa20bda120c4" filepath="src/app/app.ts" line="99" endline="104"></marker>
+    <marker id="reload_app_host" hash="9006ec9b976a956e6d6fda3b6e321de7cab14bbb" filepath="src/app/app.ts" line="99" endline="104"></marker>
     <marker id="screenshot_app_host" hash="c2d5715a3f802f8e5e9c3322c37b7f2f07109e27" filepath="src/app/app.ts" line="218" endline="237"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="36" endline="78"></marker>
