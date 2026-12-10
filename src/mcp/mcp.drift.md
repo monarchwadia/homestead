@@ -24,6 +24,16 @@ All paths are relative to the application's `app/` folder. The server rejects an
 absolute path, a `..` segment, and a symlink that resolves outside the `app/`
 folder. Read tools are marked read-only and write tools are marked destructive.
 
+## content_blocks
+
+A tool result becomes one or more MCP content blocks. A result shaped
+`{ content: [ … ] }` is an explicit multiblock: Homestead returns each entry in
+order as its own block, so one call can return text and several images. Every
+entry uses the same shaping as a single result. Any other value is a single
+block. A plain array without the `content` key stays a single text block,
+because list tools return arrays and an array must never be mistaken for a
+multiblock.
+
 ## port_setting
 
 The MCP port defaults to 4323. The user can choose another port under an

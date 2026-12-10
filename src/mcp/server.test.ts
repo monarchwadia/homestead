@@ -28,6 +28,27 @@ function fakeTools(): ToolMap {
         throw new Error("nope");
       },
     },
+    many: {
+      name: "many",
+      description: "Several text blocks.",
+      annotations: {},
+      inputSchema: { type: "object" },
+      call: () => ({ content: ["first", "second"] }),
+    },
+    gallery: {
+      name: "gallery",
+      description: "A caption and an image.",
+      annotations: {},
+      inputSchema: { type: "object" },
+      call: () => ({ content: ["caption", { mimeType: "image/png", data: "AAAA" }] }),
+    },
+    listy: {
+      name: "listy",
+      description: "A plain array.",
+      annotations: {},
+      inputSchema: { type: "object" },
+      call: () => ["a", "b"],
+    },
   };
 }
 
@@ -48,7 +69,14 @@ test("a notification produces no response", async () => {
 test("tools/list describes tools with annotations", async () => {
   const server = createMcpServer({ tools: fakeTools() });
   const res = (await server.handle({ jsonrpc: "2.0", id: 2, method: "tools/list" })) as any;
-  assert.deepEqual(res.result.tools.map((t: { name: string }) => t.name).sort(), ["boom", "echo", "picture"]);
+  assert.deepEqual(res.result.tools.map((t: { name: string }) => t.name).sort(), [
+    "boom",
+    "echo",
+    "gallery",
+    "listy",
+    "many",
+    "picture",
+  ]);
   assert.equal(res.result.tools.find((t: { name: string }) => t.name === "echo").annotations.readOnlyHint, true);
 });
 
@@ -71,6 +99,34 @@ test("a thrown tool error becomes an isError result, not a transport error", asy
   assert.equal(res.result.isError, true);
   assert.match(res.result.content[0].text, /nope/);
 });
+
+// d~start(+mcp_content_blocks_test, :mcp.content_blocks)
+test("a content array becomes several blocks", async () => {
+  const server = createMcpServer({ tools: fakeTools() });
+  const res = (await server.handle({ jsonrpc: "2.0", id: 10, method: "tools/call", params: { name: "many", arguments: {} } })) as any;
+  assert.deepEqual(res.result.content, [
+    { type: "text", text: "first" },
+    { type: "text", text: "second" },
+  ]);
+});
+
+test("a multiblock mixes text and images in order", async () => {
+  const server = createMcpServer({ tools: fakeTools() });
+  const res = (await server.handle({ jsonrpc: "2.0", id: 11, method: "tools/call", params: { name: "gallery", arguments: {} } })) as any;
+  assert.deepEqual(res.result.content, [
+    { type: "text", text: "caption" },
+    { type: "image", mimeType: "image/png", data: "AAAA" },
+  ]);
+});
+
+test("a plain array stays one text block", async () => {
+  const server = createMcpServer({ tools: fakeTools() });
+  const res = (await server.handle({ jsonrpc: "2.0", id: 12, method: "tools/call", params: { name: "listy", arguments: {} } })) as any;
+  assert.equal(res.result.content.length, 1);
+  assert.equal(res.result.content[0].type, "text");
+  assert.deepEqual(JSON.parse(res.result.content[0].text), ["a", "b"]);
+});
+// d~end(+mcp_content_blocks_test)
 
 test("initialize tells the agent to call the skill first", async () => {
   const server = createMcpServer({ tools: fakeTools() });

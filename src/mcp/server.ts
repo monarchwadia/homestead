@@ -126,7 +126,7 @@ function describeTool(tool: Tool) {
   };
 }
 
-function toContent(value: unknown): Array<Record<string, unknown>> {
+function toBlock(value: unknown): Record<string, unknown> {
   if (
     value &&
     typeof value === "object" &&
@@ -134,13 +134,27 @@ function toContent(value: unknown): Array<Record<string, unknown>> {
     typeof (value as { data?: unknown }).data === "string"
   ) {
     const image = value as { mimeType: string; data: string };
-    return [{ type: "image", mimeType: image.mimeType, data: image.data }];
+    return { type: "image", mimeType: image.mimeType, data: image.data };
   }
   if (typeof value === "string") {
-    return [{ type: "text", text: value }];
+    return { type: "text", text: value };
   }
-  return [{ type: "text", text: JSON.stringify(value ?? null, null, 2) }];
+  return { type: "text", text: JSON.stringify(value ?? null, null, 2) };
 }
+
+// d~start(+mcp_content_blocks, :mcp.content_blocks)
+function toContent(value: unknown): Array<Record<string, unknown>> {
+  if (
+    value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Array.isArray((value as { content?: unknown }).content)
+  ) {
+    return (value as { content: unknown[] }).content.map(toBlock);
+  }
+  return [toBlock(value)];
+}
+// d~end(+mcp_content_blocks)
 
 function rpcResult(id: unknown, result: unknown): RpcResult {
   return { jsonrpc: "2.0", id, result };
