@@ -41,3 +41,19 @@ exist and which one is open. This is part of [purpose](#purpose).
 The first step toward [purpose](#purpose): it starts the local Homestead window.
 On launch it opens the [launch_menu](./src/splash/splash.drift.md#launch_menu)
 splash window, and in development it prints the dev banner.
+
+## app_object
+
+An App is the one entity for a running application. It owns its session, its
+window, its saved state, its last error, its debug log, and its capability
+grants. Opening the app creates the window once; opening it again focuses the
+same window. A state change is written through the one atomic writer. The app is
+the unit that the IPC layer, the agent tools, and the registry all address.
+
+## composition_root
+
+Homestead is built in one place. The builder creates the registry, reuses or
+creates an App for a record, and hands the App its session, data folder, code
+folder, saved state, registry, and window factory. Nothing inside the App
+reaches for a global. The IPC layer and the agent tools call the builder; the
+builder calls the App.

@@ -1,0 +1,352 @@
+import { app as electronApp, BrowserWindow, clipboard, dialog, ipcMain, session as electronSession } from "electron";
+import type { OpenDialogOptions, Session, WebContents } from "electron";
+import fs from "node:fs";
+import { App } from "./app.ts";
+import { CapabilityRegistry } from "../sandbox/capability.ts";
+import { createAppWindow } from "../sandbox/app_window.ts";
+import { hardenSession } from "../sandbox/security.ts";
+import { registerContentProtocols } from "../sandbox/protocol.ts";
+import {
+  listApps as storeListApps,
+  createApp as storeCreateApp,
+  getApp as storeGetApp,
+  setAppCard as storeSetAppCard,
+  archiveApp as storeArchiveApp,
+  rootDir,
+  dataDir,
+  codeDir,
+} from "../store/index.ts";
+import { readState } from "../store/state.ts";
+import { exportApp as storeExportApp, importApp as storeImportApp } from "../store/archive.ts";
+import { createSplashWindow } from "../splash/window.ts";
+import { printLaunchBanner } from "../dev/index.ts";
+import { createTools } from "../mcp/tools.ts";
+import { startMcpHost } from "../mcp/host.ts";
+import { loadPort, savePort } from "../mcp/port.ts";
+import { deriveAgentState } from "../mcp/status.ts";
+import type { AgentState } from "../mcp/status.ts";
+import type { AppCard } from "../store/card.ts";
+import type { AppRecord } from "../store/index.ts";
+
+type AgentStatus = {
+  state: AgentState;
+  url: string | null;
+  port: number;
+  error: { message: string } | null;
+};
+
+type AgentHost = Awaited<ReturnType<typeof startMcpHost>>;
+type InvokeResult = { id: string; ok: boolean; value?: unknown; error?: string };
+
+export class Homestead {
+  private readonly registry = new CapabilityRegistry();
+  private readonly apps = new Map<string, App>();
+
+  private agentHost: AgentHost | null = null;
+  private agentError: { message: string } | null = null;
+  private agentAttaching = false;
+  private agentTargetPort: number | null = null;
+  private splash: BrowserWindow | null = null;
+
+  registerIpc(): void {
+    ipcMain.handle("homestead:version", () => electronApp.getVersion());
+    ipcMain.handle("homestead:list-apps", () => this.listApps());
+    ipcMain.handle("homestead:create-app", (_event, name: string) => this.createApp(name));
+    ipcMain.handle("homestead:set-app-card", (_event, id: string, patch: Partial<AppCard>) =>
+      this.setAppCard(id, patch),
+    );
+    ipcMain.handle("homestead:export-app", (event, id: string) =>
+      this.exportApp(BrowserWindow.fromWebContents(event.sender), id),
+    );
+    ipcMain.handle("homestead:import-app", (event) => this.importApp(BrowserWindow.fromWebContents(event.sender)));
+    ipcMain.handle("homestead:archive-app", (_event, id: string, archived: boolean) => this.archiveApp(id, archived));
+    ipcMain.handle("homestead:open-app", (_event, id: string) => this.openApp(id));
+
+    // d~start(+app_devtools, :sandbox.devtools)
+    ipcMain.on("homestead:toggle-devtools", (event) => this.toggleDevtools(event.sender));
+    // d~end(+app_devtools)
+
+    ipcMain.on("homestead:go-home", (event) => this.goHome(event.sender));
+    ipcMain.handle("homestead:agent-info", () => this.agentStatus());
+    ipcMain.handle("homestead:set-agent-port", (_event, port: unknown) => this.setAgentPort(port));
+    ipcMain.handle("homestead:copy", (_event, text: unknown) => {
+      clipboard.writeText(String(text ?? ""));
+      return true;
+    });
+    ipcMain.on("homestead:invoke-result", (event, message: InvokeResult) => this.resolveInvoke(event.sender, message));
+    ipcMain.on("homestead:confirm-result", (event, message: { id: string; ok: boolean }) =>
+      this.resolveConfirm(event.sender, message),
+    );
+    ipcMain.on("homestead:app-error", (event, _app: string, message: string) =>
+      this.reportAppError(event.sender, message),
+    );
+    ipcMain.handle("homestead:get-state", (_event, id: string) => this.getAppState(id));
+    ipcMain.handle("homestead:set-state", (_event, id: string, key: string, value: unknown) =>
+      this.setAppState(id, key, value),
+    );
+  }
+
+  private appFor(record: AppRecord): App {
+    const existing = this.apps.get(record.id);
+    if (existing) return existing;
+
+    const data = dataDir(record.id);
+    const app = new App({
+      record,
+      session: this.sessionFor(record.id),
+      dataDir: data,
+      codeDir: codeDir(record.id),
+      state: readState(data),
+      registry: this.registry,
+      createWindow: (instance) => createAppWindow(instance.record, instance.session),
+    });
+    this.apps.set(record.id, app);
+    return app;
+  }
+
+  private sessionFor(id: string): Session {
+    const appSession = electronSession.fromPartition(`persist:homestead-app-${id}`);
+    hardenSession(appSession);
+    registerContentProtocols(appSession);
+    return appSession;
+  }
+
+  private appForId(id: string): App {
+    const record = storeGetApp(id);
+    if (!record) throw new Error("Unknown application.");
+    return this.appFor(record);
+  }
+
+  private appForSender(sender: WebContents): App | null {
+    for (const app of this.apps.values()) {
+      if (app.window?.webContents === sender) return app;
+    }
+    return null;
+  }
+
+  listApps() {
+    return storeListApps();
+  }
+
+  createApp(name: string): AppRecord {
+    const record = storeCreateApp(name);
+    this.appFor(record).open();
+    this.broadcastAppsChanged();
+    return record;
+  }
+
+  openApp(id: string): AppRecord | null {
+    const record = storeGetApp(id);
+    if (!record) return null;
+    this.appFor(record).open();
+    return record;
+  }
+
+  setAppCard(id: string, patch: Partial<AppCard>): AppCard {
+    const card = storeSetAppCard(id, patch);
+    this.broadcastAppsChanged();
+    return card;
+  }
+
+  archiveApp(id: string, archived: boolean): AppRecord {
+    const record = storeArchiveApp(id, archived);
+    this.broadcastAppsChanged();
+    return record;
+  }
+
+  async exportApp(win: BrowserWindow | null, id: string): Promise<{ canceled: boolean; filePath?: string }> {
+    const record = storeGetApp(id);
+    if (!record) throw new Error("Unknown application.");
+    const safeName = record.name.replace(/[\\/:*?"<>|]/g, "").trim() || "application";
+    const options = {
+      title: "Export application",
+      defaultPath: `${safeName}.egg`,
+      filters: [{ name: "Homestead app", extensions: ["egg"] }],
+    };
+    const result = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options);
+    if (result.canceled || !result.filePath) return { canceled: true };
+    fs.writeFileSync(result.filePath, storeExportApp(rootDir(), id));
+    return { canceled: false, filePath: result.filePath };
+  }
+
+  async importApp(win: BrowserWindow | null) {
+    const options: OpenDialogOptions = {
+      title: "Import application",
+      properties: ["openFile"],
+      filters: [{ name: "Homestead app", extensions: ["egg"] }],
+    };
+    const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    if (result.canceled || result.filePaths.length === 0) return { canceled: true };
+    const record = storeImportApp(rootDir(), fs.readFileSync(result.filePaths[0]));
+    this.broadcastAppsChanged();
+    return { canceled: false, app: record };
+  }
+
+  // d~start(+read_app_state_host, :mcp.app_read_state)
+  readAppState(id: string, key: string): Promise<unknown> {
+    return this.appForId(id).invoke("__state_get", { key });
+  }
+  // d~end(+read_app_state_host)
+
+  reloadApp(id: string): void {
+    this.appForId(id).reload();
+  }
+
+  evalApp(id: string, code: string): Promise<unknown> {
+    return this.appForId(id).eval(code);
+  }
+
+  screenshotApp(id: string): Promise<{ mimeType: string; data: string }> {
+    return this.appForId(id).screenshot();
+  }
+
+  debugLog(id: string, limit?: number) {
+    const app = this.apps.get(id);
+    if (!app || !app.isOpen()) throw new Error(`Application "${id}" is not open.`);
+    return app.debugLog.list(limit);
+  }
+
+  lastError(id: string): string | undefined {
+    return this.apps.get(id)?.lastError();
+  }
+
+  isOpen(id: string): boolean {
+    return this.apps.get(id)?.isOpen() ?? false;
+  }
+
+  getAppState(id: string): Record<string, unknown> {
+    const record = storeGetApp(id);
+    if (!record) throw new Error("Unknown application.");
+    return this.appFor(record).getState();
+  }
+
+  setAppState(id: string, key: string, value: unknown): true {
+    const record = storeGetApp(id);
+    if (!record) throw new Error("Unknown application.");
+    return this.appFor(record).setState(key, value);
+  }
+
+  resolveInvoke(sender: WebContents, message: InvokeResult): void {
+    this.appForSender(sender)?.resolveInvoke(message);
+  }
+
+  resolveConfirm(sender: WebContents, message: { id: string; ok: boolean }): void {
+    this.appForSender(sender)?.resolveConfirm(message);
+  }
+
+  reportAppError(sender: WebContents, message: unknown): void {
+    this.appForSender(sender)?.reportError(message);
+  }
+
+  toggleDevtools(sender: WebContents): void {
+    BrowserWindow.fromWebContents(sender)?.webContents.toggleDevTools();
+  }
+
+  goHome(sender: WebContents): void {
+    const win = BrowserWindow.fromWebContents(sender);
+    if (win) win.close();
+    if (this.splash && !this.splash.isDestroyed()) this.splash.focus();
+  }
+
+  broadcastAppsChanged(): void {
+    this.broadcast("homestead:apps-changed");
+  }
+
+  private broadcastAgentChanged(): void {
+    this.broadcast("homestead:agent-changed");
+  }
+
+  private broadcast(channel: string): void {
+    for (const win of BrowserWindow.getAllWindows()) {
+      win.webContents.send(channel);
+    }
+  }
+
+  agentStatus(): AgentStatus {
+    return {
+      state: deriveAgentState({
+        attaching: this.agentAttaching,
+        attached: this.agentHost !== null,
+        errored: this.agentError !== null,
+      }),
+      url: this.agentHost ? this.agentHost.url : null,
+      port: this.agentHost ? this.agentHost.port : (this.agentTargetPort ?? loadPort(electronApp.getPath("userData"))),
+      error: this.agentError,
+    };
+  }
+
+  async setAgentPort(port: unknown): Promise<AgentStatus> {
+    const value = Number(port);
+    if (!Number.isInteger(value) || value < 0 || value > 65535) {
+      this.agentError = { message: "Port must be a whole number from 0 to 65535." };
+      this.broadcastAgentChanged();
+      return this.agentStatus();
+    }
+    const status = await this.startAgentServerOn(value);
+    if (!status.error) savePort(electronApp.getPath("userData"), value);
+    return status;
+  }
+
+  async startAgentServerOn(port: number): Promise<AgentStatus> {
+    this.agentAttaching = true;
+    this.agentTargetPort = port;
+    this.broadcastAgentChanged();
+    if (this.agentHost) {
+      await this.agentHost.close();
+      this.agentHost = null;
+    }
+
+    const tools = createTools({
+      root: rootDir(),
+      reloadApp: (id) => this.reloadApp(id),
+      screenshotApp: (id) => this.screenshotApp(id),
+      invokeApp: (id, action, input) => this.appForId(id).invoke(action, input),
+      readState: (id, key) => this.readAppState(id, key),
+      evalApp: (id, code) => this.evalApp(id, code),
+      debugLog: (id, limit) => this.debugLog(id, limit),
+      lastError: (id) => this.lastError(id),
+      isOpen: (id) => this.isOpen(id),
+      appsChanged: () => this.broadcastAppsChanged(),
+    });
+
+    try {
+      this.agentHost = await startMcpHost({ tools, port });
+      this.agentError = null;
+    } catch (error) {
+      this.agentHost = null;
+      const err = error as { code?: string; message?: string };
+      this.agentError = {
+        message: err.code === "EADDRINUSE" ? `Port ${port} is already in use.` : (err.message ?? String(error)),
+      };
+    }
+
+    this.agentAttaching = false;
+    this.broadcastAgentChanged();
+    if (!electronApp.isPackaged && this.agentHost) {
+      console.log(`Homestead MCP server: ${this.agentHost.url}`);
+    }
+    return this.agentStatus();
+  }
+
+  async startAgentServer(): Promise<AgentStatus> {
+    return this.startAgentServerOn(loadPort(electronApp.getPath("userData")));
+  }
+
+  // d~start(+window, :main.main_window)
+  launch(): BrowserWindow {
+    const splash = createSplashWindow();
+    this.splash = splash;
+    splash.webContents.once("did-finish-load", () => {
+      if (!electronApp.isPackaged) printLaunchBanner();
+    });
+    splash.once("closed", () => {
+      if (this.splash === splash) this.splash = null;
+    });
+    return splash;
+  }
+  // d~end(+window)
+}
+
+export function createHomestead(): Homestead {
+  return new Homestead();
+}

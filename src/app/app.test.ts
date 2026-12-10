@@ -1,0 +1,160 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { EventEmitter } from "node:events";
+import { App } from "./app.ts";
+import { CapabilityRegistry } from "../sandbox/capability.ts";
+import { readState } from "../store/state.ts";
+import type { BrowserWindow, Session } from "electron";
+
+type Sent = { channel: string; message: { id: string } & Record<string, unknown> };
+
+function fakeWindow() {
+  const sent: Sent[] = [];
+  const webContents = Object.assign(new EventEmitter(), {
+    send: (channel: string, message: Sent["message"]) => sent.push({ channel, message }),
+    session: { webRequest: { onCompleted: () => {}, onErrorOccurred: () => {} } },
+    mainFrame: { frames: [] as Array<{ url: string; executeJavaScript: (code: string) => Promise<unknown> }> },
+    capturePage: async () => ({ toPNG: () => Buffer.from("png") }),
+    reload: () => {},
+  });
+  const win = Object.assign(new EventEmitter(), {
+    webContents,
+    isDestroyed: () => false,
+    focus: () => {},
+    close: () => win.emit("closed"),
+  });
+  return { win: win as unknown as BrowserWindow, sent };
+}
+
+function makeApp(
+  options: {
+    state?: Record<string, unknown>;
+    code?: unknown;
+    createWindow?: (app: App) => BrowserWindow;
+  } = {},
+) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-app-"));
+  const data = path.join(dir, "data");
+  const code = path.join(dir, "app");
+  fs.mkdirSync(data, { recursive: true });
+  fs.mkdirSync(code, { recursive: true });
+  if (options.code !== undefined) {
+    fs.writeFileSync(path.join(code, "homestead.json"), JSON.stringify(options.code));
+  }
+
+  const registry = new CapabilityRegistry();
+  const app = new App({
+    record: { id: "garden", name: "Garden" },
+    session: {} as Session,
+    dataDir: data,
+    codeDir: code,
+    state: options.state ?? {},
+    registry,
+    createWindow:
+      options.createWindow ??
+      (() => {
+        throw new Error("no window");
+      }),
+  });
+
+  return { app, registry, data, code, dir };
+}
+
+test("starts with its saved state and no error", () => {
+  const { app } = makeApp({ state: { count: 3 } });
+  assert.deepEqual(app.getState(), { count: 3 });
+  assert.equal(app.lastError(), undefined);
+  assert.equal(app.isOpen(), false);
+});
+
+test("writes a state change through the atomic writer", () => {
+  const { app, data } = makeApp();
+  app.setState("count", 4);
+  assert.deepEqual(readState(data), { count: 4 });
+});
+
+test("reports and returns the last error", () => {
+  const { app } = makeApp();
+  app.reportError(new Error("boom"));
+  assert.equal(app.lastError(), "Error: boom");
+});
+
+test("grants delegate to the shared registry", () => {
+  const { app, registry } = makeApp();
+  assert.equal(app.isGranted("capture.screen"), false);
+  app.grant("capture.screen");
+  assert.equal(app.isGranted("capture.screen"), true);
+  assert.deepEqual(registry.grantedFor("garden"), ["capture.screen"]);
+  app.revoke("capture.screen");
+  assert.equal(app.isGranted("capture.screen"), false);
+});
+
+test("reads the contract from the code folder", () => {
+  const { app } = makeApp({ code: { actions: { hello: {} } } });
+  assert.deepEqual(app.contract(), { actions: { hello: {} } });
+});
+
+test("a broken contract reads as null", () => {
+  const { app, code } = makeApp();
+  fs.writeFileSync(path.join(code, "homestead.json"), "{ not json");
+  assert.equal(app.contract(), null);
+});
+
+test("opens one window and focuses it when already open", () => {
+  const fake = fakeWindow();
+  let created = 0;
+  const { app } = makeApp({
+    createWindow: () => {
+      created += 1;
+      return fake.win;
+    },
+  });
+
+  const first = app.open();
+  const second = app.open();
+  assert.equal(first, second);
+  assert.equal(created, 1);
+  assert.equal(app.isOpen(), true);
+});
+
+test("invoke sends the action and resolves with the frame result", async () => {
+  const fake = fakeWindow();
+  const { app } = makeApp({
+    code: { actions: { hello: { description: "hi" } } },
+    createWindow: () => fake.win,
+  });
+  app.open();
+
+  const pending = app.invoke("hello", { name: "Ada" });
+  const sent = fake.sent.find((entry) => entry.channel === "homestead:invoke");
+  assert.ok(sent, "the action should be sent to the window");
+  assert.equal(sent.message.action, "hello");
+  app.resolveInvoke({ id: sent.message.id, ok: true, value: "hello" });
+  assert.equal(await pending, "hello");
+});
+
+test("invoke rejects an input that does not match the contract", async () => {
+  const fake = fakeWindow();
+  const { app } = makeApp({
+    code: {
+      actions: {
+        set_count: {
+          input: {
+            type: "object",
+            properties: { value: { type: "number" } },
+            required: ["value"],
+            additionalProperties: false,
+          },
+        },
+      },
+    },
+    createWindow: () => fake.win,
+  });
+  app.open();
+
+  await assert.rejects(() => app.invoke("set_count", { value: "nope" }), /value/i);
+  assert.equal(fake.sent.length, 0);
+});
