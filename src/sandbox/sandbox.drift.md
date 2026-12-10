@@ -194,6 +194,10 @@ permissions surface lists the union of what the app declares and what it has
 been granted, so revoking a capability leaves the row visible with its switch
 off. A row that is granted but no longer declared is marked as such.
 
+Homestead ships `capture.screen`, which shares the screen, and `capture.mic`,
+which hears the microphone while the app records. They are separate grants: a
+human can allow the screen and refuse the microphone.
+
 ## capability_declaration
 
 An application may list the capabilities it needs in its `homestead.json`:

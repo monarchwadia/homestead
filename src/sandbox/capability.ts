@@ -1,5 +1,5 @@
 // d~start(+capability_registry, :sandbox.capability_registry)
-export const CAPABILITIES = ["capture.screen"] as const;
+export const CAPABILITIES = ["capture.screen", "capture.mic"] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 export type CapabilityState = "waiting" | "approved" | "denied" | "permanently-denied";
 
@@ -167,6 +167,11 @@ export const CAPABILITY_INFO: Record<Capability, CapabilityInfo> = {
     label: "Screen recording",
     description: "See everything on your screen while it records, including other apps and passwords.",
     icon: "🖥",
+  },
+  "capture.mic": {
+    label: "Microphone",
+    description: "Hear everything the microphone picks up while it records, including nearby conversations.",
+    icon: "🎙",
   },
 };
 
