@@ -239,7 +239,7 @@ export class Homestead {
         this.apps.get(id)?.window?.webContents.send("homestead:recording", { active: true });
         this.broadcastAppsChanged();
       }
-      callback(captureStreams(source, request.audioRequested));
+      callback(captureStreams(source, request.audioRequested, isGranted("capture.audio.system")));
     });
     return appSession;
   }

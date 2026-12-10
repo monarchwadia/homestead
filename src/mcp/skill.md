@@ -107,8 +107,9 @@ if (state !== "approved") return;
 const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
 ```
 
-Asking for `audio: true` adds system audio to the same stream; it rides the
-`capture.screen` grant.
+Asking for `audio: true` adds system audio to the same stream, but only if the
+app also holds `capture.audio.system`; ask for it like any other capability.
+Without it the stream still carries the picture, with no audio track.
 
 The human picks the screen or window in a launcher picker. Cancelling that picker
 rejects `getDisplayMedia` with an abort; treat it as a cancellation, not an

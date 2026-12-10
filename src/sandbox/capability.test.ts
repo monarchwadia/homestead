@@ -13,6 +13,7 @@ import {
 test("knows only the allowlisted capabilities", () => {
   assert.equal(isCapability("capture.screen"), true);
   assert.equal(isCapability("capture.mic"), true);
+  assert.equal(isCapability("capture.audio.system"), true);
   for (const bad of ["network", "", "CAPTURE.SCREEN", 1, null, undefined]) {
     assert.equal(isCapability(bad), false);
   }
@@ -123,16 +124,19 @@ test("capability states reflect the registry", () => {
   assert.deepEqual(capabilityStates(registry, "garden"), {
     "capture.screen": "denied",
     "capture.mic": "denied",
+    "capture.audio.system": "denied",
   });
   registry.grant("garden", "capture.screen");
   assert.deepEqual(capabilityStates(registry, "garden"), {
     "capture.screen": "approved",
     "capture.mic": "denied",
+    "capture.audio.system": "denied",
   });
   registry.deny("garden", "capture.screen");
   assert.deepEqual(capabilityStates(registry, "garden"), {
     "capture.screen": "permanently-denied",
     "capture.mic": "denied",
+    "capture.audio.system": "denied",
   });
 });
 
@@ -159,6 +163,10 @@ test("permission rows are the union of declared, granted, and denied", () => {
   const mic = permissionRows(["capture.mic"], []);
   assert.equal(mic[0].label, "Microphone");
   assert.equal(mic[0].icon.length > 0, true);
+
+  const system = permissionRows(["capture.audio.system"], []);
+  assert.equal(system[0].label, "System audio");
+  assert.equal(system[0].icon.length > 0, true);
 });
 
 // d~end(+capability_catalog_test)

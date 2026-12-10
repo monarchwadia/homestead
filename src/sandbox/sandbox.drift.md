@@ -203,9 +203,10 @@ permissions surface lists the union of what the app declares and what it has
 been granted, so revoking a capability leaves the row visible with its switch
 off. A row that is granted but no longer declared is marked as such.
 
-Homestead ships `capture.screen`, which shares the screen, and `capture.mic`,
-which hears the microphone while the app records. They are separate grants: a
-human can allow the screen and refuse the microphone.
+Homestead ships `capture.screen`, which shares the screen, `capture.mic`, which
+hears the microphone while the app records, and `capture.audio.system`, which
+hears everything the machine plays. They are separate grants: a human can allow
+the screen and refuse the microphone or the system audio.
 
 ## capability_declaration
 
@@ -256,8 +257,9 @@ closing, returns no source and the capture fails with an abort. An app should
 treat that abort as a cancellation, not an error. The chosen source is what the
 app receives.
 
-When the app also asks for audio, Homestead sends loopback system audio
-alongside the screen, so one stream carries both the picture and the sound.
-System audio rides the same `capture.screen` grant: an app that may see the
-screen may hear it too. A platform without loopback audio yields a stream with
-no audio track rather than an error, so there is one code path.
+When the app also asks for audio and holds `capture.audio.system`, Homestead
+sends loopback system audio alongside the screen. Without that grant the stream
+still carries the picture, with no audio track. System audio does not ride the
+`capture.screen` grant, because seeing a screen and hearing everyone the machine
+plays are different risks. A platform without loopback audio also yields a
+stream with no audio track rather than an error, so there is one code path.
