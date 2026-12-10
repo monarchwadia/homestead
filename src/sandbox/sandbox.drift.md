@@ -183,9 +183,10 @@ been granted. It starts empty, so every capability is denied until a grant is
 recorded.
 
 Only known capabilities can be granted. A name outside the allowlist is rejected
-and the registry is unchanged. App ids are checked against the same safe-id rule
-the store uses. A grant is idempotent; a revoke of something not granted is a
-no-op; an invalid app id or capability is rejected and leaves the registry
+and the registry is unchanged. An app id must be lowercase letters, digits, and
+dashes, start with a letter or a digit, and be at most 64 characters. A grant is
+idempotent. A revoke records a permanent denial, whether or not a grant came
+first. An invalid app id or capability is rejected and leaves the registry
 unchanged.
 
 Main owns the live instance. Grants persist in `capabilities.json` under

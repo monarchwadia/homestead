@@ -35,6 +35,7 @@
     <spec id="sandbox.app_identity" hash="3d13e890d7ee11d0be2646f32ba588ffad87aa98" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_ready" hash="7778cbc621f776f1344bd9e7824fa25b66057d20" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_state" hash="8a50fb127f07c7ba25d6063d07c0c640d1c60d3c" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
+    <spec id="sandbox.capability_registry" hash="264da56a9728729cccd2c68544254537e4022683" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.confirmation" hash="2ccdeb81c7517e8431ea111fb71ac328983c7bbb" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.content_protocol" hash="515a59060cd8b01a50e4ac5c26b439471e6a2b8a" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.debug_capture" hash="8715f361ef139f8b60bfd7e1e2a42a5622a8fb0a" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
@@ -86,6 +87,12 @@
     <marker id="app_window" hash="11f52dd5999c168c21e187a7e05f4f781733cacc" filepath="src/sandbox/app_window.ts" line="9" endline="37"></marker>
     <marker id="atomic_write" hash="2254c9332d29a2da909aa34524d7978f47a16a1f" filepath="src/mcp/atomic.ts" line="4" endline="11"></marker>
     <marker id="broken_screen" hash="c9da010348c11265b5bba0aa2c29f56dbe3f3178" filepath="src/shell/shell.js" line="12" endline="34"></marker>
+    <marker id="capability_registry" hash="2f4cbb0a456ae4d3c39a7a1575d4c069b5547c6e" filepath="src/sandbox/capability.ts" line="1" endline="151"></marker>
+    <marker id="capability_registry_export_test" hash="85b33f77848d129811122326e84846eba0eec94a" filepath="src/store/export.test.ts" line="41" endline="52"></marker>
+    <marker id="capability_registry_test" hash="64afd78921975c80ebf36779264965fa5659a19a" filepath="src/sandbox/capability.test.ts" line="10" endline="147"></marker>
+    <marker id="capability_registry_test_clear" hash="4859cdc78ff8b274d96a78840d3a5ab974a4819f" filepath="src/sandbox/capability.test.ts" line="195" endline="205"></marker>
+    <marker id="capability_store" hash="ffe51f225852a4444a7794e511f5d782dd3cfed9" filepath="src/sandbox/capability_store.ts" line="20" endline="50"></marker>
+    <marker id="capability_store_test" hash="7c6d745d3910357b41b550ac6dabaff63e25aa2e" filepath="src/sandbox/capability_store.test.ts" line="8" endline="75"></marker>
     <marker id="composition_root" hash="88297e863742a318931733e94c6f78972b044385" filepath="src/app/homestead.ts" line="184" endline="206"></marker>
     <marker id="confirm_host" hash="e99796c22e8a574c8bc9bf3bdf53f089526b0176" filepath="src/app/app.ts" line="197" endline="208"></marker>
     <marker id="content_protocol" hash="3d6d76928abd518e6afae239a195af26c211f81d" filepath="src/sandbox/protocol.ts" line="12" endline="30"></marker>
@@ -166,6 +173,12 @@
     <edge from="atomic_write" to="mcp.edit_app_file"></edge>
     <edge from="atomic_write" to="mcp.write_app_file"></edge>
     <edge from="broken_screen" to="store.broken"></edge>
+    <edge from="capability_registry" to="sandbox.capability_registry"></edge>
+    <edge from="capability_registry_export_test" to="sandbox.capability_registry"></edge>
+    <edge from="capability_registry_test" to="sandbox.capability_registry"></edge>
+    <edge from="capability_registry_test_clear" to="sandbox.capability_registry"></edge>
+    <edge from="capability_store" to="sandbox.capability_registry"></edge>
+    <edge from="capability_store_test" to="sandbox.capability_registry"></edge>
     <edge from="composition_root" to="main.composition_root"></edge>
     <edge from="confirm_host" to="sandbox.confirmation"></edge>
     <edge from="content_protocol" to="sandbox.content_protocol"></edge>
