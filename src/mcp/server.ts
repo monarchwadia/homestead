@@ -126,6 +126,20 @@ function describeTool(tool: Tool) {
   };
 }
 
+const MEDIA_EXTENSIONS: Record<string, string> = {
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/mpeg": "mp3",
+  "audio/mp4": "m4a",
+  "audio/webm": "weba",
+  "audio/ogg": "ogg",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+  "video/ogg": "ogv",
+};
+
+// d~start(+mcp_content_blocks, :mcp.content_blocks)
 function toBlock(value: unknown): Record<string, unknown> {
   if (
     value &&
@@ -133,8 +147,14 @@ function toBlock(value: unknown): Record<string, unknown> {
     typeof (value as { mimeType?: unknown }).mimeType === "string" &&
     typeof (value as { data?: unknown }).data === "string"
   ) {
-    const image = value as { mimeType: string; data: string };
-    return { type: "image", mimeType: image.mimeType, data: image.data };
+    const media = value as { mimeType: string; data: string; uri?: unknown };
+    if (media.mimeType.startsWith("image/")) {
+      return { type: "image", mimeType: media.mimeType, data: media.data };
+    }
+    const extension = MEDIA_EXTENSIONS[media.mimeType] ?? "bin";
+    const uri =
+      typeof media.uri === "string" && media.uri ? media.uri : `homestead://media/attachment.${extension}`;
+    return { type: "resource", resource: { uri, mimeType: media.mimeType, blob: media.data } };
   }
   if (typeof value === "string") {
     return { type: "text", text: value };
@@ -142,7 +162,6 @@ function toBlock(value: unknown): Record<string, unknown> {
   return { type: "text", text: JSON.stringify(value ?? null, null, 2) };
 }
 
-// d~start(+mcp_content_blocks, :mcp.content_blocks)
 function toContent(value: unknown): Array<Record<string, unknown>> {
   if (
     value &&

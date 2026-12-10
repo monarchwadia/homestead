@@ -49,6 +49,20 @@ function fakeTools(): ToolMap {
       inputSchema: { type: "object" },
       call: () => ["a", "b"],
     },
+    clip: {
+      name: "clip",
+      description: "A video with a uri.",
+      annotations: {},
+      inputSchema: { type: "object" },
+      call: () => ({ mimeType: "video/mp4", data: "AAAA", uri: "homestead://mock/clip.mp4" }),
+    },
+    voice: {
+      name: "voice",
+      description: "Audio with no uri.",
+      annotations: {},
+      inputSchema: { type: "object" },
+      call: () => ({ mimeType: "audio/wav", data: "BBBB" }),
+    },
   };
 }
 
@@ -71,11 +85,13 @@ test("tools/list describes tools with annotations", async () => {
   const res = (await server.handle({ jsonrpc: "2.0", id: 2, method: "tools/list" })) as any;
   assert.deepEqual(res.result.tools.map((t: { name: string }) => t.name).sort(), [
     "boom",
+    "clip",
     "echo",
     "gallery",
     "listy",
     "many",
     "picture",
+    "voice",
   ]);
   assert.equal(res.result.tools.find((t: { name: string }) => t.name === "echo").annotations.readOnlyHint, true);
 });
@@ -125,6 +141,26 @@ test("a plain array stays one text block", async () => {
   assert.equal(res.result.content.length, 1);
   assert.equal(res.result.content[0].type, "text");
   assert.deepEqual(JSON.parse(res.result.content[0].text), ["a", "b"]);
+});
+
+test("a non-image media object becomes a resource with its uri", async () => {
+  const server = createMcpServer({ tools: fakeTools() });
+  const res = (await server.handle({ jsonrpc: "2.0", id: 13, method: "tools/call", params: { name: "clip", arguments: {} } })) as any;
+  assert.deepEqual(res.result.content, [
+    {
+      type: "resource",
+      resource: { uri: "homestead://mock/clip.mp4", mimeType: "video/mp4", blob: "AAAA" },
+    },
+  ]);
+});
+
+test("a media object with no uri gets an extension from its mime type", async () => {
+  const server = createMcpServer({ tools: fakeTools() });
+  const res = (await server.handle({ jsonrpc: "2.0", id: 14, method: "tools/call", params: { name: "voice", arguments: {} } })) as any;
+  const block = res.result.content[0];
+  assert.equal(block.type, "resource");
+  assert.equal(block.resource.mimeType, "audio/wav");
+  assert.match(block.resource.uri, /\.wav$/);
 });
 // d~end(+mcp_content_blocks_test)
 

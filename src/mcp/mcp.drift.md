@@ -34,6 +34,12 @@ block. A plain array without the `content` key stays a single text block,
 because list tools return arrays and an array must never be mistaken for a
 multiblock.
 
+A media object is `{ mimeType, data, uri? }`. An `image/*` media object becomes
+an image block. Any other media object becomes a resource block: its `blob` is
+the base64 data, its `mimeType` is carried, and its `uri` is the caller's, or a
+derived `homestead://media/attachment.<ext>` when none is given, so a reader
+that names a saved file from the URI keeps a real extension.
+
 ## port_setting
 
 The MCP port defaults to 4323. The user can choose another port under an
