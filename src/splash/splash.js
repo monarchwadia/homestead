@@ -482,6 +482,19 @@ sourceDialog.addEventListener("cancel", (event) => {
 // d~end(+source_picker)
 
 // d~start(+permissions_sheet, :splash.permissions_sheet)
+function permissionSwitch(row, onToggle) {
+  const toggle = el("button", {
+    className: row.granted ? "permission-toggle on" : "permission-toggle",
+    type: "button",
+    title: row.granted ? "Allowed" : "Not allowed",
+  });
+  toggle.setAttribute("role", "switch");
+  toggle.setAttribute("aria-checked", row.granted ? "true" : "false");
+  toggle.setAttribute("aria-label", `${row.label}: ${row.granted ? "allowed" : "not allowed"}`);
+  toggle.addEventListener("click", onToggle);
+  return toggle;
+}
+
 async function openPermissions(appId) {
   const apps = await window.homestead.listApps();
   const app = apps.find((entry) => entry.id === appId);
@@ -496,12 +509,7 @@ async function openPermissions(appId) {
         return;
       }
       for (const row of rows) {
-        const toggle = el("button", {
-          className: row.granted ? "permission-toggle on" : "permission-toggle",
-          type: "button",
-          textContent: row.granted ? "Allowed" : "Not allowed",
-        });
-        toggle.addEventListener("click", async () => {
+        const toggle = permissionSwitch(row, async () => {
           if (row.granted) await window.homestead.revokeCapability(appId, row.name);
           else await window.homestead.grantCapability(appId, row.name);
           await refresh();
@@ -561,12 +569,7 @@ async function openPrivacy() {
         section.append(el("h3", { textContent: `${group.row.icon} ${group.row.label}` }));
         section.append(el("p", { className: "permission-note", textContent: group.row.description }));
         for (const { entry, row } of group.apps) {
-          const toggle = el("button", {
-            className: row.granted ? "permission-toggle on" : "permission-toggle",
-            type: "button",
-            textContent: row.granted ? "Allowed" : "Not allowed",
-          });
-          toggle.addEventListener("click", async () => {
+          const toggle = permissionSwitch(row, async () => {
             if (row.granted) await window.homestead.revokeCapability(entry.id, row.name);
             else await window.homestead.grantCapability(entry.id, row.name);
             await refresh();
