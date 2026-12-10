@@ -7,8 +7,12 @@ with a restricted sandbox and no same-origin access, it has no Node or Electron
 access, and it uses its own session separate from Homestead's own interface.
 
 The point is simple: code inside an application stays inside its sandbox and
-cannot modify or run anything outside it. Reading is allowed. This is a
-lightweight first pass; isolation will be tightened over time.
+cannot modify or run anything outside it. Reading is allowed. It may reach the
+open internet, but never the user's local machine: only `http:` and `https:`
+leave the machine, and a request to a loopback, private, or otherwise local
+address is cancelled. WebRTC is the one network path this gate does not close;
+see [webrtc](#webrtc). This is a lightweight first pass; isolation will be
+tightened over time.
 
 ## content_protocol
 

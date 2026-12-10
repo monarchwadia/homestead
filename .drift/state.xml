@@ -38,7 +38,8 @@
     <spec id="sandbox.content_protocol" hash="515a59060cd8b01a50e4ac5c26b439471e6a2b8a" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.debug_capture" hash="8715f361ef139f8b60bfd7e1e2a42a5622a8fb0a" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.devtools" hash="083e270ff0f9ab2f4d09f513f6921bd39abbd4b2" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
-    <spec id="sandbox.local_isolation" hash="171e00753371ca318af34069bca21c1292465270" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
+    <spec id="sandbox.local_isolation" hash="d678c6faca4fa2bba5c73b87761bcf6d930a7651" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
+    <spec id="sandbox.webrtc" hash="b66969939a7ac891dcef094804968c88dff816b1" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="splash.archives" hash="2e3c1fc2a66f6c9a46e749e9dc9b376e1e67ce13" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.capability_tags" hash="0e670f608fa1d99f3c7fa987cc7b669b66d2eff1" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.card_editor" hash="486bde5ee9b0724d55aee0127993074a07c375d0" filepath="src/splash/splash.drift.md" line="0"></spec>
@@ -81,7 +82,7 @@
     <marker id="app_list" hash="30b06f291f9546cef3875159401d9749b3f82fd4" filepath="src/store/index.ts" line="45" endline="58"></marker>
     <marker id="app_ready_sdk" hash="db9ac633bd5b26616e9e7c67215d8600a09ede11" filepath="src/sdk/sdk.js" line="37" endline="45"></marker>
     <marker id="app_state_sdk" hash="d6f348549597fad2b4d38530d5210fc6a58c4f71" filepath="src/sdk/sdk.js" line="25" endline="35"></marker>
-    <marker id="app_window" hash="0ddae398f83f2b32e246abec2f67aa51417a23f9" filepath="src/sandbox/app_window.ts" line="9" endline="37"></marker>
+    <marker id="app_window" hash="11f52dd5999c168c21e187a7e05f4f781733cacc" filepath="src/sandbox/app_window.ts" line="9" endline="37"></marker>
     <marker id="atomic_write" hash="2254c9332d29a2da909aa34524d7978f47a16a1f" filepath="src/mcp/atomic.ts" line="4" endline="11"></marker>
     <marker id="broken_screen" hash="c9da010348c11265b5bba0aa2c29f56dbe3f3178" filepath="src/shell/shell.js" line="12" endline="34"></marker>
     <marker id="composition_root" hash="88297e863742a318931733e94c6f78972b044385" filepath="src/app/homestead.ts" line="184" endline="206"></marker>
@@ -92,7 +93,7 @@
     <marker id="dev_launch_banner" hash="86bd6ea731a8786fd17dfb4a22bd6d01e5ddeada" filepath="src/dev/banner.ts" line="1" endline="36"></marker>
     <marker id="devcontainer_clipboard_osc52" hash="bbd13b9fef82286190fc308d85a8c920aff98c77" filepath=".devcontainer/devcontainer.json" line="12" endline="16"></marker>
     <marker id="eval_app_host" hash="b7cd40677ed2a6262b67bd8bf021b5c137c8adc9" filepath="src/app/app.ts" line="239" endline="255"></marker>
-    <marker id="harden_session" hash="11070c955c0ad0ef7735bad7b1a12771da9fcf3b" filepath="src/sandbox/security.ts" line="22" endline="41"></marker>
+    <marker id="harden_session" hash="fd379701b178e793bf98b2e3f8c5e55e37e1dd81" filepath="src/sandbox/security.ts" line="22" endline="41"></marker>
     <marker id="invoke_app_host" hash="5ac94e119e7b02438142a945ae5051319d2946a0" filepath="src/app/app.ts" line="161" endline="185"></marker>
     <marker id="mcp_app_debug" hash="f526a6e47f4de7e8ceada877752a216543de6739" filepath="src/mcp/tools.ts" line="407" endline="417"></marker>
     <marker id="mcp_app_describe" hash="1ad845ca48e8f3c8e082eec1cec4c8bcacb248e1" filepath="src/mcp/tools.ts" line="343" endline="355"></marker>
@@ -209,6 +210,7 @@
     <edge from="mcp_write_app_file" to="mcp.write_app_file"></edge>
     <edge from="read_app_state_host" to="mcp.app_read_state"></edge>
     <edge from="reload_app_host" to="mcp.reload_app"></edge>
+    <edge from="sandbox.local_isolation" to="sandbox.webrtc"></edge>
     <edge from="screenshot_app_host" to="mcp.screenshot_app"></edge>
     <edge from="set_app_card_host" to="store.app_card"></edge>
     <edge from="shell_confirm_dialog" to="sandbox.confirmation"></edge>
