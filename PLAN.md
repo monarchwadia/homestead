@@ -102,33 +102,33 @@ an inline payload.
 
 ---
 
-## Slice 1 — increments (current)
+## Slice 1 — increments (done)
 
-Each increment is spec → red → code → green → review → commit.
+Each increment ran spec → red → code → green → review → commit.
 
 1. **Multiblock.** The MCP server expands a tool result shaped
    `{ content: [ … ] }` into several content blocks, and still serializes an
-   ordinary array as one text block. Red: `src/mcp/server.test.ts`.
+   ordinary array as one text block.
 2. **MIME routing.** A tool result shaped `{ mimeType, data, uri? }` becomes an
    `image` block for `image/*` and a `resource` block (inline base64 `blob`)
-   for anything else, with the URI carrying a real extension. Red:
-   `src/mcp/server.test.ts`.
+   for anything else, with the URI carrying a real extension.
 3. **Media file reads.** `read_app_file` returns audio and video as binary
-   resources instead of reading them as UTF-8 text. Red:
-   `src/mcp/tools.test.ts`.
+   resources instead of reading them as UTF-8 text.
 4. **Invoke timeout.** An app action that renders frames or reads a clip may
-   take longer than five seconds; the invoke timeout becomes longer. Red:
-   `src/app/app.test.ts`.
+   take longer than five seconds, so the invoke timeout is thirty seconds.
 
-## Slice 2 — increments (next)
+## Slice 2 — increments (done)
 
-1. **`capture.mic` capability.** Add it to the registry and the catalog with a
-   consent row. Red: `src/sandbox/capability.test.ts`.
-2. **Microphone in the frame.** `allow="microphone"` on the app iframe, and main
-   allows `media` only when the app is granted `capture.mic`. Red: the shell
-   config test and a unit test of the permission predicate.
-3. **System audio.** `capture.screen` may also carry loopback audio when the
-   platform supports it. Red: integration.
+1. **`capture.mic` capability.** Added to the registry and the catalog with a
+   consent row.
+2. **Microphone in the frame.** `allow="display-capture microphone"` on the app
+   iframe, and main allows `media` only for the microphone and only when the app
+   holds `capture.mic`; a camera request is always refused.
+3. **System audio.** `capture.screen` also carries loopback system audio when
+   the app asks for audio. A spike proved loopback works on Linux in Electron 45
+   (the docs say Windows only); the single code path adds it only when the app
+   requests audio, and a platform without loopback yields no track rather than
+   an error.
 
 ---
 
@@ -212,6 +212,14 @@ a non-image binary `resource` is saved to a temp file and the agent gets the
 path; `resource_link` names the read tool; text over 20 KB is truncated. This is
 why Slice 1 routes A/V as `resource` and keeps multiblock.
 
+## Spike — display-audio loopback (done)
+
+A standalone Electron 45 probe on Linux called `getDisplayMedia({ video: true,
+ audio: true })` with a handler that answered `{ video, audio: "loopback" }`. It
+resolved with one video track and one audio track labeled "System audio", so
+loopback works here even though the docs say Windows only. Slice 2 adds it on a
+audio request with no OS branch.
+
 ---
 
 ## Capability platform slices (done)
@@ -280,8 +288,10 @@ Write the test first: watch it fail, then implement until it passes.
 
 ## Current
 
-The capability platform is complete. We are building the media path: Slice 1
-(MCP media plumbing) and Slice 2 (audio capture plumbing), increment by
-increment. Slice 3 (large media) waits until a clip outgrows an inline payload.
-Network isolation stays deferred; the WebRTC finding stays in
-`sandbox.drift.md#webrtc`.
+The capability platform is complete. Slice 1 (MCP media plumbing) and Slice 2
+(audio capture plumbing) are done: the MCP server carries multiblock image and
+binary-resource content, `read_app_file` returns audio and video as resources,
+an app action may take thirty seconds, and an app may record the microphone and
+system audio under separate grants. Slice 3 (large media) waits until a clip
+outgrows an inline payload. Network isolation stays deferred; the WebRTC finding
+stays in `sandbox.drift.md#webrtc`.
