@@ -348,6 +348,51 @@ function openHelp() {
 }
 // d~end(+splash_help)
 
+// d~start(+permission_prompt, :splash.permission_prompt)
+const permissionDialog = document.getElementById("permission-dialog");
+const CAPABILITY_LABELS = { "capture.screen": "record your screen" };
+const permissionQueue = [];
+let pendingPermissionId = null;
+
+function showPermissionPrompt(request) {
+  permissionQueue.push(request);
+  if (!permissionDialog.open) showNextPermission();
+}
+
+function showNextPermission() {
+  const request = permissionQueue.shift();
+  if (!request) return;
+  pendingPermissionId = request.id;
+  permissionDialog.replaceChildren();
+  const sheet = el("div", { className: "sheet" });
+  sheet.append(el("h2", { textContent: "Allow this app?" }));
+  const capability = CAPABILITY_LABELS[request.capability] || request.capability;
+  sheet.append(el("p", { textContent: `${request.appName} wants to ${capability}.` }));
+  const deny = el("button", { type: "button", textContent: "Deny" });
+  const allow = el("button", { className: "primary", type: "button", textContent: "Allow" });
+  deny.addEventListener("click", () => finishPermission(false));
+  allow.addEventListener("click", () => finishPermission(true));
+  sheet.append(el("div", { className: "row" }, [deny, allow]));
+  permissionDialog.append(sheet);
+  permissionDialog.showModal();
+}
+
+function finishPermission(ok) {
+  const id = pendingPermissionId;
+  pendingPermissionId = null;
+  if (permissionDialog.open) permissionDialog.close();
+  if (id) window.homestead.permissionResult({ id, ok });
+  if (permissionQueue.length) setTimeout(showNextPermission, 0);
+}
+
+permissionDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  finishPermission(false);
+});
+// d~end(+permission_prompt)
+
+window.homestead.onPermissionRequest(showPermissionPrompt);
+
 window.homestead.version().then((version) => {
   document.getElementById("version").textContent = `v${version}`;
 });

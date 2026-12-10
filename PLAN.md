@@ -159,8 +159,8 @@ Every deny test is paired with a positive control, so a broken app is not
 mistaken for a secure one. The integration harness boots the real wiring, runs
 the attack cases, and prints one JSON result for the `node:test` wrapper to
 assert. It runs once on Linux CI under `xvfb`, with hidden windows and
-test-controlled handlers so no OS prompt appears. `npm test` stays fast; the
-battery runs separately.
+test-controlled handlers so no OS prompt appears. `npm test` stays fast;
+`npm run test:integration` runs the real-app battery separately.
 
 A small config test reads the shell's iframe and asserts the load-bearing
 attributes: `allow="display-capture"` and `allow-same-origin` present,
@@ -180,7 +180,8 @@ Write the test first: watch it fail, then implement until it passes.
 
 ## Current
 
-Both spikes are done. The current slice is **1 — the registry as data**, then
-Slice **2 — the `App` object**, then Slice **3 — the consent round-trip**.
-Network isolation is deferred; no capability blocks web access. The WebRTC
-finding stays in `sandbox.drift.md#webrtc` for when that is revisited.
+Slices 1–3 are done. The current slice is **4 — capture, default-deny**: add the
+`allow="display-capture"` / `allow-same-origin` attributes, block `homestead://`
+sub-frame navigations, and reject `getDisplayMedia` without a grant. Network
+isolation is deferred; no capability blocks web access. The WebRTC finding
+stays in `sandbox.drift.md#webrtc` for when that is revisited.

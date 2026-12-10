@@ -5,6 +5,7 @@
 (function () {
   const handlers = new Map();
   const pendingConfirms = new Map();
+  const pendingCapabilities = new Map();
   const readyCallbacks = [];
   let port = null;
   let state = {};
@@ -77,6 +78,20 @@
   };
   // d~end(+app_confirm_sdk)
 
+  // d~start(+app_capability_sdk, :sandbox.capability_consent)
+  window.homestead.requestCapability = function requestCapability(name) {
+    return new Promise((resolve, reject) => {
+      if (!port) {
+        reject(new Error("Homestead is not connected."));
+        return;
+      }
+      const id = `capability-${Math.random().toString(16).slice(2)}`;
+      pendingCapabilities.set(id, { resolve, reject });
+      port.postMessage({ type: "capability", id, name });
+    });
+  };
+  // d~end(+app_capability_sdk)
+
   // d~start(+app_bridge_frame, :sandbox.app_bridge)
   window.addEventListener("message", (event) => {
     if (!event.data || event.data.type !== "homestead:port" || !event.ports || !event.ports[0]) {
@@ -99,6 +114,15 @@
         pendingConfirms.delete(message.id);
         if (message.ok) pending.resolve(true);
         else pending.reject(new Error(message.error || "The user canceled."));
+        return;
+      }
+
+      if (message.type === "capability-result") {
+        const pending = pendingCapabilities.get(message.id);
+        if (!pending) return;
+        pendingCapabilities.delete(message.id);
+        if (message.ok) pending.resolve(true);
+        else pending.reject(new Error(message.error || "Permission denied."));
         return;
       }
 

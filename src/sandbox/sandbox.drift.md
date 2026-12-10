@@ -174,3 +174,15 @@ unchanged.
 
 Main owns the live instance. The registry does not persist yet; persistence
 arrives with the revoke slice.
+
+## capability_consent
+
+An app asks for a capability through the SDK. Main checks the registry: an
+already-granted capability returns at once; otherwise main raises a prompt in
+the launcher, naming the app and what it wants to do, with Allow and Deny. The
+launcher reopens and focuses if it was closed.
+
+Only the launcher's own web contents can answer. A result from any other sender
+is ignored, so an app or a compromised wrapper cannot grant itself. An allow
+records the grant in the registry; a deny, or the launcher closing, leaves it
+ungranted. Prompts are shown one at a time.

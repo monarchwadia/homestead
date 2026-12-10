@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("homestead", {
   invokeResult: (message) => ipcRenderer.send("homestead:invoke-result", message),
   getState: (app) => ipcRenderer.invoke("homestead:get-state", app),
   setState: (app, key, value) => ipcRenderer.invoke("homestead:set-state", app, key, value),
+  requestCapability: (name) => ipcRenderer.invoke("homestead:request-capability", name),
   onConfirm: (handler) => {
     ipcRenderer.on("homestead:confirm", (_event, message) => handler(message));
   },

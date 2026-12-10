@@ -18,4 +18,8 @@ contextBridge.exposeInMainWorld("homestead", {
   agentInfo: () => ipcRenderer.invoke("homestead:agent-info"),
   setAgentPort: (port) => ipcRenderer.invoke("homestead:set-agent-port", port),
   copy: (text) => ipcRenderer.invoke("homestead:copy", text),
+  onPermissionRequest: (handler) => {
+    ipcRenderer.on("homestead:permission-request", (_event, message) => handler(message));
+  },
+  permissionResult: (message) => ipcRenderer.send("homestead:permission-result", message),
 });

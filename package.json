@@ -11,7 +11,8 @@
     "preversion": "npm test",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "npm run typecheck && npm run lint && node --test"
+    "test": "npm run typecheck && npm run lint && node --test src",
+    "test:integration": "node --test test/integration/consent.integration.ts"
   },
   "repository": {
     "type": "git",

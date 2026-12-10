@@ -2,7 +2,9 @@ import { app as electronApp, BrowserWindow, clipboard, dialog, ipcMain, session 
 import type { OpenDialogOptions, Session, WebContents } from "electron";
 import fs from "node:fs";
 import { App } from "./app.ts";
-import { CapabilityRegistry } from "../sandbox/capability.ts";
+import { CapabilityRegistry, isCapability } from "../sandbox/capability.ts";
+import { ConsentBroker } from "./consent.ts";
+import type { PermissionRequest } from "./consent.ts";
 import { createAppWindow } from "../sandbox/app_window.ts";
 import { hardenSession } from "../sandbox/security.ts";
 import { registerContentProtocols } from "../sandbox/protocol.ts";
@@ -47,6 +49,10 @@ export class Homestead {
   private agentAttaching = false;
   private agentTargetPort: number | null = null;
   private splash: BrowserWindow | null = null;
+  private readonly consent = new ConsentBroker({
+    isTrusted: (sender) => this.splash !== null && sender === this.splash.webContents,
+    ask: (request) => this.showPermissionPrompt(request),
+  });
 
   registerIpc(): void {
     ipcMain.handle("homestead:version", () => electronApp.getVersion());
@@ -61,6 +67,12 @@ export class Homestead {
     ipcMain.handle("homestead:import-app", (event) => this.importApp(BrowserWindow.fromWebContents(event.sender)));
     ipcMain.handle("homestead:archive-app", (_event, id: string, archived: boolean) => this.archiveApp(id, archived));
     ipcMain.handle("homestead:open-app", (_event, id: string) => this.openApp(id));
+    ipcMain.handle("homestead:request-capability", (event, name: unknown) =>
+      this.requestCapability(event.sender, name),
+    );
+    ipcMain.on("homestead:permission-result", (event, message: { id: string; ok: boolean }) =>
+      this.resolvePermission(event.sender, message),
+    );
 
     // d~start(+app_devtools, :sandbox.devtools)
     ipcMain.on("homestead:toggle-devtools", (event) => this.toggleDevtools(event.sender));
@@ -142,6 +154,53 @@ export class Homestead {
     return record;
   }
 
+  async requestCapability(sender: WebContents, name: unknown): Promise<boolean> {
+    const app = this.appForSender(sender);
+    if (!app) throw new Error("Unknown application.");
+    if (!isCapability(name)) throw new Error("Unknown capability.");
+    if (app.isGranted(name)) return true;
+
+    const granted = await this.consent.request(app.id, app.name, name);
+    if (granted) app.grant(name);
+    return granted;
+  }
+
+  resolvePermission(sender: WebContents, message: { id: string; ok: boolean }): void {
+    this.consent.resolve(sender, message);
+  }
+
+  private async ensureLauncher(): Promise<BrowserWindow> {
+    const win = this.splash;
+    if (win && !win.isDestroyed()) {
+      if (win.webContents.isLoading()) {
+        await new Promise<void>((resolve) => {
+          win.webContents.once("did-finish-load", () => resolve());
+        });
+      }
+      win.focus();
+      return win;
+    }
+
+    const opened = this.launch();
+    if (opened.webContents.isLoading()) {
+      await new Promise<void>((resolve) => {
+        opened.webContents.once("did-finish-load", () => resolve());
+      });
+    }
+    opened.focus();
+    return opened;
+  }
+
+  private showPermissionPrompt(request: PermissionRequest): void {
+    void this.ensureLauncher()
+      .then((win) => {
+        win.webContents.send("homestead:permission-request", request);
+      })
+      .catch(() => {
+        this.consent.denyAll();
+      });
+  }
+
   setAppCard(id: string, patch: Partial<AppCard>): AppCard {
     const card = storeSetAppCard(id, patch);
     this.broadcastAppsChanged();
@@ -212,6 +271,10 @@ export class Homestead {
 
   isOpen(id: string): boolean {
     return this.apps.get(id)?.isOpen() ?? false;
+  }
+
+  isGranted(id: string, capability: unknown): boolean {
+    return this.apps.get(id)?.isGranted(capability) ?? false;
   }
 
   getAppState(id: string): Record<string, unknown> {
@@ -340,7 +403,10 @@ export class Homestead {
       if (!electronApp.isPackaged) printLaunchBanner();
     });
     splash.once("closed", () => {
-      if (this.splash === splash) this.splash = null;
+      if (this.splash === splash) {
+        this.splash = null;
+        this.consent.denyAll();
+      }
     });
     return splash;
   }

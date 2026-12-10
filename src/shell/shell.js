@@ -97,6 +97,18 @@ frame.addEventListener("load", async () => {
     } else if (message.type === "confirm") {
       const result = await openDialog(message.title, message.content);
       framePort.postMessage({ type: "confirm-result", id: message.id, ok: result.ok, error: result.error });
+    } else if (message.type === "capability") {
+      try {
+        const granted = await window.homestead.requestCapability(message.name);
+        framePort.postMessage({ type: "capability-result", id: message.id, ok: granted === true });
+      } catch (error) {
+        framePort.postMessage({
+          type: "capability-result",
+          id: message.id,
+          ok: false,
+          error: String((error && error.message) || error),
+        });
+      }
     } else if (message.type === "error") {
       window.homestead.appError(appId, message.message);
     }

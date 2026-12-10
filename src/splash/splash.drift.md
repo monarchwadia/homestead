@@ -50,3 +50,8 @@ card and restores it here. Only the human archives or restores an application.
 ## help
 
 The Help card opens a short guide to the four steps: connect, make, open, tell.
+
+## permission_prompt
+
+The launcher shows a capability prompt as a modal: the app's name, what it wants
+to do, and Allow and Deny. Escape denies. Prompts are shown one at a time.
