@@ -40,6 +40,7 @@
     <spec id="sandbox.capability_consent" hash="69ceea2eccf31a6cbd21dc1266dc51f5f42f65b8" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.capability_declaration" hash="caa0d2cb21ae1701cebd14cab101836dd896926b" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.capability_registry" hash="264da56a9728729cccd2c68544254537e4022683" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
+    <spec id="sandbox.capture_source" hash="663042e3577ef747b913fdf1f7b1a51c682645c8" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.confirmation" hash="2ccdeb81c7517e8431ea111fb71ac328983c7bbb" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.content_protocol" hash="515a59060cd8b01a50e4ac5c26b439471e6a2b8a" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.debug_capture" hash="8715f361ef139f8b60bfd7e1e2a42a5622a8fb0a" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
@@ -111,6 +112,9 @@
     <marker id="capability_registry_test_clear" hash="4859cdc78ff8b274d96a78840d3a5ab974a4819f" filepath="src/sandbox/capability.test.ts" line="195" endline="205"></marker>
     <marker id="capability_store" hash="ffe51f225852a4444a7794e511f5d782dd3cfed9" filepath="src/sandbox/capability_store.ts" line="20" endline="50"></marker>
     <marker id="capability_store_test" hash="7c6d745d3910357b41b550ac6dabaff63e25aa2e" filepath="src/sandbox/capability_store.test.ts" line="8" endline="75"></marker>
+    <marker id="capture_source" hash="4f5c69a4c1674ae43c952782661429601a19b175" filepath="src/app/source_picker.ts" line="18" endline="53"></marker>
+    <marker id="capture_streams" hash="8801dbc83136f63867b51a867dd6f438ecd0b101" filepath="src/app/capture_streams.ts" line="1" endline="10"></marker>
+    <marker id="capture_streams_test" hash="16bb9e69adbebafa66bd713b58d63f6ffd74c4dc" filepath="src/app/capture_streams.test.ts" line="4" endline="19"></marker>
     <marker id="composition_root" hash="88297e863742a318931733e94c6f78972b044385" filepath="src/app/homestead.ts" line="184" endline="206"></marker>
     <marker id="confirm_host" hash="72a09ef8061fdd96329a3ef8d64a0072f76bc89b" filepath="src/app/app.ts" line="200" endline="211"></marker>
     <marker id="content_protocol" hash="3d6d76928abd518e6afae239a195af26c211f81d" filepath="src/sandbox/protocol.ts" line="12" endline="30"></marker>
@@ -219,6 +223,9 @@
     <edge from="capability_registry_test_clear" to="sandbox.capability_registry"></edge>
     <edge from="capability_store" to="sandbox.capability_registry"></edge>
     <edge from="capability_store_test" to="sandbox.capability_registry"></edge>
+    <edge from="capture_source" to="sandbox.capture_source"></edge>
+    <edge from="capture_streams" to="sandbox.capture_source"></edge>
+    <edge from="capture_streams_test" to="sandbox.capture_source"></edge>
     <edge from="composition_root" to="main.composition_root"></edge>
     <edge from="confirm_host" to="sandbox.confirmation"></edge>
     <edge from="content_protocol" to="sandbox.content_protocol"></edge>
