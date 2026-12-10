@@ -40,7 +40,9 @@ exist and which one is open. This is part of [purpose](#purpose).
 
 The first step toward [purpose](#purpose): it starts the local Homestead window.
 On launch it opens the [launch_menu](./src/splash/splash.drift.md#launch_menu)
-splash window, and in development it prints the dev banner.
+splash window, and in development it prints the dev banner. When the launcher
+window closes, it dismisses any pending capability prompt and cancels any open
+source picker, so nothing keeps waiting on a window that is gone.
 
 ## app_object
 

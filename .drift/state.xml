@@ -5,7 +5,7 @@
     <spec id="main.composition_root" hash="bc1893cf468212f2453d8204a20e86e149356766" filepath="main.drift.md" line="0"></spec>
     <spec id="main.how_we_link" hash="7ae9b1452a0f046264ebb863ceba8625c2077ffd" filepath="main.drift.md" line="0"></spec>
     <spec id="main.human_control" hash="01c6c931157298f36313c836092b85e5c3627e35" filepath="main.drift.md" line="0"></spec>
-    <spec id="main.main_window" hash="e2c5b5ee0b5d35f683b48056a40bb7a726ad2540" filepath="main.drift.md" line="0"></spec>
+    <spec id="main.main_window" hash="1e4b0eea106acbb6de7a33db82b8f8de2f3ca2ef" filepath="main.drift.md" line="0"></spec>
     <spec id="main.purpose" hash="d8d7074641a06b5fa403c1f9c48ebc79fbf96742" filepath="main.drift.md" line="0"></spec>
     <spec id="main.welcome" hash="64078db8ff6045aad3575428a7a81d280d945b7c" filepath="main.drift.md" line="0"></spec>
     <spec id="mcp.agent_status" hash="d998e8517d393d0e649faae420082d755a22aff9" filepath="src/mcp/mcp.drift.md" line="0"></spec>
@@ -162,7 +162,7 @@
     <marker id="state_write" hash="a95db491afc4cbca68999cd64049524b736d5998" filepath="src/store/state.ts" line="17" endline="28"></marker>
     <marker id="utf8_content_type" hash="a4658bc9d84a36d8d028d54858b7f6ebfd02319a" filepath="src/sandbox/content_type.ts" line="18" endline="24"></marker>
     <marker id="welcome_readme" hash="3efe0bc8af92e12c4e0b1998662359c82785e4cd" filepath="README.md" line="1" endline="77"></marker>
-    <marker id="window" hash="c2695fd70920929f081f6da225416ba5506aec87" filepath="src/app/homestead.ts" line="695" endline="711"></marker>
+    <marker id="window" hash="93bea4d2d1a1f6d6d673615682a3049c0068ebd3" filepath="src/app/homestead.ts" line="695" endline="711"></marker>
   </markers>
   <edges>
     <edge from="action_gate" to="sandbox.confirmation"></edge>
