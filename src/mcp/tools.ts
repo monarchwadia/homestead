@@ -45,12 +45,21 @@ type SetAppCardArgs = {
   borderColor?: string;
 };
 
-const IMAGE_TYPES: Record<string, string> = {
+const MEDIA_TYPES: Record<string, string> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".gif": "image/gif",
   ".webp": "image/webp",
+  ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".ogg": "audio/ogg",
+  ".weba": "audio/webm",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+  ".ogv": "video/ogg",
 };
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -236,12 +245,19 @@ function listApps(root: string): Manifest[] {
 // d~end(+mcp_list_apps)
 
 // d~start(+mcp_read_app_file, :mcp.read_app_file)
-function readAppFile(root: string, args: ReadAppFileArgs): string | { mimeType: string; data: string } {
+function readAppFile(
+  root: string,
+  args: ReadAppFileArgs,
+): string | { mimeType: string; data: string; uri: string } {
   const file = resolveAppPath(root, args.app, args.path, allowDataFor(root, args.app));
-  const mimeType = IMAGE_TYPES[path.extname(file).toLowerCase()];
+  const mimeType = MEDIA_TYPES[path.extname(file).toLowerCase()];
 
   if (mimeType) {
-    return { mimeType, data: fs.readFileSync(file).toString("base64") };
+    return {
+      mimeType,
+      data: fs.readFileSync(file).toString("base64"),
+      uri: `homestead://${args.app}/${args.path}`,
+    };
   }
 
   const text = fs.readFileSync(file, "utf-8");

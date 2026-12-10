@@ -69,8 +69,10 @@ carries the app's resolved tray card.
 ## read_app_file
 
 `read_app_file` returns the contents of one text file inside an application's
-`app/` folder, or an image as an image block. An optional offset and limit
-select a line range. A missing file is an error, not an empty result.
+`app/` folder, or one media file as a block: an image as an image block, and
+any other audio or video file as a binary resource with a URI that carries its
+extension. An optional offset and limit select a line range. A missing file is
+an error, not an empty result.
 
 ## list_app_files
 

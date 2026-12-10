@@ -37,6 +37,37 @@ test("read_app_file returns contents and honors a line range", () => {
   assert.equal(range.trim(), "<p>world</p>");
 });
 
+// d~start(+mcp_read_app_file_test, :mcp.read_app_file)
+test("read_app_file returns an audio file as a binary resource with its uri", () => {
+  const { root, code } = fixture();
+  fs.writeFileSync(path.join(code, "clip.wav"), Buffer.from([0, 1, 2, 3]));
+  const tools = createTools({ root });
+  const result = tools.read_app_file.call({ app: "garden-planner", path: "clip.wav" }) as {
+    mimeType: string;
+    data: string;
+    uri: string;
+  };
+  assert.equal(result.mimeType, "audio/wav");
+  assert.equal(result.data, Buffer.from([0, 1, 2, 3]).toString("base64"));
+  assert.equal(result.uri, "homestead://garden-planner/clip.wav");
+});
+
+test("read_app_file returns a video file as a binary resource", () => {
+  const { root, code } = fixture();
+  fs.writeFileSync(path.join(code, "take.mp4"), Buffer.from([9, 8, 7]));
+  const tools = createTools({ root });
+  const result = tools.read_app_file.call({ app: "garden-planner", path: "take.mp4" }) as { mimeType: string; uri: string };
+  assert.equal(result.mimeType, "video/mp4");
+  assert.match(result.uri, /\.mp4$/);
+});
+
+test("read_app_file still returns text for a text file", () => {
+  const { root } = fixture();
+  const tools = createTools({ root });
+  assert.equal(typeof tools.read_app_file.call({ app: "garden-planner", path: "index.html" }), "string");
+});
+// d~end(+mcp_read_app_file_test)
+
 test("write_app_file creates parent folders", () => {
   const { root, code } = fixture();
   const tools = createTools({ root });
