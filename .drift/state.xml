@@ -36,6 +36,7 @@
     <spec id="sandbox.app_ready" hash="7778cbc621f776f1344bd9e7824fa25b66057d20" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_state" hash="8a50fb127f07c7ba25d6063d07c0c640d1c60d3c" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.capability_catalog" hash="930eafa278a4fe0856df543a24528220be23f213" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
+    <spec id="sandbox.capability_consent" hash="69ceea2eccf31a6cbd21dc1266dc51f5f42f65b8" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.capability_declaration" hash="caa0d2cb21ae1701cebd14cab101836dd896926b" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.capability_registry" hash="264da56a9728729cccd2c68544254537e4022683" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.confirmation" hash="2ccdeb81c7517e8431ea111fb71ac328983c7bbb" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
@@ -73,6 +74,7 @@
     <marker id="app_bridge_frame" hash="cccc7358b8f83ea081a6c1c024de3fd7fed80651" filepath="src/sdk/sdk.js" line="131" endline="206"></marker>
     <marker id="app_bridge_shell" hash="b93a7bc36d4e3f232dc19c310784477f4c196bde" filepath="src/shell/shell.js" line="85" endline="144"></marker>
     <marker id="app_bundle" hash="3bc0811d7cb57ef119aa3eab3b1eead472313c8f" filepath="src/store/archive.ts" line="17" endline="146"></marker>
+    <marker id="app_capability_sdk" hash="974162a0952e3a47bdc5710f106bc69b09a1f977" filepath="src/sdk/sdk.js" line="84" endline="114"></marker>
     <marker id="app_card" hash="d8a2e1dce9a90062c62ce85387e00b0bc693a793" filepath="src/store/card.ts" line="11" endline="64"></marker>
     <marker id="app_close_sdk" hash="05cff5e04fde566578482a17d0fbd99e94cc220b" filepath="src/sdk/sdk.js" line="60" endline="68"></marker>
     <marker id="app_confirm_sdk" hash="dc43f41fe43c0518339a97745c80c4c36ea5aa5d" filepath="src/sdk/sdk.js" line="70" endline="82"></marker>
@@ -92,6 +94,8 @@
     <marker id="broken_screen" hash="c9da010348c11265b5bba0aa2c29f56dbe3f3178" filepath="src/shell/shell.js" line="12" endline="34"></marker>
     <marker id="capability_catalog" hash="245c71fa28ad8c14c74b58c1b3cf3bc5d7b728bb" filepath="src/sandbox/capability.ts" line="153" endline="211"></marker>
     <marker id="capability_catalog_test" hash="15fb6efe52169e4ba8583ce575d580ad919f8b64" filepath="src/sandbox/capability.test.ts" line="149" endline="180"></marker>
+    <marker id="capability_consent" hash="031c825eb64efcd680c1f6a2c9d72cd1c2905810" filepath="src/app/consent.ts" line="18" endline="55"></marker>
+    <marker id="capability_consent_test" hash="4a40c02313dfcb1d9c3ca590c736ed05a55e26de" filepath="src/app/consent.test.ts" line="4" endline="72"></marker>
     <marker id="capability_declaration" hash="2cdbf34f89fdbd0cc1815e992e43d1ad92331493" filepath="src/sandbox/capability.ts" line="213" endline="220"></marker>
     <marker id="capability_declaration_test" hash="8e039da0b5273fcdf44389c796bb716854227e2b" filepath="src/sandbox/capability.test.ts" line="182" endline="193"></marker>
     <marker id="capability_registry" hash="2f4cbb0a456ae4d3c39a7a1575d4c069b5547c6e" filepath="src/sandbox/capability.ts" line="1" endline="151"></marker>
@@ -163,6 +167,7 @@
     <edge from="app_bridge_frame" to="sandbox.app_bridge"></edge>
     <edge from="app_bridge_shell" to="sandbox.app_bridge"></edge>
     <edge from="app_bundle" to="store.app_bundle"></edge>
+    <edge from="app_capability_sdk" to="sandbox.capability_consent"></edge>
     <edge from="app_card" to="store.app_card"></edge>
     <edge from="app_close_sdk" to="sandbox.app_close"></edge>
     <edge from="app_confirm_sdk" to="sandbox.confirmation"></edge>
@@ -184,6 +189,8 @@
     <edge from="broken_screen" to="store.broken"></edge>
     <edge from="capability_catalog" to="sandbox.capability_catalog"></edge>
     <edge from="capability_catalog_test" to="sandbox.capability_catalog"></edge>
+    <edge from="capability_consent" to="sandbox.capability_consent"></edge>
+    <edge from="capability_consent_test" to="sandbox.capability_consent"></edge>
     <edge from="capability_declaration" to="sandbox.capability_declaration"></edge>
     <edge from="capability_declaration_test" to="sandbox.capability_declaration"></edge>
     <edge from="capability_registry" to="sandbox.capability_registry"></edge>

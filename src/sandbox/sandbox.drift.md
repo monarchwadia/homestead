@@ -246,10 +246,17 @@ hidden recording.
 
 ## capability_consent
 
-An app asks for a capability through the SDK. Main checks the registry: an
-already-granted capability returns at once; otherwise main raises a prompt in
-the launcher, naming the app and what it wants to do, with Allow and Deny. The
-launcher reopens and focuses if it was closed.
+An app asks for a capability through the SDK. Main checks the registry: a
+capability that is already granted returns approved at once, and one that is
+permanently denied returns permanently-denied at once. Otherwise main raises a
+prompt in the launcher, naming the app and what it wants to do, with Allow and
+Deny; the launcher reopens and focuses if it was closed.
+
+Only the launcher can answer the prompt. Allow grants the capability and returns
+approved. Deny records a permanent denial and returns permanently-denied.
+Dismissing the prompt (Escape) is not permanent, so the request returns denied
+and the app may ask again. An answer from any other sender, an unknown decision,
+or an unknown request id is ignored, and the prompt stays open.
 
 Only the launcher's own web contents can answer. A result from any other sender
 is ignored, so an app or a compromised wrapper cannot grant itself. An allow
