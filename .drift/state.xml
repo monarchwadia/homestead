@@ -112,7 +112,7 @@
     <marker id="capability_store" hash="ffe51f225852a4444a7794e511f5d782dd3cfed9" filepath="src/sandbox/capability_store.ts" line="20" endline="50"></marker>
     <marker id="capability_store_test" hash="7c6d745d3910357b41b550ac6dabaff63e25aa2e" filepath="src/sandbox/capability_store.test.ts" line="8" endline="75"></marker>
     <marker id="composition_root" hash="88297e863742a318931733e94c6f78972b044385" filepath="src/app/homestead.ts" line="184" endline="206"></marker>
-    <marker id="confirm_host" hash="e99796c22e8a574c8bc9bf3bdf53f089526b0176" filepath="src/app/app.ts" line="200" endline="211"></marker>
+    <marker id="confirm_host" hash="72a09ef8061fdd96329a3ef8d64a0072f76bc89b" filepath="src/app/app.ts" line="200" endline="211"></marker>
     <marker id="content_protocol" hash="3d6d76928abd518e6afae239a195af26c211f81d" filepath="src/sandbox/protocol.ts" line="12" endline="30"></marker>
     <marker id="debug_capture" hash="34d719b8ef649b4b3448530adc2138b88b86ba84" filepath="src/sandbox/debug.ts" line="12" endline="57"></marker>
     <marker id="debug_capture_host" hash="9763b49b1bd491b0dbd6f6509cd3c354ec9485ce" filepath="src/app/app.ts" line="260" endline="296"></marker>
