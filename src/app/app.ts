@@ -87,7 +87,10 @@ export class App {
     this.log = new DebugLog();
     this.captureDebug(win);
     win.once("closed", () => {
-      if (this.win === win) this.win = null;
+      if (this.win === win) {
+        this.win = null;
+        this.log = new DebugLog();
+      }
     });
     return win;
   }

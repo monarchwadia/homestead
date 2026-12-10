@@ -197,3 +197,17 @@ test("the default invoke timeout is generous enough for media", () => {
   assert.ok(INVOKE_TIMEOUT_MS >= 30_000);
 });
 // d~end(+invoke_timeout_test)
+
+// d~start(+debug_capture_host_test, :sandbox.debug_capture)
+test("discards the debug stream when the window closes", () => {
+  const fake = fakeWindow();
+  const { app } = makeApp({ createWindow: () => fake.win });
+  app.open();
+  app.debugLog.push({ at: 0, kind: "console", text: "boom" });
+  assert.equal(app.debugLog.list().length, 1);
+
+  fake.win.close();
+  assert.equal(app.window, null);
+  assert.equal(app.debugLog.list().length, 0);
+});
+// d~end(+debug_capture_host_test)
