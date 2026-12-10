@@ -12,7 +12,7 @@
     <spec id="mcp.app_debug" hash="518c13371ff66cd8dc50fa7df7db65b69bbb6f64" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.app_describe" hash="2af74d21d91439af2ee57c66aa9610ab7f5e9add" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.app_eval" hash="0187be7f3d49dd1cfcb28866a670c88b1ca560f0" filepath="src/mcp/mcp.drift.md" line="0"></spec>
-    <spec id="mcp.app_invoke" hash="8411fd12a41fcd8ac9ed871572c0cb5f0b04bd06" filepath="src/mcp/mcp.drift.md" line="0"></spec>
+    <spec id="mcp.app_invoke" hash="51bb5f0603892175d12af986861c87a088153792" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.app_read_state" hash="c2aba2648a49c418ea259cf2e944d344fccd9d97" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.content_blocks" hash="af5582878d44904d74fa60b9db8c5e2692b1904a" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.docs" hash="bd19d3c082ab5182a801caff9be6633b8c50c98e" filepath="src/mcp/mcp.drift.md" line="0"></spec>
@@ -115,7 +115,8 @@
     <marker id="devcontainer_clipboard_osc52" hash="bbd13b9fef82286190fc308d85a8c920aff98c77" filepath=".devcontainer/devcontainer.json" line="12" endline="16"></marker>
     <marker id="eval_app_host" hash="b4a38baaa2f313eee27baf7c2c9d391ddd5e545a" filepath="src/app/app.ts" line="242" endline="258"></marker>
     <marker id="harden_session" hash="fd379701b178e793bf98b2e3f8c5e55e37e1dd81" filepath="src/sandbox/security.ts" line="22" endline="41"></marker>
-    <marker id="invoke_app_host" hash="5ac94e119e7b02438142a945ae5051319d2946a0" filepath="src/app/app.ts" line="164" endline="188"></marker>
+    <marker id="invoke_app_host" hash="71b6d92ef1ada34a9745bde488d7a0e0f5a3ae17" filepath="src/app/app.ts" line="164" endline="188"></marker>
+    <marker id="invoke_timeout_test" hash="55797aab3a679b304b1f66ec77ac7e0354453f31" filepath="src/app/app.test.ts" line="168" endline="199"></marker>
     <marker id="mcp_app_debug" hash="f526a6e47f4de7e8ceada877752a216543de6739" filepath="src/mcp/tools.ts" line="407" endline="417"></marker>
     <marker id="mcp_app_describe" hash="1ad845ca48e8f3c8e082eec1cec4c8bcacb248e1" filepath="src/mcp/tools.ts" line="343" endline="355"></marker>
     <marker id="mcp_app_eval" hash="2792090a76a56cf119c97c4f12a153c95c84dee8" filepath="src/mcp/tools.ts" line="395" endline="405"></marker>
@@ -215,6 +216,7 @@
     <edge from="eval_app_host" to="mcp.app_eval"></edge>
     <edge from="harden_session" to="sandbox.local_isolation"></edge>
     <edge from="invoke_app_host" to="mcp.app_invoke"></edge>
+    <edge from="invoke_timeout_test" to="mcp.app_invoke"></edge>
     <edge from="main.human_control" to="main.purpose"></edge>
     <edge from="main.main_window" to="main.purpose"></edge>
     <edge from="main.main_window" to="splash.launch_menu"></edge>
