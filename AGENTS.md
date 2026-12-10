@@ -17,6 +17,11 @@ Guidance for agents working in the Homestead repo.
   human.
 - Record feedback from the human as individual Markdown files in the gitignored
   `.feedbacks/` folder.
+- **Write self-explaining output.** When the app or a tool emits a message,
+  state what happened, why it matters, and how to fix it.
+- **No per-task scratch files.** Work state lives in the commits and the drift
+  state, not in scratch files.
+- **Format only the files you touched.** Never format the whole tree.
 
 ## Decisions
 
@@ -34,16 +39,38 @@ Guidance for agents working in the Homestead repo.
   leave the state unchanged on a rejection. An app card's emoji must be a single
   real emoji, its colors must be hex, and its title is bounded.
 
+## Session start
+
+- Run `drift skill` before touching code. It is the live contract: the drift
+  model, the marker rules, and the loop. Do not work from memory of this file.
+
 ## Workflow
 
 - Work in a steel-cable run. Pick the thinnest end-to-end slice that proves the
-  whole path, then thicken it one small increment at a time. Every increment
-  runs the full loop: spec → red → code → green → review. Write only the spec
-  for the current increment; never write all the specs up front.
+  whole path, then thicken it one small increment at a time. Build end to end,
+  never by layer.
+- Every increment runs the full loop: spec → red → code → green → review.
+- **Spec first.** If a behavior is not in a spec, do not build it. When the spec
+  is ambiguous, ask; do not guess. When running code falsifies the spec, correct
+  the spec in the same change. Write only the spec for the current increment;
+  never write all the specs up front.
+- **Red before green.** Write the failing test first, at the level where the
+  behavior lives: through the real entry point for a command or a state change;
+  the unit level is right for a pure function, but it is not enough on its own
+  for those. A test that was never red is a rubber stamp. Cover the happy path,
+  the edges (empty input, a boundary value, a missing file, a malformed record),
+  and the errors.
+- **The minimum fix.** Write the smallest code that passes; add nothing the spec
+  does not require. Note opportunities for the human instead of building them.
+- **Link the change.** Put new or changed behavior inside a marker that cites
+  the spec. Unmarked behavior fails the coverage check.
+- **Verify, then commit.** Run the repo's full checks (`npm test` = typecheck +
+  lint + `node --test`) on every target, not only the host. A spec change, a code
+  change, and a link change belong in the same commit. Commit between steps; do
+  not stop between steps unless there is a real decision point for the human.
 - The agent captures the human's intent in the specs and the code. The specs
   exist so that intent is preserved. The agent reviews the specs; the human does
   not review specs.
-- Commit between steps. Do not stop between steps unless there is a real
-  decision point for the human.
-- Drift is the spec layer. Review each closure diff before accepting; never
-  accept a closure you have not read.
+- Drift is the spec layer. Review, then accept: read each closure diff before
+  accepting it, and decide whether the code, the spec, or the link is wrong.
+  Review one closure per pass, never batch, and review your own closures.
