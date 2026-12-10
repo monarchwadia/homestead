@@ -85,6 +85,7 @@ window.homestead.onConfirm(async (message) => {
 // d~start(+app_bridge_shell, :sandbox.app_bridge)
 frame.addEventListener("load", async () => {
   const state = await window.homestead.getState(appId);
+  const capabilities = await window.homestead.appCapabilities(appId);
   const channel = new MessageChannel();
   framePort = channel.port1;
   framePort.onmessage = async (event) => {
@@ -99,13 +100,12 @@ frame.addEventListener("load", async () => {
       framePort.postMessage({ type: "confirm-result", id: message.id, ok: result.ok, error: result.error });
     } else if (message.type === "capability") {
       try {
-        const granted = await window.homestead.requestCapability(message.name);
-        framePort.postMessage({ type: "capability-result", id: message.id, ok: granted === true });
+        const capabilityState = await window.homestead.requestCapability(message.name);
+        framePort.postMessage({ type: "capability-result", id: message.id, state: capabilityState });
       } catch (error) {
         framePort.postMessage({
           type: "capability-result",
           id: message.id,
-          ok: false,
           error: String((error && error.message) || error),
         });
       }
@@ -125,14 +125,21 @@ frame.addEventListener("load", async () => {
       window.homestead.appError(appId, message.message);
     }
   };
-  frame.contentWindow.postMessage({ type: "homestead:port", state, app: { id: appId, name: appName } }, "*", [
-    channel.port2,
-  ]);
+  frame.contentWindow.postMessage(
+    { type: "homestead:port", state, capabilities, app: { id: appId, name: appName } },
+    "*",
+    [channel.port2],
+  );
 });
 
 window.homestead.onInvoke((message) => {
   if (!framePort) return;
   framePort.postMessage({ type: "invoke", id: message.id, action: message.action, input: message.input });
+});
+
+window.homestead.onCapabilityChanged((message) => {
+  if (!framePort) return;
+  framePort.postMessage({ type: "capability-changed", name: message.name, state: message.state });
 });
 // d~end(+app_bridge_shell)
 

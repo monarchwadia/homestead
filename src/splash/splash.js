@@ -413,24 +413,24 @@ function showNextPermission() {
   sheet.append(el("p", { textContent: `${request.appName} wants to ${capability}.` }));
   const deny = el("button", { type: "button", textContent: "Deny" });
   const allow = el("button", { className: "primary", type: "button", textContent: "Allow" });
-  deny.addEventListener("click", () => finishPermission(false));
-  allow.addEventListener("click", () => finishPermission(true));
+  deny.addEventListener("click", () => finishPermission("deny"));
+  allow.addEventListener("click", () => finishPermission("allow"));
   sheet.append(el("div", { className: "row" }, [deny, allow]));
   permissionDialog.append(sheet);
   permissionDialog.showModal();
 }
 
-function finishPermission(ok) {
+function finishPermission(decision) {
   const id = pendingPermissionId;
   pendingPermissionId = null;
   if (permissionDialog.open) permissionDialog.close();
-  if (id) window.homestead.permissionResult({ id, ok });
+  if (id) window.homestead.permissionResult({ id, decision });
   if (permissionQueue.length) setTimeout(showNextPermission, 0);
 }
 
 permissionDialog.addEventListener("cancel", (event) => {
   event.preventDefault();
-  finishPermission(false);
+  finishPermission("dismiss");
 });
 // d~end(+permission_prompt)
 

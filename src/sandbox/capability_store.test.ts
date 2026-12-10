@@ -11,43 +11,62 @@ function tempFile(): string {
   return path.join(dir, "capabilities.json");
 }
 
-test("writes and reads grants", () => {
+test("writes and reads grants and denials", () => {
   const file = tempFile();
-  writeCapabilities(file, { garden: ["capture.screen"] });
-  assert.deepEqual(readCapabilities(file), { garden: ["capture.screen"] });
+  writeCapabilities(file, {
+    granted: { garden: ["capture.screen"] },
+    denied: { trader: ["capture.screen"] },
+  });
+  assert.deepEqual(readCapabilities(file), {
+    granted: { garden: ["capture.screen"] },
+    denied: { trader: ["capture.screen"] },
+  });
 });
 
-test("drops unknown capabilities, unsafe ids, non-arrays, and duplicates", () => {
+test("migrates the old grant-only format", () => {
+  const file = tempFile();
+  fs.writeFileSync(file, JSON.stringify({ garden: ["capture.screen"] }));
+  assert.deepEqual(readCapabilities(file), {
+    granted: { garden: ["capture.screen"] },
+    denied: {},
+  });
+});
+
+test("drops unknown and unsafe entries in both maps", () => {
   const file = tempFile();
   fs.writeFileSync(
     file,
     JSON.stringify({
-      garden: ["capture.screen", "network", "capture.screen"],
-      "Bad Id": ["capture.screen"],
-      "../x": ["capture.screen"],
-      trader: "capture.screen",
+      version: 2,
+      granted: { garden: ["capture.screen", "network"], "Bad Id": ["capture.screen"] },
+      denied: { trader: ["capture.screen", "capture.screen"], "../x": ["capture.screen"] },
     }),
   );
-  assert.deepEqual(readCapabilities(file), { garden: ["capture.screen"] });
+  assert.deepEqual(readCapabilities(file), {
+    granted: { garden: ["capture.screen"] },
+    denied: { trader: ["capture.screen"] },
+  });
 });
 
 test("a corrupt file reads as empty", () => {
   const file = tempFile();
   fs.writeFileSync(file, "{ not json");
-  assert.deepEqual(readCapabilities(file), {});
+  assert.deepEqual(readCapabilities(file), { granted: {}, denied: {} });
 });
 
 test("a missing file reads as empty", () => {
-  assert.deepEqual(readCapabilities(tempFile()), {});
+  assert.deepEqual(readCapabilities(tempFile()), { granted: {}, denied: {} });
 });
 
 test("a registry round-trips through the file", () => {
   const file = tempFile();
   const registry = new CapabilityRegistry();
   registry.grant("garden", "capture.screen");
+  registry.deny("trader", "capture.screen");
   writeCapabilities(file, registry.snapshot());
 
   const restored = new CapabilityRegistry();
   restored.restore(readCapabilities(file));
   assert.equal(restored.isGranted("garden", "capture.screen"), true);
+  assert.equal(restored.isDenied("trader", "capture.screen"), true);
 });

@@ -120,8 +120,16 @@ export class App {
     return this.registry.isGranted(this.id, capability);
   }
 
+  isDenied(capability: unknown): boolean {
+    return this.registry.isDenied(this.id, capability);
+  }
+
   grant(capability: unknown): void {
     this.registry.grant(this.id, capability);
+  }
+
+  deny(capability: unknown): void {
+    this.registry.deny(this.id, capability);
   }
 
   revoke(capability: unknown): void {
@@ -130,6 +138,10 @@ export class App {
 
   granted(): Capability[] {
     return this.registry.grantedFor(this.id);
+  }
+
+  denied(): Capability[] {
+    return this.registry.deniedFor(this.id);
   }
 
   contract(): unknown {

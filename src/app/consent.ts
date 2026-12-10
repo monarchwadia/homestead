@@ -5,7 +5,9 @@ export type PermissionRequest = {
   capability: string;
 };
 
-type Pending = { resolve: (ok: boolean) => void };
+export type PermissionDecision = "allow" | "deny" | "dismiss";
+
+type Pending = { resolve: (decision: PermissionDecision) => void };
 
 type ConsentOptions = {
   isTrusted: (sender: unknown) => boolean;
@@ -26,7 +28,7 @@ export class ConsentBroker {
     this.makeId = options.makeId ?? (() => `${Date.now()}-${Math.random().toString(16).slice(2)}`);
   }
 
-  request(appId: string, appName: string, capability: string): Promise<boolean> {
+  request(appId: string, appName: string, capability: string): Promise<PermissionDecision> {
     const id = this.makeId();
     return new Promise((resolve) => {
       this.pending.set(id, { resolve });
@@ -34,17 +36,19 @@ export class ConsentBroker {
     });
   }
 
-  resolve(sender: unknown, message: { id: string; ok: boolean }): boolean {
+  resolve(sender: unknown, message: { id: string; decision?: unknown }): boolean {
     if (!this.isTrusted(sender)) return false;
+    if (message.decision !== "allow" && message.decision !== "deny") return false;
     const pending = this.pending.get(message.id);
     if (!pending) return false;
     this.pending.delete(message.id);
-    pending.resolve(message.ok === true);
+    pending.resolve(message.decision);
     return true;
   }
 
+  // Dismissing the prompt is not a permanent denial; the app may ask again.
   denyAll(): void {
-    for (const pending of this.pending.values()) pending.resolve(false);
+    for (const pending of this.pending.values()) pending.resolve("dismiss");
     this.pending.clear();
   }
 }

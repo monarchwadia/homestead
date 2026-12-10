@@ -13,6 +13,10 @@ contextBridge.exposeInMainWorld("homestead", {
   invokeResult: (message) => ipcRenderer.send("homestead:invoke-result", message),
   getState: (app) => ipcRenderer.invoke("homestead:get-state", app),
   setState: (app, key, value) => ipcRenderer.invoke("homestead:set-state", app, key, value),
+  appCapabilities: (app) => ipcRenderer.invoke("homestead:app-capabilities", app),
+  onCapabilityChanged: (handler) => {
+    ipcRenderer.on("homestead:capability-changed", (_event, message) => handler(message));
+  },
   requestCapability: (name) => ipcRenderer.invoke("homestead:request-capability", name),
   saveFile: (name, mimeType, data) => ipcRenderer.invoke("homestead:save-file", name, mimeType, data),
   onConfirm: (handler) => {

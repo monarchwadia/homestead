@@ -13,12 +13,14 @@ import path from "node:path";
 import { App } from "./app.ts";
 import {
   CapabilityRegistry,
+  capabilityStates,
   declaredCapabilities,
   isCapability,
   permissionRows,
+  type Capability,
+  type CapabilityState,
   type PermissionRow,
 } from "../sandbox/capability.ts";
-import type { Capability } from "../sandbox/capability.ts";
 import { readCapabilities, writeCapabilities } from "../sandbox/capability_store.ts";
 import { sanitizeFileName, toBytes } from "../sandbox/save.ts";
 import { ConsentBroker } from "./consent.ts";
@@ -128,6 +130,7 @@ export class Homestead {
     ipcMain.handle("homestead:request-capability", (event, name: unknown) =>
       this.requestCapability(event.sender, name),
     );
+    ipcMain.handle("homestead:app-capabilities", (event) => this.appCapabilityStates(event.sender));
     ipcMain.handle("homestead:app-permissions", (event, appId: unknown) =>
       this.appPermissions(event.sender, appId),
     );
@@ -143,7 +146,7 @@ export class Homestead {
     ipcMain.handle("homestead:save-file", (event, name: unknown, mimeType: unknown, data: unknown) =>
       this.saveFile(event.sender, name, mimeType, data),
     );
-    ipcMain.on("homestead:permission-result", (event, message: { id: string; ok: boolean }) =>
+    ipcMain.on("homestead:permission-result", (event, message: { id: string; decision?: unknown }) =>
       this.resolvePermission(event.sender, message),
     );
     ipcMain.on("homestead:source-pick-result", (event, message: { id: string; sourceId?: string | null }) =>
@@ -267,19 +270,29 @@ export class Homestead {
     return record;
   }
 
-  async requestCapability(sender: WebContents, name: unknown): Promise<boolean> {
+  async requestCapability(sender: WebContents, name: unknown): Promise<CapabilityState> {
     const app = this.appForSender(sender);
     if (!app) throw new Error("Unknown application.");
     if (!isCapability(name)) throw new Error("Unknown capability.");
-    if (app.isGranted(name)) return true;
+    if (app.isGranted(name)) return "approved";
+    if (app.isDenied(name)) return "permanently-denied";
 
-    const granted = await this.consent.request(app.id, app.name, name);
-    if (granted) {
+    const decision = await this.consent.request(app.id, app.name, name);
+    if (decision === "allow") {
       app.grant(name);
       this.saveGrants();
       this.broadcastAppsChanged();
+      this.broadcastCapability(app.id, name, "approved");
+      return "approved";
     }
-    return granted;
+    if (decision === "deny") {
+      app.deny(name);
+      this.saveGrants();
+      this.broadcastAppsChanged();
+      this.broadcastCapability(app.id, name, "permanently-denied");
+      return "permanently-denied";
+    }
+    return "denied";
   }
 
   revokeCapability(sender: WebContents, appId: unknown, capability: unknown): true {
@@ -291,6 +304,7 @@ export class Homestead {
     this.saveGrants();
     this.recording.delete(appId);
     this.broadcastAppsChanged();
+    this.broadcastCapability(appId, capability, "permanently-denied");
 
     const app = this.apps.get(appId);
     if (app?.isOpen()) app.reload();
@@ -336,7 +350,24 @@ export class Homestead {
   appPermissions(sender: WebContents, appId: unknown): PermissionRow[] {
     if (!this.isLauncher(sender)) throw new Error("Only Homestead can read permissions.");
     if (typeof appId !== "string" || !storeGetApp(appId)) throw new Error("Unknown application.");
-    return permissionRows(this.declaredCapabilities(appId), this.registry.grantedFor(appId));
+    return permissionRows(
+      this.declaredCapabilities(appId),
+      this.registry.grantedFor(appId),
+      this.registry.deniedFor(appId),
+    );
+  }
+
+  appCapabilityStates(sender: WebContents): Record<Capability, CapabilityState> {
+    const app = this.appForSender(sender);
+    if (!app) throw new Error("Unknown application.");
+    return capabilityStates(this.registry, app.id);
+  }
+
+  private broadcastCapability(appId: string, capability: Capability, state: CapabilityState): void {
+    this.apps.get(appId)?.window?.webContents.send("homestead:capability-changed", {
+      name: capability,
+      state,
+    });
   }
 
   permissionsOverview(
@@ -348,7 +379,11 @@ export class Homestead {
       .map((record) => ({
         id: record.id,
         name: record.name,
-        rows: permissionRows(this.declaredCapabilities(record.id), this.registry.grantedFor(record.id)),
+        rows: permissionRows(
+          this.declaredCapabilities(record.id),
+          this.registry.grantedFor(record.id),
+          this.registry.deniedFor(record.id),
+        ),
         recording: this.recording.has(record.id) && this.isOpen(record.id),
       }));
   }
@@ -369,6 +404,7 @@ export class Homestead {
     this.registry.grant(appId, capability);
     this.saveGrants();
     this.broadcastAppsChanged();
+    this.broadcastCapability(appId, capability, "approved");
     return true;
   }
 
@@ -383,7 +419,7 @@ export class Homestead {
     return true;
   }
 
-  resolvePermission(sender: WebContents, message: { id: string; ok: boolean }): void {
+  resolvePermission(sender: WebContents, message: { id: string; decision?: unknown }): void {
     this.consent.resolve(sender, message);
   }
 

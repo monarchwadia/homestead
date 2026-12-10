@@ -116,7 +116,7 @@ async function main() {
   const preGrantDisplay = await probeDisplay(frame);
 
   await frame.executeJavaScript(
-    'window.homestead.requestCapability("capture.screen").then(function (ok) { window.__granted = ok; }).catch(function (e) { window.__error = String((e && e.message) || e); }); true',
+    'window.homestead.requestCapability("capture.screen").then(function (state) { window.__capability = state; }).catch(function (e) { window.__error = String((e && e.message) || e); }); true',
     true,
   );
 
@@ -135,7 +135,7 @@ async function main() {
   });
   await forged.loadURL("data:text/html,<title>forged</title>");
   await forged.webContents.executeJavaScript(
-    'window.forge.send("homestead:permission-result", { id: "forged", ok: true }); true',
+    'window.forge.send("homestead:permission-result", { id: "forged", decision: "allow" }); true',
     true,
   );
   await sleep(300);
@@ -147,8 +147,8 @@ async function main() {
     true,
   );
   const appResult = await waitFor("app result", async () => {
-    const value = await frame.executeJavaScript("({ granted: window.__granted, error: window.__error })", true);
-    return value && (value.granted !== undefined || value.error) ? value : undefined;
+    const value = await frame.executeJavaScript("({ state: window.__capability, error: window.__error })", true);
+    return value && (value.state !== undefined || value.error) ? value : undefined;
   });
   const grantedAfterAllow = homestead.isGranted(record.id, "capture.screen");
   const persistedAfterGrant = JSON.parse(fs.readFileSync(grantsFile, "utf-8"));
@@ -244,6 +244,16 @@ async function main() {
   const overviewRecordingAfterRevoke = overviewAfterRevoke.find(
     (entry: { id: string }) => entry.id === "probe",
   )?.recording;
+
+  const reloadedFrame = await waitFor("reloaded frame", () =>
+    appWindow.webContents.mainFrame.frames.find((candidate) => candidate.url.startsWith(`app://${record.id}/`)),
+  );
+  await waitFor("reloaded sdk", () => reloadedFrame.executeJavaScript("Boolean(window.homestead)", true));
+  const deniedState = await reloadedFrame.executeJavaScript(
+    'window.homestead.requestCapability("capture.screen")',
+    true,
+  );
+  const syncState = await reloadedFrame.executeJavaScript('window.homestead.capability("capture.screen")', true);
   const recordingAfterRevoke = await appWindow.webContents
     .executeJavaScript('!document.getElementById("recording").hidden', true)
     .catch(() => true);
@@ -299,6 +309,8 @@ async function main() {
     persistedAfterRevoke,
     recordingAfterRevoke,
     overviewRecordingAfterRevoke,
+    deniedState,
+    syncState,
     subframeDoc,
   };
 }

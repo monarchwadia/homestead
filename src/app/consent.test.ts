@@ -13,7 +13,7 @@ function setup() {
   return { broker, launcher, asked };
 }
 
-test("asks the launcher and resolves when the launcher allows", async () => {
+test("asks the launcher and resolves allow", async () => {
   const { broker, launcher, asked } = setup();
   const pending = broker.request("garden", "Garden", "capture.screen");
   assert.equal(asked.length, 1);
@@ -23,15 +23,15 @@ test("asks the launcher and resolves when the launcher allows", async () => {
     appName: "Garden",
     capability: "capture.screen",
   });
-  assert.equal(broker.resolve(launcher, { id: "id-1", ok: true }), true);
-  assert.equal(await pending, true);
+  assert.equal(broker.resolve(launcher, { id: "id-1", decision: "allow" }), true);
+  assert.equal(await pending, "allow");
 });
 
-test("resolves false when the launcher denies", async () => {
+test("resolves deny", async () => {
   const { broker, launcher } = setup();
   const pending = broker.request("garden", "Garden", "capture.screen");
-  assert.equal(broker.resolve(launcher, { id: "id-1", ok: false }), true);
-  assert.equal(await pending, false);
+  assert.equal(broker.resolve(launcher, { id: "id-1", decision: "deny" }), true);
+  assert.equal(await pending, "deny");
 });
 
 test("a forged sender cannot resolve the request", async () => {
@@ -39,23 +39,31 @@ test("a forged sender cannot resolve the request", async () => {
   const forged = {};
   const pending = broker.request("garden", "Garden", "capture.screen");
 
-  assert.equal(broker.resolve(forged, { id: "id-1", ok: true }), false);
+  assert.equal(broker.resolve(forged, { id: "id-1", decision: "allow" }), false);
 
   // The real launcher still decides, so the forged grant did not take.
-  assert.equal(broker.resolve(launcher, { id: "id-1", ok: false }), true);
-  assert.equal(await pending, false);
+  assert.equal(broker.resolve(launcher, { id: "id-1", decision: "deny" }), true);
+  assert.equal(await pending, "deny");
+});
+
+test("rejects an unknown decision and leaves the request pending", async () => {
+  const { broker, launcher } = setup();
+  const pending = broker.request("garden", "Garden", "capture.screen");
+  assert.equal(broker.resolve(launcher, { id: "id-1", decision: "maybe" }), false);
+  assert.equal(broker.resolve(launcher, { id: "id-1", decision: "allow" }), true);
+  assert.equal(await pending, "allow");
 });
 
 test("ignores an unknown request id", () => {
   const { broker, launcher } = setup();
-  assert.equal(broker.resolve(launcher, { id: "missing", ok: true }), false);
+  assert.equal(broker.resolve(launcher, { id: "missing", decision: "allow" }), false);
 });
 
-test("denyAll resolves every pending request false", async () => {
+test("denyAll resolves every pending request as dismiss", async () => {
   const { broker } = setup();
   const first = broker.request("a", "A", "capture.screen");
   const second = broker.request("b", "B", "capture.screen");
   broker.denyAll();
-  assert.equal(await first, false);
-  assert.equal(await second, false);
+  assert.equal(await first, "dismiss");
+  assert.equal(await second, "dismiss");
 });

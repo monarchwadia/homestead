@@ -8,8 +8,10 @@
   const pendingCapabilities = new Map();
   const pendingSaves = new Map();
   const readyCallbacks = [];
+  const capabilityListeners = [];
   let port = null;
   let state = {};
+  let capabilityStates = {};
   let ready = false;
 
   // d~start(+app_actions_sdk, :sandbox.app_actions)
@@ -80,6 +82,19 @@
   // d~end(+app_confirm_sdk)
 
   // d~start(+app_capability_sdk, :sandbox.capability_consent)
+  function notifyCapability(name, capabilityState) {
+    capabilityStates[name] = capabilityState;
+    for (const listener of capabilityListeners) listener({ name, state: capabilityState });
+  }
+
+  window.homestead.capability = function capability(name) {
+    return capabilityStates[name] || "denied";
+  };
+
+  window.homestead.onCapabilityChange = function onCapabilityChange(callback) {
+    capabilityListeners.push(callback);
+  };
+
   window.homestead.requestCapability = function requestCapability(name) {
     return new Promise((resolve, reject) => {
       if (!port) {
@@ -87,7 +102,8 @@
         return;
       }
       const id = `capability-${Math.random().toString(16).slice(2)}`;
-      pendingCapabilities.set(id, { resolve, reject });
+      pendingCapabilities.set(id, { resolve, reject, name });
+      notifyCapability(name, "waiting");
       port.postMessage({ type: "capability", id, name });
     });
   };
@@ -115,6 +131,7 @@
     }
     port = event.ports[0];
     state = event.data.state || {};
+    capabilityStates = event.data.capabilities || {};
     // d~start(+app_identity_sdk, :sandbox.app_identity)
     window.homestead.app = event.data.app || { id: "", name: "" };
     // d~end(+app_identity_sdk)
@@ -146,8 +163,22 @@
         const pending = pendingCapabilities.get(message.id);
         if (!pending) return;
         pendingCapabilities.delete(message.id);
-        if (message.ok) pending.resolve(true);
-        else pending.reject(new Error(message.error || "Permission denied."));
+        const capabilityState = message.state;
+        if (
+          capabilityState === "approved" ||
+          capabilityState === "denied" ||
+          capabilityState === "permanently-denied"
+        ) {
+          notifyCapability(pending.name, capabilityState);
+          pending.resolve(capabilityState);
+        } else {
+          pending.reject(new Error(message.error || "The capability request failed."));
+        }
+        return;
+      }
+
+      if (message.type === "capability-changed") {
+        if (message.name && message.state) notifyCapability(message.name, message.state);
         return;
       }
 
