@@ -299,3 +299,41 @@ dialog::backdrop {
 .steps li {
   margin-bottom: 0.35rem;
 }
+
+.sheet .source-sheet {
+  width: min(720px, 92vw);
+}
+
+.sheet .source-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.6rem;
+  max-height: 55vh;
+  margin: 0.75rem 0 1rem;
+  overflow: auto;
+}
+
+.sheet .source-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  background: #0d1117;
+  color: #e6edf3;
+  font-size: 0.8rem;
+  text-align: left;
+}
+
+.sheet .source-card:hover {
+  border-color: #3fb0ff;
+}
+
+.sheet .source-card img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #161b22;
+}

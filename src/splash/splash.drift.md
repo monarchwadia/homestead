@@ -55,3 +55,9 @@ The Help card opens a short guide to the four steps: connect, make, open, tell.
 
 The launcher shows a capability prompt as a modal: the app's name, what it wants
 to do, and Allow and Deny. Escape denies. Prompts are shown one at a time.
+
+## source_picker
+
+When an app starts capture, the launcher shows a modal of screens and windows
+with thumbnails. Picking one shares it; Cancel or Escape shares nothing. Only
+one picker is shown at a time.

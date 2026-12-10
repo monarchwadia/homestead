@@ -22,4 +22,8 @@ contextBridge.exposeInMainWorld("homestead", {
     ipcRenderer.on("homestead:permission-request", (_event, message) => handler(message));
   },
   permissionResult: (message) => ipcRenderer.send("homestead:permission-result", message),
+  onSourcePickRequest: (handler) => {
+    ipcRenderer.on("homestead:source-pick-request", (_event, message) => handler(message));
+  },
+  sourcePickResult: (message) => ipcRenderer.send("homestead:source-pick-result", message),
 });

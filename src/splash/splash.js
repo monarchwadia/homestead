@@ -391,7 +391,55 @@ permissionDialog.addEventListener("cancel", (event) => {
 });
 // d~end(+permission_prompt)
 
+// d~start(+source_picker, :splash.source_picker)
+const sourceDialog = document.getElementById("source-dialog");
+const sourceQueue = [];
+let pendingSourceId = null;
+
+function showSourcePicker(request) {
+  sourceQueue.push(request);
+  if (!sourceDialog.open) showNextSource();
+}
+
+function showNextSource() {
+  const request = sourceQueue.shift();
+  if (!request) return;
+  pendingSourceId = request.id;
+  sourceDialog.replaceChildren();
+  const sheet = el("div", { className: "sheet source-sheet" });
+  sheet.append(el("h2", { textContent: "Choose what to share" }));
+  const grid = el("div", { className: "source-grid" });
+  for (const source of request.sources) {
+    const card = el("button", { className: "source-card", type: "button" });
+    card.append(el("img", { src: source.thumbnail, alt: "" }));
+    card.append(el("span", { textContent: source.name }));
+    card.addEventListener("click", () => finishSource(source.id));
+    grid.append(card);
+  }
+  sheet.append(grid);
+  const cancel = el("button", { type: "button", textContent: "Cancel" });
+  cancel.addEventListener("click", () => finishSource(null));
+  sheet.append(el("div", { className: "row" }, [cancel]));
+  sourceDialog.append(sheet);
+  sourceDialog.showModal();
+}
+
+function finishSource(sourceId) {
+  const id = pendingSourceId;
+  pendingSourceId = null;
+  if (sourceDialog.open) sourceDialog.close();
+  if (id) window.homestead.sourcePickResult({ id, sourceId });
+  if (sourceQueue.length) setTimeout(showNextSource, 0);
+}
+
+sourceDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  finishSource(null);
+});
+// d~end(+source_picker)
+
 window.homestead.onPermissionRequest(showPermissionPrompt);
+window.homestead.onSourcePickRequest(showSourcePicker);
 
 window.homestead.version().then((version) => {
   document.getElementById("version").textContent = `v${version}`;

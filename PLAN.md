@@ -180,9 +180,9 @@ Write the test first: watch it fail, then implement until it passes.
 
 ## Current
 
-Slices 1–5 are done: the registry, the App object, the consent round-trip, and
-capture gated on the grant with the primary screen auto-selected. The current
-slice is **6 — the trusted source picker**: Homestead draws the source list and
-the chosen source is what the app receives. Network isolation is deferred; no
-capability blocks web access. The WebRTC finding stays in
+Slices 1–6 are done: the registry, the App object, the consent round-trip,
+capture gated on the grant, and the per-capture source picker. The current
+slice is **7 — persist, revoke, reload-kill**: grants persist, the launcher's
+app card revokes, and a revoke reloads the frame. Network isolation is
+deferred; no capability blocks web access. The WebRTC finding stays in
 `sandbox.drift.md#webrtc` for when that is revisited.

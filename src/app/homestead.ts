@@ -13,6 +13,8 @@ import { App } from "./app.ts";
 import { CapabilityRegistry, isCapability } from "../sandbox/capability.ts";
 import { ConsentBroker } from "./consent.ts";
 import type { PermissionRequest } from "./consent.ts";
+import { SourcePicker } from "./source_picker.ts";
+import type { ScreenSource, SourcePickRequest } from "./source_picker.ts";
 import { createAppWindow } from "../sandbox/app_window.ts";
 import { hardenSession } from "../sandbox/security.ts";
 import { registerContentProtocols } from "../sandbox/protocol.ts";
@@ -61,6 +63,10 @@ export class Homestead {
     isTrusted: (sender) => this.splash !== null && sender === this.splash.webContents,
     ask: (request) => this.showPermissionPrompt(request),
   });
+  private readonly picker = new SourcePicker({
+    isTrusted: (sender) => this.splash !== null && sender === this.splash.webContents,
+    ask: (request) => this.showSourcePicker(request),
+  });
 
   registerIpc(): void {
     ipcMain.handle("homestead:version", () => electronApp.getVersion());
@@ -80,6 +86,9 @@ export class Homestead {
     );
     ipcMain.on("homestead:permission-result", (event, message: { id: string; ok: boolean }) =>
       this.resolvePermission(event.sender, message),
+    );
+    ipcMain.on("homestead:source-pick-result", (event, message: { id: string; sourceId?: string | null }) =>
+      this.resolveSourcePick(event.sender, message),
     );
 
     // d~start(+app_devtools, :sandbox.devtools)
@@ -136,8 +145,25 @@ export class Homestead {
         callback(null);
         return;
       }
-      const sources = await desktopCapturer.getSources({ types: ["screen", "window"] });
-      callback(sources.length ? { video: sources[0] } : null);
+
+      const sources = await desktopCapturer.getSources({
+        types: ["screen", "window"],
+        thumbnailSize: { width: 160, height: 90 },
+      });
+      const list: ScreenSource[] = sources.map((source) => ({
+        id: source.id,
+        name: source.name,
+        kind: source.id.startsWith("screen:") ? "screen" : "window",
+        thumbnail: source.thumbnail.toDataURL(),
+      }));
+      if (list.length === 0) {
+        callback(null);
+        return;
+      }
+
+      const chosen = await this.picker.pick(list);
+      const source = sources.find((candidate) => candidate.id === chosen);
+      callback(source ? { video: source } : null);
     });
     return appSession;
   }
@@ -188,6 +214,10 @@ export class Homestead {
     this.consent.resolve(sender, message);
   }
 
+  resolveSourcePick(sender: WebContents, message: { id: string; sourceId?: string | null }): void {
+    this.picker.resolve(sender, message);
+  }
+
   private async ensureLauncher(): Promise<BrowserWindow> {
     const win = this.splash;
     if (win && !win.isDestroyed()) {
@@ -217,6 +247,16 @@ export class Homestead {
       })
       .catch(() => {
         this.consent.denyAll();
+      });
+  }
+
+  private showSourcePicker(request: SourcePickRequest): void {
+    void this.ensureLauncher()
+      .then((win) => {
+        win.webContents.send("homestead:source-pick-request", request);
+      })
+      .catch(() => {
+        this.picker.cancelAll();
       });
   }
 
@@ -425,6 +465,7 @@ export class Homestead {
       if (this.splash === splash) {
         this.splash = null;
         this.consent.denyAll();
+        this.picker.cancelAll();
       }
     });
     return splash;

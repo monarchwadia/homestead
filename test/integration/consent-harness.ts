@@ -50,6 +50,28 @@ async function probeDisplay(frame: WebFrameMain) {
   });
 }
 
+async function waitForSourcePicker(splash: BrowserWindow): Promise<void> {
+  await waitFor("source picker", () =>
+    splash.webContents.executeJavaScript('document.getElementById("source-dialog").open === true', true),
+  );
+}
+
+async function chooseSource(splash: BrowserWindow, index: number): Promise<void> {
+  await waitForSourcePicker(splash);
+  await splash.webContents.executeJavaScript(
+    `document.querySelectorAll("#source-dialog .source-card")[${index}].click(); true`,
+    true,
+  );
+}
+
+async function cancelSource(splash: BrowserWindow): Promise<void> {
+  await waitForSourcePicker(splash);
+  await splash.webContents.executeJavaScript(
+    'document.querySelector("#source-dialog .row button").click(); true',
+    true,
+  );
+}
+
 async function main() {
   homestead.registerIpc();
   const record = homestead.createApp("Probe");
@@ -110,7 +132,13 @@ async function main() {
   });
   const grantedAfterAllow = homestead.isGranted(record.id, "capture.screen");
 
-  const postGrantDisplay = await probeDisplay(frame);
+  const postGrantPromise = probeDisplay(frame);
+  await chooseSource(splash, 0);
+  const postGrantDisplay = await postGrantPromise;
+
+  const cancelPromise = probeDisplay(frame);
+  await cancelSource(splash);
+  const cancelDisplay = await cancelPromise;
 
   // The shell's `frame-src app:` must keep the frame off the shell document.
   try {
@@ -133,7 +161,15 @@ async function main() {
   }
 
   forged.destroy();
-  return { forgedGranted, appResult, grantedAfterAllow, preGrantDisplay, postGrantDisplay, subframeDoc };
+  return {
+    forgedGranted,
+    appResult,
+    grantedAfterAllow,
+    preGrantDisplay,
+    postGrantDisplay,
+    cancelDisplay,
+    subframeDoc,
+  };
 }
 
 app.whenReady().then(async () => {
