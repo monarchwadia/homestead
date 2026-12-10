@@ -132,7 +132,9 @@ files.
 
 `app_invoke` calls one action on one open app. It names the app and the action,
 passes the input, and waits for the action's result. Invoking an app that is not
-open is an error.
+open is an error. An action may take longer than a trivial command — rendering
+video frames or reading a clip — so the wait is generous rather than a few
+seconds; it still fails when the app stops answering.
 
 ## app_read_state
 

@@ -22,7 +22,11 @@ type AppOptions = {
   state: Record<string, unknown>;
   registry: CapabilityRegistry;
   createWindow: (app: App) => BrowserWindow;
+  invokeTimeoutMs?: number;
 };
+
+// An action can render frames or read a clip, so the wait is generous.
+export const INVOKE_TIMEOUT_MS = 30_000;
 
 export class App {
   readonly record: AppRecord;
@@ -32,6 +36,7 @@ export class App {
   private readonly codeDir: string;
   private readonly registry: CapabilityRegistry;
   private readonly createWindow: (app: App) => BrowserWindow;
+  private readonly invokeTimeoutMs: number;
   private readonly state: Record<string, unknown>;
   private readonly pendingResults = new Map<string, PendingResult>();
   private readonly pendingConfirms = new Map<string, (ok: boolean) => void>();
@@ -47,6 +52,7 @@ export class App {
     this.codeDir = options.codeDir;
     this.registry = options.registry;
     this.createWindow = options.createWindow;
+    this.invokeTimeoutMs = options.invokeTimeoutMs ?? INVOKE_TIMEOUT_MS;
     this.state = options.state;
   }
 
@@ -171,7 +177,7 @@ export class App {
       const timer = setTimeout(() => {
         this.pendingResults.delete(id);
         reject(new Error("The application did not answer in time."));
-      }, 5000);
+      }, this.invokeTimeoutMs);
       this.pendingResults.set(id, { resolve, reject, timer });
       win.webContents.send("homestead:invoke", { id, action, input });
     });

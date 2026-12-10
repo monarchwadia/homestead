@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { EventEmitter } from "node:events";
 import { App } from "./app.ts";
+import { INVOKE_TIMEOUT_MS } from "./app.ts";
 import { CapabilityRegistry } from "../sandbox/capability.ts";
 import { readState } from "../store/state.ts";
 import type { BrowserWindow, Session } from "electron";
@@ -34,6 +35,7 @@ function makeApp(
     state?: Record<string, unknown>;
     code?: unknown;
     createWindow?: (app: App) => BrowserWindow;
+    invokeTimeoutMs?: number;
   } = {},
 ) {
   const dir = tempDir("homestead-app-");
@@ -53,6 +55,7 @@ function makeApp(
     codeDir: code,
     state: options.state ?? {},
     registry,
+    invokeTimeoutMs: options.invokeTimeoutMs,
     createWindow:
       options.createWindow ??
       (() => {
@@ -161,3 +164,36 @@ test("invoke rejects an input that does not match the contract", async () => {
   assert.equal(fake.sent.length, 0);
 });
 // d~end(+app_object_test)
+
+// d~start(+invoke_timeout_test, :mcp.app_invoke)
+test("a slow action resolves within the invoke timeout", async () => {
+  const fake = fakeWindow();
+  const { app } = makeApp({
+    code: { actions: { slow: {} } },
+    createWindow: () => fake.win,
+    invokeTimeoutMs: 500,
+  });
+  app.open();
+
+  const pending = app.invoke("slow", {});
+  const sent = fake.sent.find((entry) => entry.channel === "homestead:invoke");
+  assert.ok(sent);
+  setTimeout(() => app.resolveInvoke({ id: sent.message.id, ok: true, value: "done" }), 30);
+  assert.equal(await pending, "done");
+});
+
+test("an action that never answers times out", async () => {
+  const fake = fakeWindow();
+  const { app } = makeApp({
+    code: { actions: { stuck: {} } },
+    createWindow: () => fake.win,
+    invokeTimeoutMs: 20,
+  });
+  app.open();
+  await assert.rejects(() => app.invoke("stuck", {}), /did not answer/i);
+});
+
+test("the default invoke timeout is generous enough for media", () => {
+  assert.ok(INVOKE_TIMEOUT_MS >= 30_000);
+});
+// d~end(+invoke_timeout_test)
