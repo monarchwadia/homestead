@@ -21,19 +21,118 @@ accept a closure you have not read.
 
 ## Where we are
 
-Phases 0 and 1 are done. `src/` is TypeScript, and the app partner cable is in
-place: the bridge and action registry, the store layout, state, confirmation,
-the broken :-) screen, the skill and docs, and the self-documenting screens.
-The specs live in Drift.
+The **capability platform** is done: the registry, the `App` object, consent,
+capture gated on a grant, the source picker, persistence, revoke, capability
+declaration, the write capability, and the recording indicator. See the history
+below.
 
-Now we build the **capability platform**: the machinery that lets a sandboxed
-app request a dangerous capability, a human grant it, and Homestead enforce it.
-This is framework work. The Shorts tool is an app that will sit on top of it,
-and it is not part of this plan.
+Now we build the **media path**: the plumbing that lets a dumb app hand audio
+and video to a harness over MCP, so the harness can drive a recorder and
+annotator. Homestead stays pure plumbing — no model, no API key, no AI inside
+it or inside an app. The harness does the thinking.
 
 ---
 
-## The capability platform
+## The oracle flow
+
+The target is a recorder + annotator: an app records screen and microphone,
+stores the clip, and a harness inspects and edits it. The harness is any MCP
+client (pi is the one we test with). Media never enters the harness's own model
+context — the harness either projects it to images and text, or makes a
+straight API call to a media-capable model ("the oracle") and reads the text
+back.
+
+```
+app (dumb)                  Homestead main (plumbing)         harness / agent
+  │ record A/V → storage          │                                │
+  │                               │ ◀─ MCP: app_invoke(get_clip) ──┤
+  │ ─── { mimeType, data } ──────▶│                                │
+  │                               │ ── MCP: resource(blob) ───────▶│ (saved to a temp path)
+  │                               │                                │── POST ──▶ OpenRouter/Gemini
+  │                               │                                │◀─ transcript / edit JSON
+  │ ◀── app_invoke(set_notes) ────┤ ◀─ MCP: app_invoke(set_notes) ─┤
+```
+
+Two facts from the spikes shape the plumbing:
+
+- **Images are the only media a harness model reads directly.** A multiblock
+  result — text plus several images — flows straight through. The app turns a
+  video into timestamped keyframes and the harness's own model sees them.
+- **Audio and video travel as opaque bytes.** The harness's model cannot read
+  them, so the harness either makes the oracle call itself or hands the media
+  to a tool that does. pi saves a non-image binary `resource` to a temp file and
+  gives the agent its path, which is exactly what the oracle call needs. pi
+  throws away an `audio` block, so Homestead sends A/V as a `resource`, not an
+  `audio` block.
+
+Homestead's job is to carry the bytes faithfully and to give the app a way to
+record audio. It does not call a model.
+
+### The oracle flow at a glance
+
+- `app_invoke(get_clip, …)` returns `{ mimeType, data }`; Homestead routes it as
+  a `resource` block with an extension-bearing URI, so pi writes
+  `/tmp/pi-mcp-*.mp4` and the agent can read it.
+- `app_invoke(get_frames, …)` returns `{ content: [text, image, image, …] }`;
+  Homestead expands it to multiblock MCP content, and the harness's model sees
+  every frame.
+- The agent makes the oracle call (a straight HTTP request) and writes the
+  result back with `app_invoke(set_notes, …)`. The clip is sent once; later
+  questions work from the notes.
+
+---
+
+## Slices
+
+Each slice runs the full loop: spec → red → code → green → review. We write
+only the current increment's spec.
+
+1. **MCP media plumbing.** Multiblock content, MIME-aware routing (image →
+   `image`, audio/video → a `resource` blob with a real extension in the URI),
+   audio/video file reads, and a longer invoke timeout for media actions. Red:
+   unit.
+2. **Audio capture plumbing.** A `capture.mic` capability, the frame's
+   `allow="microphone"`, main gating `media` on the grant, and system-audio
+   loopback on `capture.screen`. Red: unit plus integration.
+3. **Large media.** MCP `resources/read` plus `resource_link`, so a clip too
+   large to inline is pulled only when the harness wants it. Red: unit.
+
+Slice 1 and Slice 2 are the current work. Slice 3 waits until a clip outgrows
+an inline payload.
+
+---
+
+## Slice 1 — increments (current)
+
+Each increment is spec → red → code → green → review → commit.
+
+1. **Multiblock.** The MCP server expands a tool result shaped
+   `{ content: [ … ] }` into several content blocks, and still serializes an
+   ordinary array as one text block. Red: `src/mcp/server.test.ts`.
+2. **MIME routing.** A tool result shaped `{ mimeType, data, uri? }` becomes an
+   `image` block for `image/*` and a `resource` block (inline base64 `blob`)
+   for anything else, with the URI carrying a real extension. Red:
+   `src/mcp/server.test.ts`.
+3. **Media file reads.** `read_app_file` returns audio and video as binary
+   resources instead of reading them as UTF-8 text. Red:
+   `src/mcp/tools.test.ts`.
+4. **Invoke timeout.** An app action that renders frames or reads a clip may
+   take longer than five seconds; the invoke timeout becomes longer. Red:
+   `src/app/app.test.ts`.
+
+## Slice 2 — increments (next)
+
+1. **`capture.mic` capability.** Add it to the registry and the catalog with a
+   consent row. Red: `src/sandbox/capability.test.ts`.
+2. **Microphone in the frame.** `allow="microphone"` on the app iframe, and main
+   allows `media` only when the app is granted `capture.mic`. Red: the shell
+   config test and a unit test of the permission predicate.
+3. **System audio.** `capture.screen` may also carry loopback audio when the
+   platform supports it. Red: integration.
+
+---
+
+## The capability platform (done)
 
 ### Security model
 
@@ -105,38 +204,36 @@ out of scope, so we do not apply it now. The finding is recorded in
 
 ---
 
-## Slices
+## Spike — harness media handling (done)
 
-Each slice runs the full loop: spec → red → code → green → review. We write
-only the current slice's spec.
+Ran a mock MCP server against pi with a vision model. Result: text and images
+pass through, including a multiblock result; `audio` becomes a text placeholder;
+a non-image binary `resource` is saved to a temp file and the agent gets the
+path; `resource_link` names the read tool; text over 20 KB is truncated. This is
+why Slice 1 routes A/V as `resource` and keeps multiblock.
+
+---
+
+## Capability platform slices (done)
 
 1. **Registry as data.** `app → capabilities`, lookup, default-deny, strict
-   capability allowlist. Red: unit.
+   capability allowlist.
 2. **`App` object.** Session, window(s), grants, state, error, and debug;
-   replace the title-based window lookup. Red: unit and lifecycle.
+   replace the title-based window lookup.
 3. **Consent round-trip.** `requestCapability` → launcher prompt (reopening and
-   focusing the launcher if closed) → registry; sender-authenticated grant. Red:
-   grant recorded, deny recorded, forged sender rejected (the keystone). No
-   capability is enforced yet, so nothing can break.
-4. **Capture, default-deny.** Add `allow="display-capture"` and
-   `allow-same-origin` to the app iframe; the shell's `frame-src app:` keeps
-   the frame off `homestead://`. Red: `getDisplayMedia` is rejected without a
-   grant, and a frame navigation to `homestead://` cannot load the shell.
-5. **Capture, grant.** Main auto-selects the primary screen. Red: after a grant,
-   `getDisplayMedia` resolves with a stream.
-6. **Trusted source picker.** Homestead-drawn; no `useSystemPicker`. Red: the
-   chosen source is what the app receives.
-7. **Persist, revoke, reload-kill.** Grants persist; revoke control on the
-   app's card in the launcher; shell-only settings button in the app window's
-   top bar focuses the launcher on that app. Red: a grant survives restart; a
-   revoke mid-stream stops media.
+   focusing the launcher if closed) → registry; sender-authenticated grant.
+4. **Capture, default-deny.** `allow="display-capture"` and `allow-same-origin`
+   on the app iframe; the shell's `frame-src app:` keeps the frame off
+   `homestead://`.
+5. **Capture, grant.** Main auto-selects the primary screen.
+6. **Trusted source picker.** Homestead-drawn; no `useSystemPicker`.
+7. **Persist, revoke, reload-kill.** Grants persist; revoke on the app's card;
+   shell-only settings button in the app window's top bar.
 8. **Capability declaration.** `homestead.json` may request capabilities;
-   declaration is not a grant. Red: unit and integration.
+   declaration is not a grant.
 9. **Write capability.** A save dialog; the app never supplies the path.
-   Reconcile `allow-downloads`. Red: writes, and an arbitrary path is rejected.
-10. **Recording indicator.** App-blind, shell-drawn indicator in the top bar
-    while capture is active. Red: the indicator is present while capture is
-    active, and the app cannot remove it.
+10. **Recording indicator.** App-blind, shell-drawn indicator while capture is
+    active.
 
 ---
 
@@ -149,11 +246,13 @@ Two tiers:
 
 - **Unit** (`node:test`, no Electron): policy and data — registry lookups,
   default-deny, the capability allowlist, the sender-authorization predicate,
-  grant lifecycle, and "declaration is not a grant."
+  grant lifecycle, "declaration is not a grant", MCP content shaping, and media
+  file reads.
 - **Integration** (real Electron): behaviour that depends on Chromium — capture
   denied without a grant, capture works with one, the app frame cannot load
   `homestead://`, a forged sender cannot grant, revoke kills the stream, the app
-  cannot supply a write path, and the indicator cannot be removed.
+  cannot supply a write path, the indicator cannot be removed, and microphone
+  capture gated on `capture.mic`.
 
 Every deny test is paired with a positive control, so a broken app is not
 mistaken for a secure one. The integration harness boots the real wiring, runs
@@ -163,8 +262,8 @@ test-controlled handlers so no OS prompt appears. `npm test` stays fast;
 `npm run test:integration` runs the real-app battery separately.
 
 A small config test reads the shell's iframe and asserts the load-bearing
-attributes: `allow="display-capture"` and `allow-same-origin` present,
-`allow-top-navigation` absent.
+attributes: `allow="display-capture"`, `allow-same-origin`, and
+`allow="microphone"` present; `allow-top-navigation` absent.
 
 Write the test first: watch it fail, then implement until it passes.
 
@@ -173,16 +272,16 @@ Write the test first: watch it fail, then implement until it passes.
 - `node:test`; no new dependencies.
 - Strict input validation; reject anything that is not exactly right.
 - App file writes require the app to be open.
-- Commit between slices; record human feedback in `.feedbacks/`.
+- Homestead stays pure plumbing: no model, no API key, no AI in it or in an app.
+- Commit between increments; record human feedback in `.feedbacks/`.
 - Drift is the spec layer; review each closure diff before accepting it.
 
 ---
 
 ## Current
 
-All slices 1–10 are done: the registry, the App object, consent, capture gated
-on the grant, the source picker, persistence, revoke, capability declaration,
-the write capability, and the recording indicator. The capability platform is
-complete. The Shorts tool is an app built on top, in the normal agent loop and
-outside this plan. Network isolation is deferred; the WebRTC finding stays in
-`sandbox.drift.md#webrtc` for when it is revisited.
+The capability platform is complete. We are building the media path: Slice 1
+(MCP media plumbing) and Slice 2 (audio capture plumbing), increment by
+increment. Slice 3 (large media) waits until a clip outgrows an inline payload.
+Network isolation stays deferred; the WebRTC finding stays in
+`sandbox.drift.md#webrtc`.
