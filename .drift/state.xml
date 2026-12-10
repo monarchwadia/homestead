@@ -84,7 +84,7 @@
     <marker id="app_close_sdk" hash="05cff5e04fde566578482a17d0fbd99e94cc220b" filepath="src/sdk/sdk.js" line="60" endline="68"></marker>
     <marker id="app_confirm_sdk" hash="dc43f41fe43c0518339a97745c80c4c36ea5aa5d" filepath="src/sdk/sdk.js" line="70" endline="82"></marker>
     <marker id="app_create" hash="ed4c14d00517382e27780485e3564d1ee9b053c5" filepath="src/store/index.ts" line="65" endline="106"></marker>
-    <marker id="app_devtools" hash="a3429dcc8630ab5bedbf795e64814eb17ae95655" filepath="src/app/homestead.ts" line="160" endline="162"></marker>
+    <marker id="app_devtools" hash="c732294e91f98a62c77470e6ebe245475c5fa9a3" filepath="src/app/homestead.ts" line="160" endline="162"></marker>
     <marker id="app_error_sdk" hash="b760098b823fb00b01a1a2a14bdead3822b11492" filepath="src/sdk/sdk.js" line="47" endline="58"></marker>
     <marker id="app_export_host" hash="a2680c01bcee160c153212efb534e3550898b45d" filepath="src/store/archive.ts" line="152" endline="159"></marker>
     <marker id="app_health" hash="f4ac682ad4eb3de468de91c3eaa33036ac5ea2f9" filepath="src/store/health.ts" line="6" endline="27"></marker>
