@@ -8,8 +8,13 @@ import path from "node:path";
 const html = fs.readFileSync(path.join(import.meta.dirname, "index.html"), "utf-8");
 
 test("the app frame allows display capture and the microphone", () => {
-  assert.match(html, /allow="[^"]*display-capture[^"]*"/);
-  assert.match(html, /allow="[^"]*microphone[^"]*"/);
+  const allow = /allow="([^"]*)"/.exec(html)?.[1] ?? "";
+  const features = allow
+    .split(";")
+    .map((part) => part.trim().split(/\s+/)[0])
+    .filter(Boolean);
+  assert.ok(features.includes("display-capture"), `display-capture must be its own declaration: ${allow}`);
+  assert.ok(features.includes("microphone"), `microphone must be its own declaration: ${allow}`);
   assert.match(html, /sandbox="[^"]*allow-same-origin[^"]*"/);
 });
 
