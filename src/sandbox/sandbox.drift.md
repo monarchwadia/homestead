@@ -43,8 +43,9 @@ discarded when the window closes. Capturing changes nothing about the app.
 ## app_bridge
 
 Homestead wraps the app frame in an invisible shell. The shell holds a
-`MessagePort` to the frame and relays action calls and results between the frame
-and Homestead's main process. The frame registers an action handler; Homestead
+`MessagePort` to the frame and relays the frame's calls and Homestead's results
+between the frame and the main process — actions, confirmations, file saves, and
+capability requests alike. The frame registers an action handler; Homestead
 forwards a call to it and returns its result.
 
 ## app_actions

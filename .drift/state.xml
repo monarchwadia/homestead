@@ -30,7 +30,7 @@
     <spec id="mcp.write_app_file" hash="62307c4c8835d28ba92999ea7fd9eec555559d33" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="sandbox.action_input" hash="b3b2aacacf4f5160c1840adc1c825854917c4d26" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_actions" hash="f75eeadc4c3e1df588863bf34c2fbdf286a91208" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
-    <spec id="sandbox.app_bridge" hash="1fac7a63fb9d1a98b650fcf7ae15a58e50241efc" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
+    <spec id="sandbox.app_bridge" hash="9a45cc42521bf91854da9555038effd3051afeda" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_close" hash="887a6fd5a3a1fe9886ec4e2f528dd2e409dca111" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_errors" hash="4668ba6b9a4c64c052749771d56251b56d428e91" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_identity" hash="3d13e890d7ee11d0be2646f32ba588ffad87aa98" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
@@ -76,8 +76,8 @@
     <marker id="agent_status" hash="040f8f60a01c7cc2a291a9d5f83d442801f003b5" filepath="src/mcp/status.ts" line="3" endline="10"></marker>
     <marker id="app_actions_sdk" hash="db9db3886b57e5678b3531e6bc5030a2780d9233" filepath="src/sdk/sdk.js" line="17" endline="23"></marker>
     <marker id="app_archive_host" hash="67c33dfc11b99cdbcd6893aa01c92f100d5bf220" filepath="src/store/index.ts" line="169" endline="177"></marker>
-    <marker id="app_bridge_frame" hash="cccc7358b8f83ea081a6c1c024de3fd7fed80651" filepath="src/sdk/sdk.js" line="131" endline="206"></marker>
-    <marker id="app_bridge_shell" hash="b93a7bc36d4e3f232dc19c310784477f4c196bde" filepath="src/shell/shell.js" line="85" endline="144"></marker>
+    <marker id="app_bridge_frame" hash="ed96e0e3ccdfa54de2d85f0fc943885ff0f1107c" filepath="src/sdk/sdk.js" line="131" endline="206"></marker>
+    <marker id="app_bridge_shell" hash="55880f3b0fb088dfbdb6844e789860f8ab25980c" filepath="src/shell/shell.js" line="85" endline="144"></marker>
     <marker id="app_bundle" hash="3bc0811d7cb57ef119aa3eab3b1eead472313c8f" filepath="src/store/archive.ts" line="17" endline="146"></marker>
     <marker id="app_capability_sdk" hash="974162a0952e3a47bdc5710f106bc69b09a1f977" filepath="src/sdk/sdk.js" line="84" endline="114"></marker>
     <marker id="app_card" hash="d8a2e1dce9a90062c62ce85387e00b0bc693a793" filepath="src/store/card.ts" line="11" endline="64"></marker>
