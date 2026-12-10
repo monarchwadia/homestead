@@ -104,8 +104,11 @@ Capturing the screen:
 ```js
 const state = await homestead.requestCapability("capture.screen");
 if (state !== "approved") return;
-const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
 ```
+
+Asking for `audio: true` adds system audio to the same stream; it rides the
+`capture.screen` grant.
 
 The human picks the screen or window in a launcher picker. Cancelling that picker
 rejects `getDisplayMedia` with an abort; treat it as a cancellation, not an

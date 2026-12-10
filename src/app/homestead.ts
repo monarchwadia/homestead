@@ -29,6 +29,7 @@ import { SourcePicker } from "./source_picker.ts";
 import type { ScreenSource, SourcePickRequest } from "./source_picker.ts";
 import { createAppWindow } from "../sandbox/app_window.ts";
 import { hardenSession, allowPermission } from "../sandbox/security.ts";
+import { captureStreams } from "./capture_streams.ts";
 import { registerContentProtocols } from "../sandbox/protocol.ts";
 import {
   listApps as storeListApps,
@@ -210,7 +211,7 @@ export class Homestead {
 
     hardenSession(appSession, allowed);
     registerContentProtocols(appSession);
-    appSession.setDisplayMediaRequestHandler(async (_request, callback) => {
+    appSession.setDisplayMediaRequestHandler(async (request, callback) => {
       if (!allowed("display-capture")) {
         callback(null);
         return;
@@ -238,7 +239,7 @@ export class Homestead {
         this.apps.get(id)?.window?.webContents.send("homestead:recording", { active: true });
         this.broadcastAppsChanged();
       }
-      callback(source ? { video: source } : null);
+      callback(captureStreams(source, request.audioRequested));
     });
     return appSession;
   }

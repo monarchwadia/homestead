@@ -255,3 +255,9 @@ can answer; a result from any other sender is ignored. Cancel, or the launcher
 closing, returns no source and the capture fails with an abort. An app should
 treat that abort as a cancellation, not an error. The chosen source is what the
 app receives.
+
+When the app also asks for audio, Homestead sends loopback system audio
+alongside the screen, so one stream carries both the picture and the sound.
+System audio rides the same `capture.screen` grant: an app that may see the
+screen may hear it too. A platform without loopback audio yields a stream with
+no audio track rather than an error, so there is one code path.
