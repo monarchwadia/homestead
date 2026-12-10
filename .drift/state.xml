@@ -43,6 +43,7 @@
     <spec id="sandbox.debug_capture" hash="8715f361ef139f8b60bfd7e1e2a42a5622a8fb0a" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.devtools" hash="083e270ff0f9ab2f4d09f513f6921bd39abbd4b2" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.local_isolation" hash="d678c6faca4fa2bba5c73b87761bcf6d930a7651" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
+    <spec id="sandbox.permission_answers" hash="fdf3eeedce01e31fb8dbd9d6816d48bd52c06958" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.webrtc" hash="b66969939a7ac891dcef094804968c88dff816b1" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="splash.archives" hash="2e3c1fc2a66f6c9a46e749e9dc9b376e1e67ce13" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.capability_tags" hash="0e670f608fa1d99f3c7fa987cc7b669b66d2eff1" filepath="src/splash/splash.drift.md" line="0"></spec>
@@ -131,6 +132,8 @@
     <marker id="mcp_set_app_card" hash="be08adcdd509c6a6b85f8f84e726ae0f980b7bf7" filepath="src/mcp/tools.ts" line="366" endline="384"></marker>
     <marker id="mcp_skill" hash="be7c4df1233b28acb42985572e7876f38383345a" filepath="src/mcp/tools.ts" line="206" endline="210"></marker>
     <marker id="mcp_write_app_file" hash="0bb708031d6623076a2b658cc942b4056f2cadd2" filepath="src/mcp/tools.ts" line="315" endline="324"></marker>
+    <marker id="permission_answers" hash="f93ce24fb00ea92e0435e42be49940ee6f0b4bb6" filepath="src/sandbox/security.ts" line="5" endline="20"></marker>
+    <marker id="permission_answers_test" hash="af8cbfbf1a6ceecb3478d9f52e8ef65b19b552b9" filepath="src/sandbox/security.test.ts" line="4" endline="32"></marker>
     <marker id="read_app_state_host" hash="ee04aaabbd6cbdcbda4f5bbc798fa7e70d5c4404" filepath="src/app/homestead.ts" line="539" endline="543"></marker>
     <marker id="reload_app_host" hash="6827ac9a6244a89d70de434f27cdfa20bda120c4" filepath="src/app/app.ts" line="99" endline="104"></marker>
     <marker id="screenshot_app_host" hash="c2d5715a3f802f8e5e9c3322c37b7f2f07109e27" filepath="src/app/app.ts" line="218" endline="237"></marker>
@@ -234,6 +237,8 @@
     <edge from="mcp_set_app_card" to="mcp.set_app_card"></edge>
     <edge from="mcp_skill" to="mcp.skill"></edge>
     <edge from="mcp_write_app_file" to="mcp.write_app_file"></edge>
+    <edge from="permission_answers" to="sandbox.permission_answers"></edge>
+    <edge from="permission_answers_test" to="sandbox.permission_answers"></edge>
     <edge from="read_app_state_host" to="mcp.app_read_state"></edge>
     <edge from="reload_app_host" to="mcp.reload_app"></edge>
     <edge from="sandbox.local_isolation" to="sandbox.webrtc"></edge>
