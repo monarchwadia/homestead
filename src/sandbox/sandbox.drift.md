@@ -128,3 +128,49 @@ window: it is webContents-wide, so it covers sub-frames, which the main-world
 patch does not. Pin it to this Electron version and add a regression test
 asserting an app frame gathers no ICE candidates. Residual: behind a UDP-capable
 proxy, WebRTC could still reach a peer; with no proxy, it cannot.
+
+## capture_iframe
+
+`getDisplayMedia` only works from an app frame that is allowed by permissions
+policy and has a real (non-opaque) origin. Measured with the real
+`homestead://shell` → `app://<id>` setup on Electron 45.6.1:
+
+- Sandbox without `allow-same-origin`, no `allow` attribute: rejected with
+  `NotAllowedError` ("disallowed by permissions policy"). The display-media
+  handler is never called.
+- `allow="display-capture"` but still no `allow-same-origin`: rejected with
+  `SecurityError: Invalid security origin`. The handler is never called.
+- `allow-same-origin` but no `allow` attribute: rejected by permissions policy.
+- `allow-same-origin` plus `allow="display-capture"`: works. The handler sees
+  `securityOrigin: "app://<id>/"` and `frameUrl: "app://<id>/index.html"`, and the
+  frame receives a stream.
+
+So the app iframe keeps its other sandbox restrictions but adds
+`allow-same-origin`, and the shell sets `allow="display-capture"` on it. The app
+now has a real origin (`app://<id>`), not an opaque one, so it can use storage in
+its own session.
+
+`allow-same-origin` with `allow-scripts` is only safe while the app origin
+differs from the shell origin. It does: `app://<id>` versus `homestead://shell`.
+To keep it that way, the app frame must never load a `homestead://` document:
+block `homestead://` sub-frame navigations in the session. Otherwise a
+same-origin child could reach the shell and strip its own sandbox.
+
+The app id for the registry comes from `request.securityOrigin` or
+`request.frame.url`.
+
+## capability_registry
+
+The registry is the source of truth for which app may use which capability. It
+is plain data in main: a map from app id to the set of capabilities that app has
+been granted. It starts empty, so every capability is denied until a grant is
+recorded.
+
+Only known capabilities can be granted. A name outside the allowlist is rejected
+and the registry is unchanged. App ids are checked against the same safe-id rule
+the store uses. A grant is idempotent; a revoke of something not granted is a
+no-op; an invalid app id or capability is rejected and leaves the registry
+unchanged.
+
+Main owns the live instance. The registry does not persist yet; persistence
+arrives with the revoke slice.

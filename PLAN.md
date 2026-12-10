@@ -50,7 +50,10 @@ and it is not part of this plan.
 - Network is out of scope. Apps keep the open internet for now. Blocking web
   access is a separate effort; the WebRTC finding is recorded for that day.
 - Capture is direct. The app frame calls `getDisplayMedia`; main decides whether
-  (registry) and what (source), so the app never controls the source.
+  (registry) and what (source), so the app never controls the source. The frame
+  carries `allow="display-capture"` and `allow-same-origin`, and the session
+  blocks `homestead://` sub-frame navigations so the app origin never equals the
+  shell origin.
 - Revocation is coarse. Revoke lives on the app's card in the launcher, and the
   app window's top bar has a shell-only settings button that opens/focuses the
   launcher on that app. Kill = revoke, then reload the app frame.
@@ -71,13 +74,14 @@ and it is not part of this plan.
 
 ---
 
-## Spike — `getDisplayMedia` in sandboxed iframe (next)
+## Spike — `getDisplayMedia` in sandboxed iframe (done)
 
-Before Slice 1, verify whether `navigator.mediaDevices.getDisplayMedia` works
-from the actual `homestead://shell` → sandboxed `app://` iframe setup
-(`sandbox` without `allow-same-origin`, with `allow="display-capture"`). Confirm
-what `request.frame.url` and `securityOrigin` look like in
-`setDisplayMediaRequestHandler`. Time-box: one short check.
+Verified: the frame must have both `allow="display-capture"` and
+`allow-same-origin`. Without `allow-same-origin` the origin is opaque and Chrome
+rejects with `SecurityError: Invalid security origin`; without the `allow`
+attribute it is rejected by permissions policy. With both, the handler sees
+`securityOrigin: app://<id>/` and `frameUrl: app://<id>/index.html`. Finding in
+`sandbox.drift.md#capture_iframe`.
 
 ---
 
@@ -114,7 +118,10 @@ only the current slice's spec.
    focusing the launcher if closed) → registry; sender-authenticated grant. Red:
    grant recorded, deny recorded, forged sender rejected (the keystone). No
    capability is enforced yet, so nothing can break.
-4. **Capture, default-deny.** Red: the frame's `getDisplayMedia` is rejected.
+4. **Capture, default-deny.** Add `allow="display-capture"` and
+   `allow-same-origin` to the app iframe, and block `homestead://` sub-frame
+   navigations. Red: the frame's `getDisplayMedia` is rejected without a grant,
+   and a frame navigation to `homestead://` is blocked.
 5. **Capture, grant.** Main auto-selects the primary screen. Red: after a grant,
    `getDisplayMedia` resolves with a stream.
 6. **Trusted source picker.** Homestead-drawn; no `useSystemPicker`. Red: the
@@ -133,11 +140,37 @@ only the current slice's spec.
 
 ---
 
+## Testing
+
+A spike gathers knowledge and is thrown away. A test proves the feature behaves
+as designed, and it is written fresh for the feature.
+
+Two tiers:
+
+- **Unit** (`node:test`, no Electron): policy and data — registry lookups,
+  default-deny, the capability allowlist, the sender-authorization predicate,
+  grant lifecycle, and "declaration is not a grant."
+- **Integration** (real Electron): behaviour that depends on Chromium — capture
+  denied without a grant, capture works with one, the app frame cannot load
+  `homestead://`, a forged sender cannot grant, revoke kills the stream, the app
+  cannot supply a write path, and the indicator cannot be removed.
+
+Every deny test is paired with a positive control, so a broken app is not
+mistaken for a secure one. The integration harness boots the real wiring, runs
+the attack cases, and prints one JSON result for the `node:test` wrapper to
+assert. It runs once on Linux CI under `xvfb`, with hidden windows and
+test-controlled handlers so no OS prompt appears. `npm test` stays fast; the
+battery runs separately.
+
+A small config test reads the shell's iframe and asserts the load-bearing
+attributes: `allow="display-capture"` and `allow-same-origin` present,
+`allow-top-navigation` absent.
+
+Write the test first: watch it fail, then implement until it passes.
+
 ## Guards
 
 - `node:test`; no new dependencies.
-- Integration tests spawn real Electron, run once on Linux CI via `xvfb`, with
-  test-controlled handlers so no OS prompt appears.
 - Strict input validation; reject anything that is not exactly right.
 - App file writes require the app to be open.
 - Commit between slices; record human feedback in `.feedbacks/`.
@@ -147,8 +180,7 @@ only the current slice's spec.
 
 ## Current
 
-The **`getDisplayMedia` in sandboxed iframe** spike. After it, Slice **1 — the
-registry as data**, then Slice **2 — the `App` object**, then Slice **3 — the
-consent round-trip**. Network isolation is deferred; no capability blocks web
-access. The WebRTC finding stays in `sandbox.drift.md#webrtc` for when that is
-revisited.
+Both spikes are done. The current slice is **1 — the registry as data**, then
+Slice **2 — the `App` object**, then Slice **3 — the consent round-trip**.
+Network isolation is deferred; no capability blocks web access. The WebRTC
+finding stays in `sandbox.drift.md#webrtc` for when that is revisited.
