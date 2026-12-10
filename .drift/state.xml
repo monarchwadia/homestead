@@ -19,7 +19,7 @@
     <spec id="mcp.list_app_files" hash="e5b245125b1664c09d0cc9029862a29590424175" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.list_apps" hash="94d12fdbdeb07fe68e4f1813c62c75f4880210c5" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.port_setting" hash="3ba9db74fa120dad59149a1bbb47d25ab4ff15ec" filepath="src/mcp/mcp.drift.md" line="0"></spec>
-    <spec id="mcp.read_app_file" hash="e4397a38a490b4b381ce439d457fb79fe0923ea2" filepath="src/mcp/mcp.drift.md" line="0"></spec>
+    <spec id="mcp.read_app_file" hash="d793b6bda1ad21589b6fc60e3839d000205fd7b0" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.reload_app" hash="79ea67377eafb22b82d54fa7cda2e81f0725f385" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.screenshot_app" hash="c7ee8bf8ab1b36e99baf089434815ebeab9ad841" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.search_app_files" hash="79fc36ac37e9285b14c3b5e3710093fa01e68db4" filepath="src/mcp/mcp.drift.md" line="0"></spec>
@@ -128,7 +128,8 @@
     <marker id="mcp_path_guard" hash="d0f5ad40e1d162b5a11516d08b5887e4bf4dbe6d" filepath="src/mcp/paths.ts" line="10" endline="31"></marker>
     <marker id="mcp_port" hash="fdbce59f212f79f6f2235beb1a0fb6b877985292" filepath="src/mcp/port.ts" line="6" endline="25"></marker>
     <marker id="mcp_protocol" hash="42d7a4f520458def579517592ff4d135eeb6363b" filepath="src/mcp/server.ts" line="42" endline="105"></marker>
-    <marker id="mcp_read_app_file" hash="a0c3668be22357e914cba9dfdf701f98c79098b8" filepath="src/mcp/tools.ts" line="247" endline="271"></marker>
+    <marker id="mcp_read_app_file" hash="2dcfb874dfd29f5abf900af62f3cbb0fc9f8a5b7" filepath="src/mcp/tools.ts" line="247" endline="271"></marker>
+    <marker id="mcp_read_app_file_test" hash="9bc7a8c5f1b82a5faabebc704a6180356640fece" filepath="src/mcp/tools.test.ts" line="40" endline="69"></marker>
     <marker id="mcp_reload_app" hash="41071b5cb04034fb1e6604c8c116c42bea62d764" filepath="src/mcp/tools.ts" line="419" endline="427"></marker>
     <marker id="mcp_screenshot_app" hash="d04dff61d97799385f66e35d9631d7938b405ee5" filepath="src/mcp/tools.ts" line="429" endline="436"></marker>
     <marker id="mcp_search_app_files" hash="a177f101286608f78e8510b62f0b5fdfb897bbe4" filepath="src/mcp/tools.ts" line="290" endline="313"></marker>
@@ -237,6 +238,7 @@
     <edge from="mcp_port" to="mcp.port_setting"></edge>
     <edge from="mcp_protocol" to="mcp.server"></edge>
     <edge from="mcp_read_app_file" to="mcp.read_app_file"></edge>
+    <edge from="mcp_read_app_file_test" to="mcp.read_app_file"></edge>
     <edge from="mcp_reload_app" to="mcp.reload_app"></edge>
     <edge from="mcp_screenshot_app" to="mcp.screenshot_app"></edge>
     <edge from="mcp_search_app_files" to="mcp.search_app_files"></edge>
