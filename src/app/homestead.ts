@@ -181,6 +181,7 @@ export class Homestead {
     );
   }
 
+  // d~start(+composition_root, :main.composition_root)
   private appFor(record: AppRecord): App {
     const existing = this.apps.get(record.id);
     if (existing) return existing;
@@ -202,6 +203,7 @@ export class Homestead {
     this.apps.set(record.id, app);
     return app;
   }
+  // d~end(+composition_root)
 
   private sessionFor(id: string): Session {
     const appSession = electronSession.fromPartition(`persist:homestead-app-${id}`);
