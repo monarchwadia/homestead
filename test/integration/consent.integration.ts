@@ -30,6 +30,12 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
     preGrantDisplay?: { ok?: boolean; error?: string; tracks?: number };
     postGrantDisplay?: { ok?: boolean; error?: string; tracks?: number };
     cancelDisplay?: { ok?: boolean; error?: string };
+    persistedAfterGrant?: Record<string, string[]>;
+    forgedRevoke?: string;
+    stillGranted?: boolean;
+    markerGone?: boolean;
+    revoked?: boolean;
+    persistedAfterRevoke?: Record<string, unknown>;
     subframeDoc?: { href?: string; hasShellFrame?: boolean; canReadParent?: unknown; error?: string };
     error?: string;
   };
@@ -41,6 +47,12 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
   assert.equal(result.preGrantDisplay?.ok, false);
   assert.equal(result.postGrantDisplay?.ok, true);
   assert.equal(result.cancelDisplay?.ok, false);
+  assert.deepEqual(result.persistedAfterGrant?.probe, ["capture.screen"]);
+  assert.equal(result.forgedRevoke, "rejected");
+  assert.equal(result.stillGranted, true);
+  assert.equal(result.markerGone, true);
+  assert.equal(result.revoked, false);
+  assert.deepEqual(result.persistedAfterRevoke, {});
   assert.equal(result.subframeDoc?.hasShellFrame, false);
   assert.notEqual(result.subframeDoc?.canReadParent, true);
   assert.equal(code, 0);

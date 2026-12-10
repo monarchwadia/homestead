@@ -56,7 +56,8 @@ body {
   border-radius: 999px;
 }
 
-.devtools {
+.devtools,
+.permissions {
   padding: 2px 8px;
   font-family: ui-monospace, monospace;
   font-size: 12px;
@@ -67,7 +68,8 @@ body {
   cursor: pointer;
 }
 
-.devtools:hover {
+.devtools:hover,
+.permissions:hover {
   color: #e6edf3;
   border-color: #3fb0ff;
 }

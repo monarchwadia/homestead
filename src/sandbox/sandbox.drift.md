@@ -173,8 +173,14 @@ the store uses. A grant is idempotent; a revoke of something not granted is a
 no-op; an invalid app id or capability is rejected and leaves the registry
 unchanged.
 
-Main owns the live instance. The registry does not persist yet; persistence
-arrives with the revoke slice.
+Main owns the live instance. Grants persist in `capabilities.json` under
+Homestead's user data: the file is read at boot and written after every grant
+or revoke. Unknown capabilities, unsafe app ids, and malformed entries are
+ignored, so a corrupt file denies everything rather than granting anything.
+
+A revoke is the launcher's. Only its web contents can change the registry. A
+revoke removes the grant, writes the file, and reloads the app's window if it
+is open, which ends the capture.
 
 ## capability_consent
 

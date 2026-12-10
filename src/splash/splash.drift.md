@@ -61,3 +61,10 @@ to do, and Allow and Deny. Escape denies. Prompts are shown one at a time.
 When an app starts capture, the launcher shows a modal of screens and windows
 with thumbnails. Picking one shares it; Cancel or Escape shares nothing. Only
 one picker is shown at a time.
+
+## permissions_sheet
+
+Each application card has a Permissions control. It opens a sheet listing the
+capabilities the app has been granted, each with Revoke, or a message that none
+are granted. The app window's top bar has a Permissions button that opens this
+same sheet for that app.

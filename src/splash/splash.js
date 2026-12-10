@@ -102,7 +102,17 @@ function createAppCard(app) {
     await window.homestead.archiveApp(app.id, true);
     await render();
   });
-  node.append(el("span", { className: "card-actions" }, [edit, travel, archive]));
+  const permissions = el("button", {
+    className: "card-permissions",
+    type: "button",
+    title: "Permissions",
+    textContent: "🔑",
+  });
+  permissions.addEventListener("click", (event) => {
+    event.stopPropagation();
+    openPermissions(current.app.id);
+  });
+  node.append(el("span", { className: "card-actions" }, [permissions, edit, travel, archive]));
   const open = () => window.homestead.openApp(current.app.id);
   node.addEventListener("click", open);
   node.addEventListener("keydown", (event) => {
@@ -437,6 +447,46 @@ sourceDialog.addEventListener("cancel", (event) => {
   finishSource(null);
 });
 // d~end(+source_picker)
+
+// d~start(+permissions_sheet, :splash.permissions_sheet)
+const PERMISSION_LABELS = { "capture.screen": "Screen recording" };
+
+async function openPermissions(appId) {
+  const apps = await window.homestead.listApps();
+  const app = apps.find((entry) => entry.id === appId);
+  const title = app ? app.card.title : appId;
+  openSheet(`Permissions · ${title}`, (sheet, close) => {
+    const list = el("div", { className: "permission-list" });
+    const refresh = async () => {
+      const grants = await window.homestead.appGrants(appId);
+      list.replaceChildren();
+      if (grants.length === 0) {
+        list.append(el("p", { textContent: "No permissions granted." }));
+        return;
+      }
+      for (const capability of grants) {
+        const revoke = el("button", { type: "button", textContent: "Revoke" });
+        revoke.addEventListener("click", async () => {
+          await window.homestead.revokeCapability(appId, capability);
+          await refresh();
+        });
+        list.append(
+          el("div", { className: "permission-row" }, [
+            el("span", { textContent: PERMISSION_LABELS[capability] || capability }),
+            revoke,
+          ]),
+        );
+      }
+    };
+    const closeButton = el("button", { type: "button", textContent: "Close" });
+    closeButton.addEventListener("click", close);
+    sheet.append(list, el("div", { className: "row" }, [closeButton]));
+    refresh();
+  });
+}
+
+window.homestead.onOpenPermissions((message) => openPermissions(message.appId));
+// d~end(+permissions_sheet)
 
 window.homestead.onPermissionRequest(showPermissionPrompt);
 window.homestead.onSourcePickRequest(showSourcePicker);

@@ -13,6 +13,7 @@ const homestead = createHomestead();
 
 app.whenReady().then(() => {
   registerContentProtocols();
+  homestead.start();
   homestead.registerIpc();
   homestead.launch();
   homestead.startAgentServer();

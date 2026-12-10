@@ -49,5 +49,20 @@ export class CapabilityRegistry {
   clear(): void {
     this.grants.clear();
   }
+
+  snapshot(): Record<string, Capability[]> {
+    const grants: Record<string, Capability[]> = {};
+    for (const [app, granted] of this.grants) grants[app] = [...granted];
+    return grants;
+  }
+
+  restore(data: Record<string, Capability[]>): void {
+    this.grants.clear();
+    for (const [app, capabilities] of Object.entries(data)) {
+      for (const capability of capabilities) {
+        this.grant(app, capability);
+      }
+    }
+  }
 }
 // d~end(+capability_registry)

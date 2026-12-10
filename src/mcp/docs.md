@@ -13,8 +13,8 @@ shows the MCP endpoint and its port. The tray is never empty.
 ## Application window
 
 The window for one application. A bar at the top shows "← Homestead", the app's
-name, and a "Sandboxed" badge. Below the bar is the application's own page,
-inside a sandboxed frame.
+name, a "Sandboxed" badge, and a Permissions button. Below the bar is the
+application's own page, inside a sandboxed frame.
 
 ## Confirmation dialog
 

@@ -1,7 +1,7 @@
-// Integration harness for the consent round-trip. Boots the real Homestead,
-// asks for a capability from a real app frame, tries a forged grant first, then
-// lets the launcher allow it. Also checks that capture is denied before the
-// grant, works after it, and that the app frame cannot load the shell document.
+// Integration harness for the capability platform. Boots the real Homestead,
+// asks for capture from a real app frame, tries a forged grant, lets the
+// launcher allow it, picks and cancels a source, checks persistence, tries a
+// forged revoke, revokes through the launcher, and confirms the frame reloaded.
 // Prints one JSON result. Run with:
 //   electron test/integration/consent-harness.ts --no-sandbox ...
 import { app, BrowserWindow, protocol } from "electron";
@@ -17,7 +17,9 @@ protocol.registerSchemesAsPrivileged([
   { scheme: "homestead", privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
-app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "homestead-consent-")));
+const userData = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-consent-"));
+app.setPath("userData", userData);
+const grantsFile = path.join(userData, "capabilities.json");
 
 const homestead = createHomestead();
 
@@ -117,7 +119,6 @@ async function main() {
     true,
   );
   await sleep(300);
-
   const forgedGranted = homestead.isGranted(record.id, "capture.screen");
 
   // The real launcher allows it.
@@ -125,12 +126,12 @@ async function main() {
     'document.querySelector("#permission-dialog button.primary").click(); true',
     true,
   );
-
   const appResult = await waitFor("app result", async () => {
     const value = await frame.executeJavaScript("({ granted: window.__granted, error: window.__error })", true);
     return value && (value.granted !== undefined || value.error) ? value : undefined;
   });
   const grantedAfterAllow = homestead.isGranted(record.id, "capture.screen");
+  const persistedAfterGrant = JSON.parse(fs.readFileSync(grantsFile, "utf-8"));
 
   const postGrantPromise = probeDisplay(frame);
   await chooseSource(splash, 0);
@@ -140,9 +141,56 @@ async function main() {
   await cancelSource(splash);
   const cancelDisplay = await cancelPromise;
 
-  // The shell's `frame-src app:` must keep the frame off the shell document.
+  // A forged revoke from the same non-launcher sender must be rejected.
+  let forgedRevoke = "allowed";
   try {
-    await frame.executeJavaScript('location.href = "homestead://shell/index.html"; true', true);
+    await forged.webContents.executeJavaScript(
+      'window.forge.invoke("homestead:revoke-capability", "probe", "capture.screen")',
+      true,
+    );
+  } catch {
+    forgedRevoke = "rejected";
+  }
+  const stillGranted = homestead.isGranted(record.id, "capture.screen");
+
+  // The real launcher revokes; the open frame must reload.
+  await frame.executeJavaScript('window.__marker = "alive"; true', true);
+  await splash.webContents.executeJavaScript(
+    'window.homestead.revokeCapability("probe", "capture.screen")',
+    true,
+  );
+  let markerGone: boolean;
+  try {
+    markerGone = await waitFor(
+      "reload after revoke",
+      async () => {
+        const current = appWindow.webContents.mainFrame.frames.find((candidate) =>
+          candidate.url.startsWith(`app://${record.id}/`),
+        );
+        if (!current) return undefined;
+        try {
+          const ready = await current.executeJavaScript("Boolean(window.homestead)", true);
+          if (!ready) return undefined;
+          const marker = await current.executeJavaScript("window.__marker", true);
+          return marker === "alive" ? undefined : true;
+        } catch {
+          return undefined;
+        }
+      },
+      5000,
+    );
+  } catch {
+    markerGone = false;
+  }
+  const revoked = homestead.isGranted(record.id, "capture.screen");
+  const persistedAfterRevoke = JSON.parse(fs.readFileSync(grantsFile, "utf-8"));
+
+  // The shell's `frame-src app:` must keep the frame off the shell document.
+  const navFrame = appWindow.webContents.mainFrame.frames.find((candidate) =>
+    candidate.url.startsWith(`app://${record.id}/`),
+  );
+  try {
+    await navFrame?.executeJavaScript('location.href = "homestead://shell/index.html"; true', true);
   } catch {
     // A blocked navigation can also throw from the scripting side.
   }
@@ -168,6 +216,12 @@ async function main() {
     preGrantDisplay,
     postGrantDisplay,
     cancelDisplay,
+    persistedAfterGrant,
+    forgedRevoke,
+    stillGranted,
+    markerGone,
+    revoked,
+    persistedAfterRevoke,
     subframeDoc,
   };
 }
@@ -175,6 +229,7 @@ async function main() {
 app.whenReady().then(async () => {
   try {
     registerContentProtocols();
+    homestead.start();
     homestead.launch();
     const result = await main();
     console.log("CONSENT_RESULT=" + JSON.stringify(result));
