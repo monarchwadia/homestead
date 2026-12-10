@@ -22,6 +22,15 @@ color, fill color, and border color. The editor saves through the same
 validation as the agent's `set_app_card` tool, and a rejection leaves the card
 unchanged.
 
+## capability_tags
+
+Each application card shows a tag for every capability the app declares or has
+been granted. A tag is a pill with a dot, the capability's icon, and its label,
+so the human can read what an app may do without opening it. A granted
+capability's dot is filled; a capability that is granted but not declared gets
+an outline, so an undeclared grant stands out. A capability that is neither
+declared nor granted has no tag.
+
 ## connection
 
 The Connect helper card opens a panel that shows the agent instructions in full:
