@@ -81,7 +81,7 @@ recording; clicking it opens Privacy.
 ## permissions_sheet
 
 Each application card has a Permissions control. It opens a sheet listing the
-capabilities the app declares or holds, each with an On/Off switch and Reset,
-or a message that none are declared. Reset clears both the grant and the denial
-back to unasked. The app window's top bar has a Permissions button that opens
+capabilities the app declares, has been granted, or has been denied, each with
+an On/Off switch and Reset, or a message that none are declared. Reset clears
+both the grant and the denial back to unasked. The app window's top bar has a Permissions button that opens
 this same sheet for that app.

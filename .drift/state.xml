@@ -54,6 +54,7 @@
     <spec id="splash.help" hash="b91fe651c9114eb6cc71180e196505e11e8988e4" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.launch_menu" hash="ea2867a39b4bb86a6a965c77b05831a3c74007ca" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.live_cards" hash="a8afce32243820d971f20149e59877879bad7442" filepath="src/splash/splash.drift.md" line="0"></spec>
+    <spec id="splash.permissions_sheet" hash="1029db2a322042983787f9d508177607ebf6094c" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="store.app_archive" hash="b81d430476ca7fcf68a66783b27d9948155696ca" filepath="src/store/store.drift.md" line="0"></spec>
     <spec id="store.app_bundle" hash="ab595f9eaf8460ea1788d13f5c4bbbd0c88ba52d" filepath="src/store/store.drift.md" line="0"></spec>
     <spec id="store.app_card" hash="95eb91a59504949428d1d2458902353cda6f6700" filepath="src/store/store.drift.md" line="0"></spec>
@@ -144,6 +145,7 @@
     <marker id="mcp_write_app_file" hash="0bb708031d6623076a2b658cc942b4056f2cadd2" filepath="src/mcp/tools.ts" line="315" endline="324"></marker>
     <marker id="permission_answers" hash="f93ce24fb00ea92e0435e42be49940ee6f0b4bb6" filepath="src/sandbox/security.ts" line="5" endline="20"></marker>
     <marker id="permission_answers_test" hash="af8cbfbf1a6ceecb3478d9f52e8ef65b19b552b9" filepath="src/sandbox/security.test.ts" line="4" endline="32"></marker>
+    <marker id="permissions_sheet" hash="eee2464345415976ecc2352d861458192b75cf97" filepath="src/splash/splash.js" line="484" endline="555"></marker>
     <marker id="read_app_state_host" hash="123af8078225624b7e89609c36c47fe37a70cd7a" filepath="src/app/homestead.ts" line="539" endline="543"></marker>
     <marker id="reload_app_host" hash="9006ec9b976a956e6d6fda3b6e321de7cab14bbb" filepath="src/app/app.ts" line="102" endline="107"></marker>
     <marker id="screenshot_app_host" hash="ac47cfb511af2f6a3fc359cc19a7e9f51f0a7002" filepath="src/app/app.ts" line="221" endline="240"></marker>
@@ -257,6 +259,7 @@
     <edge from="mcp_write_app_file" to="mcp.write_app_file"></edge>
     <edge from="permission_answers" to="sandbox.permission_answers"></edge>
     <edge from="permission_answers_test" to="sandbox.permission_answers"></edge>
+    <edge from="permissions_sheet" to="splash.permissions_sheet"></edge>
     <edge from="read_app_state_host" to="mcp.app_read_state"></edge>
     <edge from="reload_app_host" to="mcp.reload_app"></edge>
     <edge from="sandbox.local_isolation" to="sandbox.webrtc"></edge>
