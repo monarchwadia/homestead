@@ -28,7 +28,7 @@ import type { PermissionRequest } from "./consent.ts";
 import { SourcePicker } from "./source_picker.ts";
 import type { ScreenSource, SourcePickRequest } from "./source_picker.ts";
 import { createAppWindow } from "../sandbox/app_window.ts";
-import { hardenSession } from "../sandbox/security.ts";
+import { hardenSession, allowPermission } from "../sandbox/security.ts";
 import { registerContentProtocols } from "../sandbox/protocol.ts";
 import {
   listApps as storeListApps,
@@ -204,8 +204,9 @@ export class Homestead {
 
   private sessionFor(id: string): Session {
     const appSession = electronSession.fromPartition(`persist:homestead-app-${id}`);
-    const allowed = (permission: string) =>
-      permission === "display-capture" && this.apps.get(id)?.isGranted("capture.screen") === true;
+    const isGranted = (capability: string) => this.apps.get(id)?.isGranted(capability) === true;
+    const allowed = (permission: string, mediaTypes: string[] = []) =>
+      allowPermission(isGranted, permission, mediaTypes);
 
     hardenSession(appSession, allowed);
     registerContentProtocols(appSession);

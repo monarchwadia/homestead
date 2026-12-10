@@ -1,14 +1,34 @@
 import type { Session } from "electron";
 
+type AllowPermission = (permission: string, mediaTypes: string[]) => boolean;
+
+// d~start(+media_permission, :sandbox.media_permission)
+function allowPermission(
+  isGranted: (capability: string) => boolean,
+  permission: string,
+  mediaTypes: readonly string[] = [],
+): boolean {
+  if (permission === "display-capture") return isGranted("capture.screen");
+  if (permission === "media") {
+    const audio = mediaTypes.includes("audio");
+    const video = mediaTypes.includes("video");
+    return audio && !video && isGranted("capture.mic");
+  }
+  return false;
+}
+// d~end(+media_permission)
+
 // d~start(+harden_session, :sandbox.local_isolation)
-function hardenSession(partitionSession: Session, allowPermission?: (permission: string) => boolean) {
+function hardenSession(partitionSession: Session, allow: AllowPermission = () => false) {
   // No camera, mic, geolocation, notifications, or other capabilities unless a
   // caller allows one.
-  partitionSession.setPermissionRequestHandler((_webContents, permission, callback) => {
-    callback(allowPermission ? allowPermission(permission) : false);
+  partitionSession.setPermissionRequestHandler((_webContents, permission, callback, details) => {
+    const mediaTypes = (details as { mediaTypes?: string[] }).mediaTypes ?? [];
+    callback(allow(permission, mediaTypes));
   });
-  partitionSession.setPermissionCheckHandler((_webContents, permission) => {
-    return allowPermission ? allowPermission(permission) : false;
+  partitionSession.setPermissionCheckHandler((_webContents, permission, _origin, details) => {
+    const mediaType = (details as { mediaType?: string }).mediaType;
+    return allow(permission, mediaType ? [mediaType] : []);
   });
 
   // The application content may reach the open internet, but never the
@@ -64,4 +84,4 @@ function isPrivateHost(host: string): boolean {
   return false;
 }
 
-export { hardenSession };
+export { hardenSession, allowPermission };

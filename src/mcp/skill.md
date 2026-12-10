@@ -111,6 +111,16 @@ The human picks the screen or window in a launcher picker. Cancelling that picke
 rejects `getDisplayMedia` with an abort; treat it as a cancellation, not an
 error.
 
+Recording the microphone is a separate grant:
+
+```js
+const state = await homestead.requestCapability("capture.mic");
+if (state !== "approved") return;
+const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+```
+
+A camera request is always refused; Homestead grants no camera.
+
 Saving a file:
 
 ```js

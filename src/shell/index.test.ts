@@ -7,8 +7,9 @@ import path from "node:path";
 
 const html = fs.readFileSync(path.join(import.meta.dirname, "index.html"), "utf-8");
 
-test("the app frame allows display capture and keeps a real origin", () => {
-  assert.match(html, /allow="display-capture"/);
+test("the app frame allows display capture and the microphone", () => {
+  assert.match(html, /allow="[^"]*display-capture[^"]*"/);
+  assert.match(html, /allow="[^"]*microphone[^"]*"/);
   assert.match(html, /sandbox="[^"]*allow-same-origin[^"]*"/);
 });
 
