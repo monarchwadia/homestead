@@ -7,6 +7,7 @@ const SYSTEM = [
   { key: "connect", icon: "🔌", title: "Connect helper" },
   { key: "help", icon: "🧑‍🌾", title: "Help" },
   { key: "archives", icon: "📦", title: "Archives" },
+  { key: "privacy", icon: "🔒", title: "Privacy" },
 ];
 
 function el(tag, props = {}, children = []) {
@@ -42,6 +43,14 @@ async function render() {
   const apps = (await window.homestead.listApps()).filter((app) => !app.archived);
   const overview = await window.homestead.permissionsOverview().catch(() => []);
   const rowsById = new Map(overview.map((entry) => [entry.id, entry.rows]));
+  const recordingApps = overview.filter((entry) => entry.recording);
+  const chip = document.getElementById("recording-chip");
+  if (recordingApps.length > 0) {
+    chip.hidden = false;
+    chip.textContent = `● Recording: ${recordingApps.map((entry) => entry.name).join(", ")}`;
+  } else {
+    chip.hidden = true;
+  }
   const seen = new Set();
   for (const app of apps) {
     seen.add(app.id);
@@ -75,6 +84,7 @@ function systemCard(card) {
     else if (card.key === "import") openImport();
     else if (card.key === "connect") openConnect();
     else if (card.key === "archives") openArchives();
+    else if (card.key === "privacy") openPrivacy();
     else openHelp();
   });
   return button;
@@ -524,6 +534,75 @@ async function openPermissions(appId) {
 
 window.homestead.onOpenPermissions((message) => openPermissions(message.appId));
 // d~end(+permissions_sheet)
+
+// d~start(+privacy_dashboard, :splash.privacy_dashboard)
+async function openPrivacy() {
+  openSheet("Privacy", (sheet, close) => {
+    const body = el("div", { className: "privacy-list" });
+    const refresh = async () => {
+      const entries = await window.homestead.permissionsOverview();
+      body.replaceChildren();
+
+      const groups = new Map();
+      for (const entry of entries) {
+        for (const row of entry.rows) {
+          if (!row.declared && !row.granted) continue;
+          if (!groups.has(row.name)) groups.set(row.name, { row, apps: [] });
+          groups.get(row.name).apps.push({ entry, row });
+        }
+      }
+      if (groups.size === 0) {
+        body.append(el("p", { textContent: "No app has declared or been granted a capability." }));
+        return;
+      }
+
+      for (const group of groups.values()) {
+        const section = el("section", { className: "privacy-group" });
+        section.append(el("h3", { textContent: `${group.row.icon} ${group.row.label}` }));
+        section.append(el("p", { className: "permission-note", textContent: group.row.description }));
+        for (const { entry, row } of group.apps) {
+          const toggle = el("button", {
+            className: row.granted ? "permission-toggle on" : "permission-toggle",
+            type: "button",
+            textContent: row.granted ? "Allowed" : "Not allowed",
+          });
+          toggle.addEventListener("click", async () => {
+            if (row.granted) await window.homestead.revokeCapability(entry.id, row.name);
+            else await window.homestead.grantCapability(entry.id, row.name);
+            await refresh();
+            await render();
+          });
+          const actions = el("div", { className: "privacy-actions" }, [toggle]);
+          if (entry.recording) {
+            actions.append(el("span", { className: "recording-now", textContent: "● Recording" }));
+            const stop = el("button", { type: "button", textContent: "Stop" });
+            stop.addEventListener("click", async () => {
+              await window.homestead.stopRecording(entry.id);
+              await refresh();
+              await render();
+            });
+            actions.append(stop);
+          }
+          section.append(
+            el("div", { className: "privacy-row" }, [
+              el("span", { className: "privacy-app", textContent: entry.name }),
+              actions,
+            ]),
+          );
+        }
+        body.append(section);
+      }
+    };
+
+    const closeButton = el("button", { type: "button", textContent: "Close" });
+    closeButton.addEventListener("click", close);
+    sheet.append(body, el("div", { className: "row" }, [closeButton]));
+    refresh();
+  });
+}
+// d~end(+privacy_dashboard)
+
+document.getElementById("recording-chip").addEventListener("click", () => openPrivacy());
 
 window.homestead.onPermissionRequest(showPermissionPrompt);
 window.homestead.onSourcePickRequest(showSourcePicker);

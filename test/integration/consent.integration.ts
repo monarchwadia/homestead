@@ -36,6 +36,8 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
     postGrantDisplay?: { ok?: boolean; error?: string; tracks?: number };
     cancelDisplay?: { ok?: boolean; error?: string };
     recordingVisible?: boolean;
+    recordingNow?: boolean;
+    recordingChipVisible?: boolean;
     appCanReachShell?: unknown;
     saveResult?: { canceled?: boolean; filePath?: string };
     saveDefaultPath?: string;
@@ -47,6 +49,7 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
     revoked?: boolean;
     persistedAfterRevoke?: Record<string, unknown>;
     recordingAfterRevoke?: boolean;
+    overviewRecordingAfterRevoke?: boolean;
     subframeDoc?: { href?: string; hasShellFrame?: boolean; canReadParent?: unknown; error?: string };
     error?: string;
   };
@@ -70,6 +73,8 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
   assert.equal(result.saveDefaultPath, "evil.webm");
   assert.equal(result.savedText, "hello");
   assert.equal(result.recordingVisible, true);
+  assert.equal(result.recordingNow, true);
+  assert.equal(result.recordingChipVisible, true);
   assert.notEqual(result.appCanReachShell, true);
   assert.deepEqual(result.persistedAfterGrant?.probe, ["capture.screen"]);
   assert.equal(result.forgedRevoke, "rejected");
@@ -78,6 +83,7 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
   assert.equal(result.revoked, false);
   assert.deepEqual(result.persistedAfterRevoke, {});
   assert.equal(result.recordingAfterRevoke, false);
+  assert.equal(result.overviewRecordingAfterRevoke, false);
   assert.equal(result.subframeDoc?.hasShellFrame, false);
   assert.notEqual(result.subframeDoc?.canReadParent, true);
   assert.equal(code, 0);

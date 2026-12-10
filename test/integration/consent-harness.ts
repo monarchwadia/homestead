@@ -167,6 +167,14 @@ async function main() {
   const recordingVisible = await waitFor("recording badge", () =>
     appWindow.webContents.executeJavaScript('!document.getElementById("recording").hidden', true),
   );
+  const overviewAfterCapture = await splash.webContents.executeJavaScript(
+    'window.homestead.permissionsOverview()',
+    true,
+  );
+  const recordingNow = overviewAfterCapture.find((entry: { id: string }) => entry.id === "probe")?.recording;
+  const recordingChipVisible = await waitFor("recording chip", () =>
+    splash.webContents.executeJavaScript('!document.getElementById("recording-chip").hidden', true),
+  );
   const appCanReachShell = await frame.executeJavaScript(
     '(function () { try { return Boolean(parent.document.getElementById("recording")); } catch (e) { return String(e.name); } })()',
     true,
@@ -229,6 +237,13 @@ async function main() {
     'window.homestead.appPermissions("probe")',
     true,
   );
+  const overviewAfterRevoke = await splash.webContents.executeJavaScript(
+    'window.homestead.permissionsOverview()',
+    true,
+  );
+  const overviewRecordingAfterRevoke = overviewAfterRevoke.find(
+    (entry: { id: string }) => entry.id === "probe",
+  )?.recording;
   const recordingAfterRevoke = await appWindow.webContents
     .executeJavaScript('!document.getElementById("recording").hidden', true)
     .catch(() => true);
@@ -270,6 +285,8 @@ async function main() {
     postGrantDisplay,
     cancelDisplay,
     recordingVisible,
+    recordingNow,
+    recordingChipVisible,
     appCanReachShell,
     saveResult,
     saveDefaultPath: saveState.defaultPath,
@@ -281,6 +298,7 @@ async function main() {
     revoked,
     persistedAfterRevoke,
     recordingAfterRevoke,
+    overviewRecordingAfterRevoke,
     subframeDoc,
   };
 }

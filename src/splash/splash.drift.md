@@ -62,6 +62,13 @@ When an app starts capture, the launcher shows a modal of screens and windows
 with thumbnails. Picking one shares it; Cancel or Escape shares nothing. Only
 one picker is shown at a time.
 
+## privacy_dashboard
+
+The Privacy card opens a platform-wide view grouped by capability: the apps that
+declare or hold it, an On/Off switch per app, and a Stop control for an app that
+is recording now. The tray header shows a recording chip while any app is
+recording; clicking it opens Privacy.
+
 ## permissions_sheet
 
 Each application card has a Permissions control. It opens a sheet listing the

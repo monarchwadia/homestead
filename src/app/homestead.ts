@@ -72,6 +72,7 @@ type HomesteadOptions = { saveDialog?: SaveDialog };
 export class Homestead {
   private readonly registry = new CapabilityRegistry();
   private readonly apps = new Map<string, App>();
+  private readonly recording = new Set<string>();
 
   private agentHost: AgentHost | null = null;
   private agentError: { message: string } | null = null;
@@ -131,6 +132,7 @@ export class Homestead {
       this.appPermissions(event.sender, appId),
     );
     ipcMain.handle("homestead:permissions-overview", (event) => this.permissionsOverview(event.sender));
+    ipcMain.handle("homestead:stop-recording", (event, appId: unknown) => this.stopRecording(event.sender, appId));
     ipcMain.handle("homestead:grant-capability", (event, appId: unknown, capability: unknown) =>
       this.grantCapability(event.sender, appId, capability),
     );
@@ -184,7 +186,11 @@ export class Homestead {
       codeDir: codeDir(record.id),
       state: readState(data),
       registry: this.registry,
-      createWindow: (instance) => createAppWindow(instance.record, instance.session),
+      createWindow: (instance) => {
+        const win = createAppWindow(instance.record, instance.session);
+        win.once("closed", () => this.recording.delete(instance.id));
+        return win;
+      },
     });
     this.apps.set(record.id, app);
     return app;
@@ -221,7 +227,9 @@ export class Homestead {
       const chosen = await this.picker.pick(list);
       const source = sources.find((candidate) => candidate.id === chosen);
       if (source) {
+        this.recording.add(id);
         this.apps.get(id)?.window?.webContents.send("homestead:recording", { active: true });
+        this.broadcastAppsChanged();
       }
       callback(source ? { video: source } : null);
     });
@@ -281,6 +289,7 @@ export class Homestead {
 
     this.registry.revoke(appId, capability);
     this.saveGrants();
+    this.recording.delete(appId);
     this.broadcastAppsChanged();
 
     const app = this.apps.get(appId);
@@ -330,12 +339,27 @@ export class Homestead {
     return permissionRows(this.declaredCapabilities(appId), this.registry.grantedFor(appId));
   }
 
-  permissionsOverview(sender: WebContents): Array<{ id: string; rows: PermissionRow[] }> {
+  permissionsOverview(
+    sender: WebContents,
+  ): Array<{ id: string; name: string; rows: PermissionRow[]; recording: boolean }> {
     if (!this.isLauncher(sender)) throw new Error("Only Homestead can read permissions.");
-    return storeListApps().map((record) => ({
-      id: record.id,
-      rows: permissionRows(this.declaredCapabilities(record.id), this.registry.grantedFor(record.id)),
-    }));
+    return storeListApps()
+      .filter((record) => record.archived !== true)
+      .map((record) => ({
+        id: record.id,
+        name: record.name,
+        rows: permissionRows(this.declaredCapabilities(record.id), this.registry.grantedFor(record.id)),
+        recording: this.recording.has(record.id) && this.isOpen(record.id),
+      }));
+  }
+
+  stopRecording(sender: WebContents, appId: unknown): true {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can stop a capture.");
+    if (typeof appId !== "string" || !storeGetApp(appId)) throw new Error("Unknown application.");
+    this.recording.delete(appId);
+    if (this.isOpen(appId)) this.reloadApp(appId);
+    this.broadcastAppsChanged();
+    return true;
   }
 
   grantCapability(sender: WebContents, appId: unknown, capability: unknown): true {
@@ -460,7 +484,9 @@ export class Homestead {
   // d~end(+read_app_state_host)
 
   reloadApp(id: string): void {
+    this.recording.delete(id);
     this.appForId(id).reload();
+    this.broadcastAppsChanged();
   }
 
   evalApp(id: string, code: string): Promise<unknown> {
