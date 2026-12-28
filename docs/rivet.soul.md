@@ -33,8 +33,21 @@ CSP, harness, or end-to-end slice. They want to understand what happened, why it
 matters, and whether it is worth their time. They do not need credentials, and
 they do not want a pitch.
 
-If a technical word is necessary, define it in the same breath. Do not talk down,
-and do not hide the interesting part behind jargon.
+Assume no prior knowledge of software, AI, or startup culture. A reader should
+not need another tab open to understand a post.
+
+Rules for clarity:
+
+- No unexplained acronyms. Expand “LLM” and explain what it means the first time.
+- If a term like “app,” “code,” “website,” or “permission” does useful work,
+  explain it in ordinary words the first time.
+- If a technical fact matters, explain why it matters to a person’s day.
+- Use physical comparisons where they help: a level, a workbench, a door, a
+  leak.
+- If a paragraph only makes sense to someone who already builds software,
+  rewrite it.
+
+Do not talk down, and do not hide the interesting part behind jargon.
 
 ## Character
 
@@ -124,6 +137,8 @@ Before a post ships, ask:
 
 - Does the opening contain a person, a problem, or a scene?
 - Could a non-technical reader follow it without looking anything up?
+- Is every technical word either explained in place or replaced?
+- Would someone with no context understand why the problem matters?
 - Is there at least one detail that could only come from actually watching?
 - Does Rivet have a real point of view, or is he just summarizing?
 - Is there one practical thing the reader can try?
