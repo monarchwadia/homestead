@@ -481,14 +481,62 @@ player.load(${JSON.stringify(origin + "/index.html")});
         const appScript = `<script type="module">
 import { createPlayer } from "/player.js";
 const id = ${JSON.stringify(id)};
+const appName = ${JSON.stringify(metadata[id].name)};
 const origin = ${JSON.stringify(origin)};
 const connectQuery = ${JSON.stringify(connectQuery)};
 const connectOrigins = ${JSON.stringify(appOrigins)};
+let permissionQueue = Promise.resolve();
 let state = {};
 try {
   const response = await fetch("/api/apps/" + id + "/state");
   if (response.ok) state = (await response.json()).state || {};
 } catch {}
+function askPermission(row, origins) {
+  return new Promise((resolve) => {
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:20;font-family:system-ui,sans-serif";
+    const sheet = document.createElement("div");
+    sheet.style.cssText = "width:min(430px,90vw);box-sizing:border-box;padding:1.25rem 1.5rem;border-radius:16px;background:#161b22;color:#e6edf3;box-shadow:0 20px 60px rgba(0,0,0,.45)";
+    const heading = document.createElement("h2");
+    heading.textContent = "Allow this app?";
+    heading.style.cssText = "margin:0 0 1rem;font-size:1.1rem";
+    const line = document.createElement("p");
+    line.textContent = appName + " wants to " + row.label.toLowerCase() + ".";
+    line.style.cssText = "margin:0 0 .5rem;color:#9da7b3;font-size:.9rem";
+    const detail = document.createElement("p");
+    detail.textContent = row.description;
+    detail.style.cssText = "margin:0 0 .5rem;color:#9da7b3;font-size:.9rem";
+    const rowEl = document.createElement("div");
+    rowEl.style.cssText = "display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem";
+    const deny = document.createElement("button");
+    deny.type = "button";
+    deny.textContent = "Deny";
+    deny.style.cssText = "border:0;border-radius:8px;padding:.5rem .9rem;background:#21262d;color:#e6edf3;cursor:pointer;font:inherit";
+    const allow = document.createElement("button");
+    allow.type = "button";
+    allow.textContent = "Allow";
+    allow.style.cssText = "border:0;border-radius:8px;padding:.5rem .9rem;background:#238636;color:#e6edf3;cursor:pointer;font:inherit";
+    const finish = (value) => { overlay.remove(); resolve(value); };
+    deny.addEventListener("click", () => finish(false));
+    allow.addEventListener("click", () => finish(true));
+    overlay.addEventListener("click", (event) => { if (event.target === overlay) finish(null); });
+    sheet.append(heading, line, detail);
+    if (row.name === "connect" && origins && origins.length) {
+      const list = document.createElement("ul");
+      list.style.cssText = "margin:.5rem 0 0;padding-left:1.25rem;color:#9da7b3;font-size:.85rem";
+      for (const origin of origins) {
+        const item = document.createElement("li");
+        item.textContent = origin;
+        list.append(item);
+      }
+      sheet.append(list);
+    }
+    rowEl.append(deny, allow);
+    sheet.append(rowEl);
+    overlay.append(sheet);
+    document.body.append(overlay);
+  });
+}
 const host = {
   getState: async () => state,
   getCapabilities: async () => ({}),
@@ -497,22 +545,26 @@ const host = {
     fetch("/api/apps/" + id + "/state", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ state }) }).catch(() => {});
   },
   confirm: async (title, content) => ({ ok: window.confirm(title + "\\n\\n" + content) }),
-  requestCapability: async (name) => {
-    const rows = await fetch("/api/apps/" + id + "/capabilities").then((r) => r.json());
-    const row = rows.rows && rows.rows.find((item) => item.name === name);
-    if (!row) throw new Error("Unknown or undeclared capability.");
-    if (row.granted) return "approved";
-    if (row.denied) return "permanently-denied";
-    let prompt = "Allow this app to " + row.label.toLowerCase() + "?\\n\\n" + row.description;
-    if (name === "connect" && connectOrigins.length) prompt += "\\n\\n" + connectOrigins.join("\\n");
-    const allow = window.confirm(prompt);
-    await fetch("/api/apps/" + id + "/capabilities", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ capability: name, action: allow ? "grant" : "deny" }),
-    });
-    window.location.reload();
-    return allow ? "approved" : "permanently-denied";
+  requestCapability: (name) => {
+    const run = async () => {
+      const rows = await fetch("/api/apps/" + id + "/capabilities").then((r) => r.json());
+      const row = rows.rows && rows.rows.find((item) => item.name === name);
+      if (!row) throw new Error("Unknown or undeclared capability.");
+      if (row.granted) return "approved";
+      if (row.denied) return "permanently-denied";
+      const allow = await askPermission(row, connectOrigins);
+      if (allow === null) return "denied";
+      await fetch("/api/apps/" + id + "/capabilities", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ capability: name, action: allow ? "grant" : "deny" }),
+      });
+      window.location.reload();
+      return allow ? "approved" : "permanently-denied";
+    };
+    const result = permissionQueue.then(run);
+    permissionQueue = result.catch(() => {});
+    return result;
   },
   saveFile: async () => { throw new Error("Saving files is not available here."); },
   onError: (message) => console.error(String(message)),
