@@ -45,7 +45,7 @@
     <spec id="sandbox.app_ready" hash="7778cbc621f776f1344bd9e7824fa25b66057d20" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_state" hash="8a50fb127f07c7ba25d6063d07c0c640d1c60d3c" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.capability_catalog" hash="8c5b56cb04f662087aac70d1bcf29993d8c09eac" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
-    <spec id="sandbox.capability_consent" hash="19fe755354e73a5b0a9b21991388b23a4f83fb2e" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
+    <spec id="sandbox.capability_consent" hash="b7dbb03c529b3dfebd56c294fbbe9fccb8984575" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.capability_declaration" hash="caa0d2cb21ae1701cebd14cab101836dd896926b" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.capability_registry" hash="0c7a09087c189670d4c06367541f5b9642420519" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.capture_iframe" hash="673306371d23acad136c506de3577b15bc3f4af5" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
@@ -77,7 +77,7 @@
     <spec id="splash.help" hash="b91fe651c9114eb6cc71180e196505e11e8988e4" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.launch_menu" hash="4c3e50f132fc23142bb44a07a1fa62066c81aee6" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.live_cards" hash="a8afce32243820d971f20149e59877879bad7442" filepath="src/splash/splash.drift.md" line="0"></spec>
-    <spec id="splash.permission_prompt" hash="e6b57280cbe8cbb57fea0561fa1ebfa696739de1" filepath="src/splash/splash.drift.md" line="0"></spec>
+    <spec id="splash.permission_prompt" hash="ff13061d3c907667ed52fd697e5dff605c9f4a54" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.permissions_sheet" hash="1029db2a322042983787f9d508177607ebf6094c" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.privacy_dashboard" hash="0d033b98b35c595d8a6a706d8af5424ef08aec4a" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.source_picker" hash="f3dab5070aa47db6c54fc0f8d1e175490b5d81bc" filepath="src/splash/splash.drift.md" line="0"></spec>
@@ -192,14 +192,14 @@
     <marker id="permission_answers" hash="f93ce24fb00ea92e0435e42be49940ee6f0b4bb6" filepath="src/sandbox/security.ts" line="5" endline="20"></marker>
     <marker id="permission_answers_test" hash="af8cbfbf1a6ceecb3478d9f52e8ef65b19b552b9" filepath="src/sandbox/security.test.ts" line="4" endline="32"></marker>
     <marker id="permission_categories" hash="2be460e7309632bf3975b2bd018984548158aa03" filepath="src/sandbox/capability.ts" line="202" endline="211"></marker>
-    <marker id="permission_prompt" hash="ce79804ca01348b04ddecc9545fa8ff36018963e" filepath="src/splash/splash.js" line="430" endline="489"></marker>
-    <marker id="permissions_sheet" hash="eee2464345415976ecc2352d861458192b75cf97" filepath="src/splash/splash.js" line="538" endline="609"></marker>
+    <marker id="permission_prompt" hash="2089b2cac2eae13a9976878ca5d30e30012a8fcb" filepath="src/splash/splash.js" line="430" endline="488"></marker>
+    <marker id="permissions_sheet" hash="eee2464345415976ecc2352d861458192b75cf97" filepath="src/splash/splash.js" line="537" endline="608"></marker>
     <marker id="player_contract" hash="c83eb101b3cb18f3af92817385bc495282bd41d6" filepath="src/player/player.js" line="2" endline="223"></marker>
     <marker id="player_contract_test" hash="4ceec70e5c59c1b421e516666476a7ca0ecb781c" filepath="src/player/player.test.ts" line="3" endline="336"></marker>
     <marker id="player_load_egg" hash="4235a8995503d33fd42fbf632de2fff629480efc" filepath="src/player/player.js" line="110" endline="121"></marker>
     <marker id="player_load_egg_call" hash="9d7584824713345612a787ba5f5c403d45618b55" filepath="src/player/player.js" line="191" endline="199"></marker>
     <marker id="player_messages_test" hash="e307a30cbf7c7de5597a5541fc88a90fe3b30c59" filepath="src/player/player.test.ts" line="338" endline="492"></marker>
-    <marker id="privacy_dashboard" hash="b7fbf8e912847f6f9d295033c57e2a8fb92ccadc" filepath="src/splash/splash.js" line="611" endline="671"></marker>
+    <marker id="privacy_dashboard" hash="b7fbf8e912847f6f9d295033c57e2a8fb92ccadc" filepath="src/splash/splash.js" line="610" endline="670"></marker>
     <marker id="publish_app_host" hash="b61cff3070b9bd63bf92f05b481a5cfcb7a9bf8d" filepath="src/app/homestead.ts" line="546" endline="604"></marker>
     <marker id="publish_desktop_test" hash="1e63f32f3f172c32bb6887bb9520dd20cedf2a43" filepath="test/integration/publish.integration.ts" line="8" endline="40"></marker>
     <marker id="publish_journey_edge_test" hash="8f73ae20234bc8ae310b53343e22d4614b08931a" filepath="test/integration/publish-journey.integration.ts" line="121" endline="200"></marker>
@@ -212,15 +212,15 @@
     <marker id="server_accounts_test" hash="29f8b8bec69e77d5ac5b796d8f6d3627ab6f083b" filepath="src/server/server.test.ts" line="9" endline="25"></marker>
     <marker id="server_browser_test" hash="724c399da004c3b4b0e45e292d5cf440f833dc3f" filepath="test/integration/server-browser.integration.ts" line="8" endline="62"></marker>
     <marker id="server_capabilities_test" hash="bd2b956d0f3e51d44fd6031c67d14bc4d4006380" filepath="src/server/server.test.ts" line="182" endline="239"></marker>
-    <marker id="server_embed_save" hash="416c2ec7c19072a36cf486614c94c84be122a7f9" filepath="src/server/server.ts" line="594" endline="846"></marker>
+    <marker id="server_embed_save" hash="b7949cd7afaeafe95bfd5a29c346d1f8e6a6401f" filepath="src/server/server.ts" line="594" endline="845"></marker>
     <marker id="server_entrypoint" hash="4b85d58bcc80fefaa69cd939c834910c6b371986" filepath="src/server/main.ts" line="18" endline="88"></marker>
     <marker id="server_entrypoint_test" hash="2953e56623ada46a454e604814ab795841ea6fd6" filepath="src/server/main.test.ts" line="5" endline="59"></marker>
     <marker id="server_publish" hash="ff5bcd2ee4ef9bedd7187dc21f8bd776b5cdd486" filepath="src/server/server.ts" line="160" endline="262"></marker>
     <marker id="server_publish_test" hash="065099626088fe47cce38897d1ed0edf0f9c554a" filepath="src/server/server.test.ts" line="27" endline="179"></marker>
-    <marker id="server_serving" hash="923bf1cd4d0e638c503653810fedcda9038dd47d" filepath="src/server/server.ts" line="305" endline="924"></marker>
+    <marker id="server_serving" hash="2b4cf1c57d5f48d1fe95a9c988025e979cde46fb" filepath="src/server/server.ts" line="305" endline="923"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="37" endline="79"></marker>
-    <marker id="source_picker" hash="0498a3493c0fe5c854a2c080021b35df4b124965" filepath="src/splash/splash.js" line="491" endline="536"></marker>
+    <marker id="source_picker" hash="0498a3493c0fe5c854a2c080021b35df4b124965" filepath="src/splash/splash.js" line="490" endline="535"></marker>
     <marker id="splash_archives" hash="1ed6080e699a5109ffd5d9c74089de4a917277eb" filepath="src/splash/splash.js" line="384" endline="413"></marker>
     <marker id="splash_capability_tags" hash="b66e694a87c96d810ba0f9eb44b0e013aa202fd2" filepath="src/splash/splash.js" line="159" endline="174"></marker>
     <marker id="splash_card_editor" hash="b70520a30730f1cee7a5ea5ff2077b2f2cfdfc0f" filepath="src/splash/splash.js" line="248" endline="307"></marker>

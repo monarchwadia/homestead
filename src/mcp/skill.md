@@ -87,7 +87,7 @@ The states:
 - `waiting` — the prompt is open. `homestead.capability(name)` reports it while
   the request is in flight.
 - `approved` — allowed on this machine.
-- `denied` — the prompt was dismissed. The app may ask again later.
+- `denied` — the human chose deny once. The app may ask again later.
 - `permanently-denied` — the human denied it, or disabled it in Permissions. Do
   not re-prompt or redirect. Point the human at Permissions (the key button in
   the app bar).

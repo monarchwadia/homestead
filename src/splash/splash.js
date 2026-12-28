@@ -484,7 +484,6 @@ function finishPermission(decision) {
 
 permissionDialog.addEventListener("cancel", (event) => {
   event.preventDefault();
-  finishPermission("dismiss");
 });
 // d~end(+permission_prompt)
 

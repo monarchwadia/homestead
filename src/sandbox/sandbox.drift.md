@@ -306,8 +306,9 @@ opened.
 
 Only the launcher can answer the prompt. Always allow grants the capability and
 returns approved. Allow once grants it for the app window and returns approved.
-Deny once and dismissing the prompt (Escape) return denied without recording
-anything, so the app may ask again. Never allow records a permanent denial and
+Deny once returns denied without recording anything, so the app may ask again.
+The prompt cannot be dismissed with Escape or by clicking outside; the human
+must pick one of the four choices. Never allow records a permanent denial and
 returns permanently-denied. An answer from any other sender, an unknown decision,
 or an unknown request id is ignored, and the prompt stays open.
 

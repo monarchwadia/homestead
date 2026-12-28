@@ -45,7 +45,7 @@ Spec: `splash.drift.md#privacy_dashboard`.
 
 A launcher modal naming the app and what it wants to do, with Allow and Deny.
 Deny is a permanent denial until the human turns it back on in Permissions;
-dismissing (Escape) is not permanent. The app cannot answer its own prompt.
+the prompt cannot be dismissed; one of the four choices is required. The app cannot answer its own prompt.
 
 Spec: `sandbox.drift.md#capability_consent`.
 

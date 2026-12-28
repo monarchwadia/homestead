@@ -661,7 +661,6 @@ function askPermission(row, origins) {
     const allowOnce = button("Allow once", "allow-once", false);
     const allow = button("Always allow", "allow", true);
     const finish = (value) => { overlay.remove(); resolve(value); };
-    overlay.addEventListener("click", (event) => { if (event.target === overlay) finish(null); });
     sheet.append(heading, line, detail);
     if (row.name === "connect" && origins && origins.length) {
       const list = document.createElement("ul");
