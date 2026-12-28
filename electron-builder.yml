@@ -24,6 +24,13 @@ files:
 # custom protocol with file URLs, and reads the user's data folders directly.
 asar: false
 
+fileAssociations:
+  - ext: egg
+    name: Homestead Application
+    description: Homestead application
+    role: Editor
+    icon: src/assets/icon.png
+
 # Unsigned for now. Do not look for signing identities.
 mac:
   identity: null

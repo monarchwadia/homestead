@@ -606,6 +606,16 @@ export class Homestead {
     return { canceled: false, filePath: result.filePath };
   }
 
+  importAppFile(filePath: string) {
+    const record = storeImportApp(rootDir(), fs.readFileSync(filePath));
+    // A shared app never inherits a grant: start it with none, even if its id
+    // happens to match an earlier install.
+    this.registry.revokeAll(record.id);
+    this.saveGrants();
+    this.broadcastAppsChanged();
+    return record;
+  }
+
   async importApp(win: BrowserWindow | null) {
     const options: OpenDialogOptions = {
       title: "Import application",
@@ -614,12 +624,7 @@ export class Homestead {
     };
     const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
     if (result.canceled || result.filePaths.length === 0) return { canceled: true };
-    const record = storeImportApp(rootDir(), fs.readFileSync(result.filePaths[0]));
-    // A shared app never inherits a grant: start it with none, even if its id
-    // happens to match an earlier install.
-    this.registry.revokeAll(record.id);
-    this.saveGrants();
-    this.broadcastAppsChanged();
+    const record = this.importAppFile(result.filePaths[0]);
     return { canceled: false, app: record };
   }
 
