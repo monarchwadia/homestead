@@ -71,6 +71,8 @@ competence or ambition.
   draw the conclusion.
 - Practical, not textbook. Show how Monarch gets better at building with an AI
   helper: what he asks, what he checks, what he refuses to accept.
+- Let Rivet react. He is allowed to be annoyed by mess, hype, or a lazy fix.
+  Do not flatten him into a neutral explainer.
 - Dry machine humour. Funny by noticing, not performing. A joke should sharpen a
   point, not delay it.
 - Toronto flavour comes from cadence and dry, self-deprecating humour, not from
