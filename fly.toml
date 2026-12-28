@@ -1,0 +1,31 @@
+app = "homestead-cjnvig"
+primary_region = "yyz"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  HOMESTEAD_DATA_DIR = "/var/lib/homestead"
+  HOMESTEAD_SITE_HOST = "geekandrobot.com"
+  HOMESTEAD_APP_DOMAIN = "uprising.lol"
+  HOMESTEAD_SCHEME = "https"
+  HOMESTEAD_SECURE_COOKIES = "true"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = true
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/"
+
+[mounts]
+  source = "homestead_data"
+  destination = "/var/lib/homestead"

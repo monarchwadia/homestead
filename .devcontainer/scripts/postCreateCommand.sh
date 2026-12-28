@@ -17,10 +17,11 @@ sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libgtk-3-0 libgbm
 sudo mkdir -p /home/node/.pi
 sudo chown -R node:node /home/node/.pi
 
-# setsid is used to run the install script in a non-interactive shell.
-# this is necessary because pi otherwise prompts for user input, causing the devcontainer build to wait indefinitely.
-# but when running the install script in a non-interactive shell, pi's script just continues without prompting for user input.
+# setsid is used to run the install some scripts in a non-interactive shell.
+# this is necessary because they otherwise prompt for user input, causing the devcontainer build to wait indefinitely.
+# but when running the install script in a non-interactive shell, their scripts just continue without prompting for user input.
 setsid -w sh -c 'curl -fsSL https://pi.dev/install.sh | sh'
+setsid -w sh -c 'curl -L https://fly.io/install.sh | sh'
 
 # Install Drift
 curl -fsSL https://raw.githubusercontent.com/SteelSprint/Drift/main/scripts/install.sh | bash
