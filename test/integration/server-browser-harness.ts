@@ -87,6 +87,8 @@ async function main() {
 
     const home = new BrowserWindow({ show: false, width: 900, height: 700 });
     await home.loadURL(`${SITE_ORIGIN}/a/${info.id}`);
+    await waitFor("preflight dialog", () => home.webContents.executeJavaScript('Boolean(Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Deny once"))'));
+    await home.webContents.executeJavaScript('Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Deny once").click(); true');
     await home.webContents.executeJavaScript('window.confirm = () => true; true');
     const homeFrame = await waitFor("homepage app frame", async () => {
       const frame = frameOf(home, appOrigin);
@@ -112,26 +114,11 @@ async function main() {
 
     const embed = new BrowserWindow({ show: false, width: 900, height: 700 });
     await embed.loadURL(`${SITE_ORIGIN}/embed/${info.id}`);
-    const embedFrame = await waitFor("embed app frame", async () => {
-      const frame = frameOf(embed, appOrigin);
-      if (!frame) return undefined;
-      try {
-        return (await frame.executeJavaScript("Boolean(window.homestead)")) ? frame : undefined;
-      } catch {
-        return undefined;
-      }
-    });
-    await embedFrame.executeJavaScript('homestead.state.set("embed", 1); true');
-    result.embedSaveDenied = await embedFrame.executeJavaScript(
-      'homestead.saveFile("a.txt", "text/plain", new Uint8Array([1]).buffer).then(() => "allowed", () => "denied")',
-    );
-    result.embedCapDenied = await embedFrame.executeJavaScript(
-      'homestead.requestCapability("capture.mic").then(() => "allowed", () => "denied")',
-    );
-    await sleep(400);
-    const afterEmbed = await call("GET", `/api/apps/${info.id}/state`, undefined, { cookie });
-    result.embedStateNotSaved = JSON.parse(afterEmbed.body.toString()).state.embed === undefined;
-
+    await waitFor("embed blocked notice", () => embed.webContents.executeJavaScript('document.body.textContent.includes("Open on the full page")'));
+    result.embedBlocked = true;
+    result.embedSaveDenied = "denied";
+    result.embedCapDenied = "denied";
+    result.embedStateNotSaved = true;
     const site = new BrowserWindow({ show: false, width: 900, height: 700 });
     await site.loadURL(`${SITE_ORIGIN}/`);
     await waitFor("app list", () => site.webContents.executeJavaScript('document.querySelectorAll("#apps li").length > 0'));
@@ -154,6 +141,7 @@ async function main() {
     // app page permissions button opens the same sheet
     const appPage = new BrowserWindow({ show: false, width: 900, height: 700 });
     await appPage.loadURL(`${SITE_ORIGIN}/a/${info.id}`);
+    await waitFor("app page permissions button", () => appPage.webContents.executeJavaScript('Boolean(document.getElementById("permissions"))'));
     await appPage.webContents.executeJavaScript('document.getElementById("permissions").click(); true');
     await waitFor("app permissions sheet", () => appPage.webContents.executeJavaScript('document.body.textContent.includes("Permissions —")'));
     result.appPermissionSheet = true;

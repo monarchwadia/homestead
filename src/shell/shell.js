@@ -94,13 +94,22 @@ const host = {
   onError: (message) => window.homestead.appError(appId, String(message)),
 };
 
-if (params.get("status") !== "broken") {
+async function startApp() {
+  const rows = await window.homestead.appPermissionRows();
+  for (const row of rows) {
+    if (!row.declared || row.granted || row.denied) continue;
+    await window.homestead.requestCapability(row.name);
+  }
   player = createPlayer(frame, {
     host,
     app: { id: appId, name: appName },
     appOrigin: `app://${appId}`,
   });
   player.load(`app://${appId}/index.html`);
+}
+
+if (params.get("status") !== "broken") {
+  startApp().catch((error) => window.homestead.appError(appId, String(error)));
 }
 
 window.homestead.onInvoke((message) => {

@@ -31,7 +31,10 @@ and plays the app through the shared player. On `<id>.<app-domain>`, the server
 serves the app's files from its own storage and sends the app content policy
 with inline-script hashes. App files are frameable because an embed page on any
 site may be their ancestor; the boot page remains frameable only by the site. A
-path that escapes the app folder is rejected with 404. An HTML file that loads
+path that escapes the app folder is rejected with 404. On `/a/<id>`, an app with
+any declared capability not yet granted, denied, or temporarily granted opens a
+preflight permissions sheet before the app loads; the app loads only after the
+viewer answers each unresolved capability. An HTML file that loads
 `homestead://sdk/sdk.js` has that address rewritten to the same-origin
 `/__sdk.js`, which serves the SDK.
 
@@ -41,8 +44,8 @@ Embed hosts are play-only and have no save ability. App state is kept in memory
 per page. A `state:set` from an app is accepted in memory only and is not
 persisted; file saves and capability requests are rejected. Embeds never grant
 connect or any other capability, and never receive a signed connect token. If an
-app declares connect, the embed page shows a message linking to the full app
-page instead of loading the app.
+app declares any capability, the embed page shows a message listing it and
+links to the full app page instead of loading the app.
 
 ## homepage_state
 

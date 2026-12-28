@@ -8,6 +8,7 @@ import { normalizeCardPatch, resolveCard } from "../store/card.ts";
 import type { AppCard } from "../store/card.ts";
 import { cspWithInlineScripts, cspWithOrigins } from "../sandbox/csp.ts";
 import {
+  CAPABILITY_INFO,
   connectOrigins,
   declaredCapabilities,
   isCapability,
@@ -580,9 +581,11 @@ export function createServer(options: ServerOptions): http.Server {
       if (method === "GET" && appMatch) {
         const [, kind, id] = appMatch;
         if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
-        if (kind === "embed" && connectOrigins(appContract(id)).length > 0) {
+        const embedDeclared = kind === "embed" ? declaredCapabilities(appContract(id)) : [];
+        if (kind === "embed" && embedDeclared.length > 0) {
           const note = appDescription(appContract(id));
-          const notice = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"></head><body style="display:grid;place-items:center;min-height:100vh;margin:0"><main class="sheet"><h2>Open on the full page</h2><p>${metadata[id].name.replace(/[<>&]/g, "")} needs to connect to external websites, which embeds do not allow.</p>${note ? `<p>${note.replace(/[<>&]/g, "")}</p>` : ""}<p><a href="/a/${id}" target="_blank" rel="noopener">Open full page →</a></p></main></body></html>`;
+          const names = embedDeclared.map((cap) => CAPABILITY_INFO[cap].label).join(", ");
+          const notice = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"></head><body style="display:grid;place-items:center;min-height:100vh;margin:0"><main class="sheet"><h2>Open on the full page</h2><p>${metadata[id].name.replace(/[<>&]/g, "")} asks for permissions (${names.replace(/[<>&]/g, "")}), which embeds do not allow.</p>${note ? `<p>${note.replace(/[<>&]/g, "")}</p>` : ""}<p><a href="/a/${id}" target="_blank" rel="noopener">Open full page →</a></p></main></body></html>`;
           res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'self'; frame-ancestors *", "X-Content-Type-Options": "nosniff" });
           res.end(notice);
           return;
@@ -786,9 +789,28 @@ const host = {
 };
 const permissionsButton = document.getElementById("permissions");
 if (permissionsButton) permissionsButton.addEventListener("click", openPermissions);
-const player = createPlayer(document.getElementById("app"), { host, allowSameOrigin: false, app: { id, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: origin });
-window.__player = player;
-player.load(origin + "/index.html" + connectQuery);
+async function start() {
+  const data = await fetch("/api/apps/" + id + "/capabilities").then((r) => r.json());
+  const unresolved = (data.rows || []).filter((row) => row.declared && !row.granted && !row.denied);
+  let changed = false;
+  for (const row of unresolved) {
+    const decision = await askPermission(row, connectOrigins);
+    if (decision === "allow-once" || decision === "allow" || decision === "deny-forever") {
+      const action = decision === "allow-once" ? "grant-once" : decision === "allow" ? "grant" : "deny";
+      await fetch("/api/apps/" + id + "/capabilities", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ capability: row.name, action }),
+      });
+      changed = true;
+    }
+  }
+  if (changed) { window.location.reload(); return; }
+  const player = createPlayer(document.getElementById("app"), { host, allowSameOrigin: false, app: { id, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: origin });
+  window.__player = player;
+  player.load(origin + "/index.html" + connectQuery);
+}
+start().catch((error) => console.error(String(error)));
 </script>`;
         const script = kind === "embed" ? embedScript : appScript;
         const user = userForApp;

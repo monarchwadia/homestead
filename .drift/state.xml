@@ -63,13 +63,13 @@
     <spec id="sandbox.webrtc" hash="53a2293520951990dc6ea8e7b9c207d94050aeb7" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.write_file" hash="8a396eec0b6b5fda2fbc7bb53641c6e9e5098543" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="server.accounts" hash="5d37f6ecd796a30bf733535f346b2e73d8dc57db" filepath="src/server/server.drift.md" line="0"></spec>
-    <spec id="server.embed_save_policy" hash="ac123fb82f6a29d096e890c7307dea4253c7be0e" filepath="src/server/server.drift.md" line="0"></spec>
+    <spec id="server.embed_save_policy" hash="6e14c50808c89f10248975beab1e14fd9bdf4099" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.entrypoint" hash="e5af5dec95f6729b598f585f87b1691639d80ba2" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage" hash="4e4df83ee3b53191ff637bb73e5ad74701f45d0a" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage_capabilities" hash="02b65fd3a77da19682aaecf75175dc09ccf087b5" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage_state" hash="6f4a071a4eaabc1ade964c81ad74e22cadba52a2" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.publish" hash="a0a952aaf8d8a36ff7e47a98893ed6a9b3f05cf1" filepath="src/server/server.drift.md" line="0"></spec>
-    <spec id="server.serving" hash="6a94948ee42225a644c28c62d29ffe6e355e36ec" filepath="src/server/server.drift.md" line="0"></spec>
+    <spec id="server.serving" hash="621c0ab2dfc6c25d615904479065c31f3029d2a7" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="splash.archives" hash="2e3c1fc2a66f6c9a46e749e9dc9b376e1e67ce13" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.capability_tags" hash="0e670f608fa1d99f3c7fa987cc7b669b66d2eff1" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.card_editor" hash="486bde5ee9b0724d55aee0127993074a07c375d0" filepath="src/splash/splash.drift.md" line="0"></spec>
@@ -103,7 +103,7 @@
     <marker id="app_actions_sdk" hash="db9db3886b57e5678b3531e6bc5030a2780d9233" filepath="src/sdk/sdk.js" line="17" endline="23"></marker>
     <marker id="app_archive_host" hash="67c33dfc11b99cdbcd6893aa01c92f100d5bf220" filepath="src/store/index.ts" line="169" endline="177"></marker>
     <marker id="app_bridge_frame" hash="ed96e0e3ccdfa54de2d85f0fc943885ff0f1107c" filepath="src/sdk/sdk.js" line="131" endline="206"></marker>
-    <marker id="app_bridge_shell" hash="0a5c6cf4582b50e4230cff39abcc017e11ef6ab3" filepath="src/shell/shell.js" line="86" endline="124"></marker>
+    <marker id="app_bridge_shell" hash="33063a675bc003f80db3a0d2c06d6878846d4204" filepath="src/shell/shell.js" line="86" endline="133"></marker>
     <marker id="app_bundle" hash="8ca7005f9312dcbd7900fffefb18044664a9aaca" filepath="src/store/archive.ts" line="17" endline="148"></marker>
     <marker id="app_capability_sdk" hash="974162a0952e3a47bdc5710f106bc69b09a1f977" filepath="src/sdk/sdk.js" line="84" endline="114"></marker>
     <marker id="app_card" hash="d8a2e1dce9a90062c62ce85387e00b0bc693a793" filepath="src/store/card.ts" line="11" endline="64"></marker>
@@ -112,7 +112,7 @@
     <marker id="app_content_policy_hash" hash="e6d1e97a8e9b60aa529678aec94e0fd0b11ab1af" filepath="src/sandbox/csp.ts" line="3" endline="22"></marker>
     <marker id="app_content_policy_hash_test" hash="ed31ed115bb1d89e31083f95a513858fbf57b915" filepath="src/sandbox/csp.test.ts" line="4" endline="31"></marker>
     <marker id="app_create" hash="ed4c14d00517382e27780485e3564d1ee9b053c5" filepath="src/store/index.ts" line="65" endline="106"></marker>
-    <marker id="app_devtools" hash="c732294e91f98a62c77470e6ebe245475c5fa9a3" filepath="src/app/homestead.ts" line="164" endline="166"></marker>
+    <marker id="app_devtools" hash="c732294e91f98a62c77470e6ebe245475c5fa9a3" filepath="src/app/homestead.ts" line="165" endline="167"></marker>
     <marker id="app_error_sdk" hash="b760098b823fb00b01a1a2a14bdead3822b11492" filepath="src/sdk/sdk.js" line="47" endline="58"></marker>
     <marker id="app_export_host" hash="a2680c01bcee160c153212efb534e3550898b45d" filepath="src/store/archive.ts" line="154" endline="161"></marker>
     <marker id="app_health" hash="f4ac682ad4eb3de468de91c3eaa33036ac5ea2f9" filepath="src/store/health.ts" line="6" endline="27"></marker>
@@ -143,7 +143,7 @@
     <marker id="capture_source" hash="4f5c69a4c1674ae43c952782661429601a19b175" filepath="src/app/source_picker.ts" line="18" endline="53"></marker>
     <marker id="capture_streams" hash="8801dbc83136f63867b51a867dd6f438ecd0b101" filepath="src/app/capture_streams.ts" line="1" endline="10"></marker>
     <marker id="capture_streams_test" hash="16bb9e69adbebafa66bd713b58d63f6ffd74c4dc" filepath="src/app/capture_streams.test.ts" line="4" endline="19"></marker>
-    <marker id="composition_root" hash="88297e863742a318931733e94c6f78972b044385" filepath="src/app/homestead.ts" line="188" endline="210"></marker>
+    <marker id="composition_root" hash="88297e863742a318931733e94c6f78972b044385" filepath="src/app/homestead.ts" line="189" endline="211"></marker>
     <marker id="confirm_host" hash="72a09ef8061fdd96329a3ef8d64a0072f76bc89b" filepath="src/app/app.ts" line="202" endline="213"></marker>
     <marker id="connect_declaration" hash="1662f0765ee84ee15bb11bac2af4a945b02974e9" filepath="src/sandbox/capability.ts" line="291" endline="312"></marker>
     <marker id="connect_declaration_test" hash="ab1b8d989e7ca4d35aa807bba5bcc6ae4b50f8e6" filepath="src/sandbox/capability.test.ts" line="227" endline="254"></marker>
@@ -200,24 +200,24 @@
     <marker id="player_load_egg_call" hash="9d7584824713345612a787ba5f5c403d45618b55" filepath="src/player/player.js" line="191" endline="199"></marker>
     <marker id="player_messages_test" hash="e307a30cbf7c7de5597a5541fc88a90fe3b30c59" filepath="src/player/player.test.ts" line="338" endline="492"></marker>
     <marker id="privacy_dashboard" hash="b7fbf8e912847f6f9d295033c57e2a8fb92ccadc" filepath="src/splash/splash.js" line="611" endline="671"></marker>
-    <marker id="publish_app_host" hash="b61cff3070b9bd63bf92f05b481a5cfcb7a9bf8d" filepath="src/app/homestead.ts" line="534" endline="592"></marker>
+    <marker id="publish_app_host" hash="b61cff3070b9bd63bf92f05b481a5cfcb7a9bf8d" filepath="src/app/homestead.ts" line="546" endline="604"></marker>
     <marker id="publish_desktop_test" hash="1e63f32f3f172c32bb6887bb9520dd20cedf2a43" filepath="test/integration/publish.integration.ts" line="8" endline="40"></marker>
     <marker id="publish_journey_edge_test" hash="8f73ae20234bc8ae310b53343e22d4614b08931a" filepath="test/integration/publish-journey.integration.ts" line="121" endline="200"></marker>
     <marker id="publish_journey_test" hash="5a43ab1dfc804bdec1c21fa7c93de20f03ea42e2" filepath="test/integration/publish-journey.integration.ts" line="56" endline="119"></marker>
-    <marker id="read_app_state_host" hash="123af8078225624b7e89609c36c47fe37a70cd7a" filepath="src/app/homestead.ts" line="626" endline="630"></marker>
-    <marker id="recording_indicator" hash="6b776c7cfa6db05e03f97429d8be42a3139bbe61" filepath="src/shell/shell.js" line="126" endline="131"></marker>
+    <marker id="read_app_state_host" hash="123af8078225624b7e89609c36c47fe37a70cd7a" filepath="src/app/homestead.ts" line="643" endline="647"></marker>
+    <marker id="recording_indicator" hash="6b776c7cfa6db05e03f97429d8be42a3139bbe61" filepath="src/shell/shell.js" line="135" endline="140"></marker>
     <marker id="reload_app_host" hash="9006ec9b976a956e6d6fda3b6e321de7cab14bbb" filepath="src/app/app.ts" line="104" endline="109"></marker>
     <marker id="screenshot_app_host" hash="ac47cfb511af2f6a3fc359cc19a7e9f51f0a7002" filepath="src/app/app.ts" line="223" endline="242"></marker>
-    <marker id="server_accounts" hash="61ad776e3f61a0038d14db8a4b467ff202924748" filepath="src/server/server.ts" line="39" endline="93"></marker>
+    <marker id="server_accounts" hash="61ad776e3f61a0038d14db8a4b467ff202924748" filepath="src/server/server.ts" line="40" endline="94"></marker>
     <marker id="server_accounts_test" hash="29f8b8bec69e77d5ac5b796d8f6d3627ab6f083b" filepath="src/server/server.test.ts" line="9" endline="25"></marker>
-    <marker id="server_browser_test" hash="5209c02df1cf7065c23a79a6040dc671afe72ff9" filepath="test/integration/server-browser.integration.ts" line="8" endline="60"></marker>
+    <marker id="server_browser_test" hash="724c399da004c3b4b0e45e292d5cf440f833dc3f" filepath="test/integration/server-browser.integration.ts" line="8" endline="62"></marker>
     <marker id="server_capabilities_test" hash="bd2b956d0f3e51d44fd6031c67d14bc4d4006380" filepath="src/server/server.test.ts" line="182" endline="239"></marker>
-    <marker id="server_embed_save" hash="dbb1c06ef5c50ae9e792e16b6adf579bb3a00984" filepath="src/server/server.ts" line="591" endline="824"></marker>
+    <marker id="server_embed_save" hash="416c2ec7c19072a36cf486614c94c84be122a7f9" filepath="src/server/server.ts" line="594" endline="846"></marker>
     <marker id="server_entrypoint" hash="4b85d58bcc80fefaa69cd939c834910c6b371986" filepath="src/server/main.ts" line="18" endline="88"></marker>
     <marker id="server_entrypoint_test" hash="2953e56623ada46a454e604814ab795841ea6fd6" filepath="src/server/main.test.ts" line="5" endline="59"></marker>
-    <marker id="server_publish" hash="ff5bcd2ee4ef9bedd7187dc21f8bd776b5cdd486" filepath="src/server/server.ts" line="159" endline="261"></marker>
+    <marker id="server_publish" hash="ff5bcd2ee4ef9bedd7187dc21f8bd776b5cdd486" filepath="src/server/server.ts" line="160" endline="262"></marker>
     <marker id="server_publish_test" hash="065099626088fe47cce38897d1ed0edf0f9c554a" filepath="src/server/server.test.ts" line="27" endline="179"></marker>
-    <marker id="server_serving" hash="d056ed432e4347e2af87a2a5d81c703917a10c90" filepath="src/server/server.ts" line="304" endline="902"></marker>
+    <marker id="server_serving" hash="923bf1cd4d0e638c503653810fedcda9038dd47d" filepath="src/server/server.ts" line="305" endline="924"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="37" endline="79"></marker>
     <marker id="source_picker" hash="0498a3493c0fe5c854a2c080021b35df4b124965" filepath="src/splash/splash.js" line="491" endline="536"></marker>
@@ -241,9 +241,9 @@
     <marker id="web_play_egg_test" hash="b4e714fc3e4d540172b30d44e15e5386f83dcb3a" filepath="test/integration/web.integration.ts" line="8" endline="86"></marker>
     <marker id="web_worker" hash="1b45355bffecc183956b84c5e3df2123d146674f" filepath="src/web/sw.js" line="2" endline="119"></marker>
     <marker id="welcome_readme" hash="3efe0bc8af92e12c4e0b1998662359c82785e4cd" filepath="README.md" line="1" endline="77"></marker>
-    <marker id="window" hash="93bea4d2d1a1f6d6d673615682a3049c0068ebd3" filepath="src/app/homestead.ts" line="782" endline="798"></marker>
+    <marker id="window" hash="93bea4d2d1a1f6d6d673615682a3049c0068ebd3" filepath="src/app/homestead.ts" line="799" endline="815"></marker>
     <marker id="write_file" hash="b4d98c4a95ceffceb6d4f2236c50d23f6dca69e8" filepath="src/sandbox/save.ts" line="3" endline="21"></marker>
-    <marker id="write_file_host" hash="db1c644da385e2a865631e379700c5bf41877d42" filepath="src/app/homestead.ts" line="335" endline="358"></marker>
+    <marker id="write_file_host" hash="db1c644da385e2a865631e379700c5bf41877d42" filepath="src/app/homestead.ts" line="336" endline="359"></marker>
     <marker id="write_file_test" hash="53ebb8e5d6d3ce6f52ebb787ce1acb7731a2276d" filepath="src/sandbox/save.test.ts" line="4" endline="30"></marker>
   </markers>
   <edges>

@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld("homestead", {
   getState: (app) => ipcRenderer.invoke("homestead:get-state", app),
   setState: (app, key, value) => ipcRenderer.invoke("homestead:set-state", app, key, value),
   appCapabilities: (app) => ipcRenderer.invoke("homestead:app-capabilities", app),
+  appPermissionRows: () => ipcRenderer.invoke("homestead:app-permission-rows"),
   onCapabilityChanged: (handler) => {
     ipcRenderer.on("homestead:capability-changed", (_event, message) => handler(message));
   },

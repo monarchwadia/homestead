@@ -136,6 +136,7 @@ export class Homestead {
       this.requestCapability(event.sender, name),
     );
     ipcMain.handle("homestead:app-capabilities", (event) => this.appCapabilityStates(event.sender));
+    ipcMain.handle("homestead:app-permission-rows", (event) => this.appPermissionRows(event.sender));
     ipcMain.handle("homestead:app-permissions", (event, appId: unknown) =>
       this.appPermissions(event.sender, appId),
     );
@@ -387,6 +388,17 @@ export class Homestead {
       this.registry.grantedFor(appId),
       this.registry.deniedFor(appId),
       this.registry.onceFor(appId),
+    );
+  }
+
+  appPermissionRows(sender: WebContents): PermissionRow[] {
+    const app = this.appForSender(sender);
+    if (!app) throw new Error("Unknown application.");
+    return permissionRows(
+      this.declaredCapabilities(app.id),
+      this.registry.grantedFor(app.id),
+      this.registry.deniedFor(app.id),
+      this.registry.onceFor(app.id),
     );
   }
 
