@@ -212,12 +212,12 @@
     <marker id="server_accounts_test" hash="29f8b8bec69e77d5ac5b796d8f6d3627ab6f083b" filepath="src/server/server.test.ts" line="9" endline="25"></marker>
     <marker id="server_browser_test" hash="724c399da004c3b4b0e45e292d5cf440f833dc3f" filepath="test/integration/server-browser.integration.ts" line="8" endline="62"></marker>
     <marker id="server_capabilities_test" hash="bd2b956d0f3e51d44fd6031c67d14bc4d4006380" filepath="src/server/server.test.ts" line="182" endline="239"></marker>
-    <marker id="server_embed_save" hash="998c4aa532186a4d7e8b1bbb80b4ea013c2e2660" filepath="src/server/server.ts" line="604" endline="884"></marker>
+    <marker id="server_embed_save" hash="76ba93a024921fd53d84a3a39d6736821a9460c1" filepath="src/server/server.ts" line="604" endline="884"></marker>
     <marker id="server_entrypoint" hash="4b85d58bcc80fefaa69cd939c834910c6b371986" filepath="src/server/main.ts" line="18" endline="88"></marker>
     <marker id="server_entrypoint_test" hash="2953e56623ada46a454e604814ab795841ea6fd6" filepath="src/server/main.test.ts" line="5" endline="59"></marker>
     <marker id="server_publish" hash="ff5bcd2ee4ef9bedd7187dc21f8bd776b5cdd486" filepath="src/server/server.ts" line="160" endline="262"></marker>
     <marker id="server_publish_test" hash="065099626088fe47cce38897d1ed0edf0f9c554a" filepath="src/server/server.test.ts" line="27" endline="179"></marker>
-    <marker id="server_serving" hash="9ee59244b4257a76ccbd2211d51c32d52c86a3be" filepath="src/server/server.ts" line="305" endline="962"></marker>
+    <marker id="server_serving" hash="7a929b7344873c66a821648b689bddc1c7f21fa0" filepath="src/server/server.ts" line="305" endline="962"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="37" endline="79"></marker>
     <marker id="source_picker" hash="0498a3493c0fe5c854a2c080021b35df4b124965" filepath="src/splash/splash.js" line="490" endline="535"></marker>

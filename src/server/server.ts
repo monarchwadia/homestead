@@ -681,7 +681,7 @@ function askPermission(row, origins) {
     if (anonymous) {
       const why = document.createElement("p");
       why.textContent = "You're visiting without an account. We can't save permissions or tie them to you, so this choice applies only to this visit. Sign in to remember and enforce it.";
-      why.style.cssText = "margin:0 0 .5rem;color:#9da7b3;font-size:.85rem";
+      why.style.cssText = "margin:0 0 .5rem;color:#f0b72f;font-size:.85rem";
       sheet.append(why);
     }
     if (row.name === "connect" && origins && origins.length) {
