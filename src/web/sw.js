@@ -9,13 +9,25 @@ const CSP =
   FRAME_ANCESTORS;
 
 const GUARD = `(() => {
-  const names = ["RTCPeerConnection", "webkitRTCPeerConnection", "mozRTCPeerConnection"];
+  const rtc = ["RTCPeerConnection", "webkitRTCPeerConnection", "mozRTCPeerConnection"];
+  const storage = ["localStorage", "sessionStorage", "indexedDB", "caches", "cookieStore"];
   const patch = (w) => {
     if (!w) return;
-    for (const name of names) {
+    for (const name of rtc) {
       try { Object.defineProperty(w, name, { value: undefined, configurable: false, writable: false }); } catch {}
     }
+    for (const name of storage) {
+      try {
+        Object.defineProperty(w, name, {
+          configurable: false,
+          get() { throw new DOMException("Storage is not available.", "SecurityError"); },
+        });
+      } catch {}
+    }
   };
+  try {
+    Object.defineProperty(Document.prototype, "cookie", { configurable: false, get() { return ""; }, set() {} });
+  } catch {}
   patch(window);
   try {
     const cw = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "contentWindow");

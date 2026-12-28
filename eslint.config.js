@@ -71,6 +71,7 @@ export default tseslint.config(
     languageOptions: {
       globals: {
         window: "readonly",
+        document: "readonly",
         fetch: "readonly",
         Worker: "readonly",
         Blob: "readonly",

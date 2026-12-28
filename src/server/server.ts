@@ -345,7 +345,7 @@ export function createServer(options: ServerOptions): http.Server {
         // d~start(+server_embed_save, :server.embed_save_policy,
         // d~      :server.homepage_state)
         const origin = appOrigin(id);
-        const frame = `<iframe id="app" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock" allow="display-capture; microphone" style="width:100%;height:100%;border:0"></iframe>`;
+        const frame = `<iframe id="app" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allowfullscreen allow="display-capture; microphone" style="width:100%;height:100%;border:0"></iframe>`;
         const embedScript = `<script type="module">
 import { createPlayer } from "/player.js";
 const frame = document.getElementById("app");

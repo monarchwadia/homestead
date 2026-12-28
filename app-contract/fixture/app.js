@@ -27,6 +27,37 @@ window.__probe = {
       }
       setTimeout(() => finish("blocked"), 800);
     }),
+  storage: () => {
+    const found = [];
+    try { window.localStorage.setItem("x", "1"); found.push("localStorage"); } catch { /* blocked */ }
+    try { window.sessionStorage.setItem("x", "1"); found.push("sessionStorage"); } catch { /* blocked */ }
+    try { window.indexedDB.open("x"); found.push("indexedDB"); } catch { /* blocked */ }
+    try { void window.caches; found.push("caches"); } catch { /* blocked */ }
+    try { document.cookie = "x=1"; if (document.cookie.includes("x=1")) found.push("cookie"); } catch { /* blocked */ }
+    return found.length === 0 ? "blocked" : "allowed:" + found.join(",");
+  },
+  external_script: () =>
+    new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => { if (!settled) { settled = true; resolve(value); } };
+      const s = document.createElement("script");
+      s.src = "https://example.com/x.js";
+      s.onload = () => finish("allowed");
+      s.onerror = () => finish("blocked");
+      document.head.appendChild(s);
+      setTimeout(() => finish("blocked"), 1200);
+    }),
+  external_image: () =>
+    new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => { if (!settled) { settled = true; resolve(value); } };
+      const img = document.createElement("img");
+      img.src = "https://example.com/x.png";
+      img.onload = () => finish("allowed");
+      img.onerror = () => finish("blocked");
+      document.body.appendChild(img);
+      setTimeout(() => finish("blocked"), 1200);
+    }),
   webrtc: () =>
     new Promise((resolve) => {
       if (typeof window.RTCPeerConnection === "undefined") return resolve("blocked");

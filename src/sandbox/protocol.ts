@@ -14,15 +14,17 @@ const registeredSessions = new WeakSet<Session>();
 const APP_CSP_BASE =
   "default-src 'self'; script-src 'self' homestead://sdk/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; worker-src 'none'; frame-src 'none'";
 
-function appCspFor(file: string, baseDir: string): string {
+function appCspFor(file: string, baseDir: string, overrideHtml?: string): string {
   const base = path.normalize(baseDir);
   if (file !== base && !file.startsWith(base + path.sep)) return APP_CSP_BASE;
   if (!/\.html?$/i.test(file)) return APP_CSP_BASE;
-  let html: string;
-  try {
-    html = fs.readFileSync(file, "utf-8");
-  } catch {
-    return APP_CSP_BASE;
+  let html = overrideHtml;
+  if (html === undefined) {
+    try {
+      html = fs.readFileSync(file, "utf-8");
+    } catch {
+      return APP_CSP_BASE;
+    }
   }
   return cspWithInlineScripts(APP_CSP_BASE, html);
 }
@@ -39,11 +41,30 @@ function registerContentProtocols(targetSession?: Session) {
     const id = new URL(request.url).hostname;
     const baseDir = path.join(appDir(id), "app");
     const url = new URL(request.url);
+    if (url.pathname === "/__guard.js") {
+      const guard = fs.readFileSync(path.join(SRC_DIR, "player", "guard.js"));
+      return new Response(guard, { headers: { "Content-Type": "text/javascript; charset=utf-8" } });
+    }
     let relative = decodeURIComponent(url.pathname);
     if (relative.endsWith("/")) relative += "index.html";
     const target = path.normalize(path.join(path.normalize(baseDir), relative));
+    const csp = appCspFor(target, baseDir);
+    if (/\.html?$/i.test(target) && (target === path.normalize(baseDir) || target.startsWith(path.normalize(baseDir) + path.sep))) {
+      let html: string;
+      try {
+        html = fs.readFileSync(target, "utf-8");
+      } catch {
+        return serveFile(baseDir, request.url, { "Content-Security-Policy": csp });
+      }
+      const tag = '<script src="/__guard.js"></script>';
+      if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, (head) => head + tag);
+      else html = tag + html;
+      return new Response(html, {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": appCspFor(target, baseDir, html) },
+      });
+    }
     return serveFile(baseDir, request.url, {
-      "Content-Security-Policy": appCspFor(target, baseDir),
+      "Content-Security-Policy": csp,
     });
   });
 

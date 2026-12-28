@@ -139,9 +139,9 @@
     <marker id="capture_streams_test" hash="16bb9e69adbebafa66bd713b58d63f6ffd74c4dc" filepath="src/app/capture_streams.test.ts" line="4" endline="19"></marker>
     <marker id="composition_root" hash="88297e863742a318931733e94c6f78972b044385" filepath="src/app/homestead.ts" line="184" endline="206"></marker>
     <marker id="confirm_host" hash="72a09ef8061fdd96329a3ef8d64a0072f76bc89b" filepath="src/app/app.ts" line="201" endline="212"></marker>
-    <marker id="content_protocol" hash="9000fcba7687da16daf048e79ee0da93c1d05ad3" filepath="src/sandbox/protocol.ts" line="31" endline="60"></marker>
+    <marker id="content_protocol" hash="e9eae0b89e6575e839586194db4e1c4e03335b72" filepath="src/sandbox/protocol.ts" line="33" endline="81"></marker>
     <marker id="contract_desktop_test" hash="3c45edaffde71a2a2d5a7624035441e4c481df74" filepath="app-contract/platforms/desktop.integration.ts" line="9" endline="31"></marker>
-    <marker id="contract_probes" hash="8e2f5d06bb5934c5fa0e9958fd9318db63485f07" filepath="app-contract/fixture/app.js" line="1" endline="50"></marker>
+    <marker id="contract_probes" hash="3fc0af0e581982228b5ad6fca163a6f767fae7b0" filepath="app-contract/fixture/app.js" line="1" endline="81"></marker>
     <marker id="contract_web_test" hash="2f395f884a699da218329c5d401cbe8b6f895329" filepath="app-contract/platforms/web.integration.ts" line="9" endline="32"></marker>
     <marker id="debug_capture" hash="34d719b8ef649b4b3448530adc2138b88b86ba84" filepath="src/sandbox/debug.ts" line="12" endline="57"></marker>
     <marker id="debug_capture_host" hash="9763b49b1bd491b0dbd6f6509cd3c354ec9485ce" filepath="src/app/app.ts" line="261" endline="297"></marker>
@@ -182,7 +182,7 @@
     <marker id="permission_answers_test" hash="af8cbfbf1a6ceecb3478d9f52e8ef65b19b552b9" filepath="src/sandbox/security.test.ts" line="4" endline="32"></marker>
     <marker id="permission_prompt" hash="e7860a22cf118022f981a7fbbbfbd10ca2d0f9de" filepath="src/splash/splash.js" line="394" endline="435"></marker>
     <marker id="permissions_sheet" hash="eee2464345415976ecc2352d861458192b75cf97" filepath="src/splash/splash.js" line="484" endline="555"></marker>
-    <marker id="player_contract" hash="04378fae1f353e72a85420edf2446ae98620995b" filepath="src/player/player.js" line="2" endline="220"></marker>
+    <marker id="player_contract" hash="c6e088e46afa251f2c006fa7c32ed74262dfe11c" filepath="src/player/player.js" line="2" endline="220"></marker>
     <marker id="player_contract_test" hash="4ceec70e5c59c1b421e516666476a7ca0ecb781c" filepath="src/player/player.test.ts" line="3" endline="336"></marker>
     <marker id="player_load_egg" hash="4235a8995503d33fd42fbf632de2fff629480efc" filepath="src/player/player.js" line="107" endline="118"></marker>
     <marker id="player_load_egg_call" hash="9d7584824713345612a787ba5f5c403d45618b55" filepath="src/player/player.js" line="188" endline="196"></marker>
@@ -195,10 +195,10 @@
     <marker id="server_accounts" hash="61ad776e3f61a0038d14db8a4b467ff202924748" filepath="src/server/server.ts" line="30" endline="84"></marker>
     <marker id="server_accounts_test" hash="29f8b8bec69e77d5ac5b796d8f6d3627ab6f083b" filepath="src/server/server.test.ts" line="9" endline="25"></marker>
     <marker id="server_browser_test" hash="e1055226f1495dd0b96c51e4a90cd8d91ff3a5e3" filepath="test/integration/server-browser.integration.ts" line="8" endline="50"></marker>
-    <marker id="server_embed_save" hash="4523f3a4df8e92dfde6a1b45c904ae6c0dfbee1e" filepath="src/server/server.ts" line="346" endline="403"></marker>
+    <marker id="server_embed_save" hash="ff638737f317b3e646102af06b14b8fd84b2f840" filepath="src/server/server.ts" line="346" endline="403"></marker>
     <marker id="server_publish" hash="3df720949a4606694e1a6ba04e5beb9592792604" filepath="src/server/server.ts" line="142" endline="184"></marker>
     <marker id="server_publish_test" hash="1ad087c05eb7dca54a13c62a3030b60f2ba64295" filepath="src/server/server.test.ts" line="27" endline="160"></marker>
-    <marker id="server_serving" hash="0efc4f37bd42a3fbff4ca12735960594201ccba2" filepath="src/server/server.ts" line="191" endline="431"></marker>
+    <marker id="server_serving" hash="f9a44e6dfe2c55b14d5a1008c1c75624b6ec47cf" filepath="src/server/server.ts" line="191" endline="431"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="37" endline="79"></marker>
     <marker id="source_picker" hash="0498a3493c0fe5c854a2c080021b35df4b124965" filepath="src/splash/splash.js" line="437" endline="482"></marker>
@@ -220,7 +220,7 @@
     <marker id="web_bootstrapper" hash="638abfc454b34ddb5f5d6a18480f578f2902aada" filepath="src/web/bootstrapper.js" line="1" endline="81"></marker>
     <marker id="web_egg_decode_test" hash="7398bc9b8e77c0220038750bad8e28ffb4819ab0" filepath="src/player/egg.test.ts" line="6" endline="114"></marker>
     <marker id="web_play_egg_test" hash="b4e714fc3e4d540172b30d44e15e5386f83dcb3a" filepath="test/integration/web.integration.ts" line="8" endline="86"></marker>
-    <marker id="web_worker" hash="cf8bde7ccd4d73f112fee5359373ce008b998d68" filepath="src/web/sw.js" line="2" endline="107"></marker>
+    <marker id="web_worker" hash="1b45355bffecc183956b84c5e3df2123d146674f" filepath="src/web/sw.js" line="2" endline="119"></marker>
     <marker id="welcome_readme" hash="3efe0bc8af92e12c4e0b1998662359c82785e4cd" filepath="README.md" line="1" endline="77"></marker>
     <marker id="window" hash="93bea4d2d1a1f6d6d673615682a3049c0068ebd3" filepath="src/app/homestead.ts" line="695" endline="711"></marker>
     <marker id="write_file" hash="b4d98c4a95ceffceb6d4f2236c50d23f6dca69e8" filepath="src/sandbox/save.ts" line="3" endline="21"></marker>

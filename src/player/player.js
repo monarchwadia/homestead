@@ -14,7 +14,7 @@
 export const PLAYER_PROTOCOL = 1;
 
 export const PLAYER_SANDBOX =
-  "allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock";
+  "allow-scripts allow-same-origin allow-forms allow-pointer-lock";
 
 function errorText(error) {
   return String((error && error.message) || error);
