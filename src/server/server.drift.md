@@ -23,14 +23,25 @@ app's URL and embed URL.
 
 On the site origin, `/a/<id>` serves the app page and `/embed/<id>` the embed
 page. Only the embed page is frameable by another site; every other site page
-sends `frame-ancestors 'self'`. The app page sets `frame-src` to the app origin.
-On `<id>.<app-domain>`, the server serves the app's files from its own storage
-and sends the app content policy with inline-script hashes plus
-`frame-ancestors` naming only the site origin. A path that escapes the app
-folder is rejected with 404.
+sends `frame-ancestors 'self'`. The app page sets `frame-src` to the app origin
+and plays the app through the shared player. On `<id>.<app-domain>`, the server
+serves the app's files from its own storage and sends the app content policy
+with inline-script hashes plus `frame-ancestors` naming only the site origin. A
+path that escapes the app folder is rejected with 404. An HTML file that loads
+`homestead://sdk/sdk.js` has that address rewritten to the same-origin
+`/__sdk.js`, which serves the SDK.
 
 ## embed_save_policy
 
 Embed hosts have no save ability. App state is kept in memory per page. A
 `state:set` from an app is accepted in memory only and is not persisted, and
 file saves and capability requests are rejected.
+
+## homepage_state
+
+The homepage app page saves per-user state on the server. `GET` and `PUT` on
+`/api/apps/<id>/state` require a signed-in session, return `{ state }`, and store
+one JSON object per user and app. An unknown app is 404 and an unauthenticated
+request is 401. The app page uses the shared player with a host that reads that
+state, writes each `state:set` back through the API, and asks `window.confirm`
+for confirmations. File saves and capability requests are not offered.

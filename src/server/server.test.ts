@@ -69,7 +69,7 @@ function egg(): Buffer {
       type: "file",
       data: Buffer.from(JSON.stringify({ id: "demo", name: "Demo" })),
     },
-    { path: "app/index.html", type: "file", data: Buffer.from("<h1>demo</h1>") },
+    { path: "app/index.html", type: "file", data: Buffer.from('<h1>demo</h1><script src="homestead://sdk/sdk.js"></script>') },
     { path: "data/secret.json", type: "file", data: Buffer.from("{\"secret\":true}") },
   ]);
 }
@@ -119,7 +119,12 @@ test("publish requires a session, strips data, and serves the app on its origin"
     const appHost = `${info.id}.uprising.localhost`;
     const app = await call(port, appHost, "GET", "/index.html");
     assert.equal(app.status, 200);
-    assert.equal(app.body.toString(), "<h1>demo</h1>");
+    assert.match(app.body.toString(), /<h1>demo<\/h1>/);
+    assert.match(app.body.toString(), /src="\/__sdk.js"/);
+    assert.doesNotMatch(app.body.toString(), /homestead:\/\/sdk/);
+    const sdk = await call(port, appHost, "GET", "/__sdk.js");
+    assert.equal(sdk.status, 200);
+    assert.match(sdk.body.toString(), /window\.homestead/);
     assert.match(String(app.headers["content-security-policy"]), /frame-ancestors http:\/\/geekandrobot\.localhost/);
     assert.match(String(app.headers["content-security-policy"]), /worker-src 'none'/);
     assert.equal((await call(port, appHost, "GET", "/../data/secret.json")).status, 404);
@@ -134,6 +139,19 @@ test("publish requires a session, strips data, and serves the app on its origin"
     const root = await call(port, site, "GET", "/");
     assert.equal(root.status, 200);
     assert.match(String(root.headers["content-security-policy"]), /frame-ancestors 'self'/);
+    assert.equal((await call(port, site, "GET", `/api/apps/${info.id}/state`)).status, 401);
+    const empty = await call(port, site, "GET", `/api/apps/${info.id}/state`, undefined, { cookie });
+    assert.equal(empty.status, 200);
+    assert.deepEqual(JSON.parse(empty.body.toString()), { state: {} });
+    const put = await call(port, site, "PUT", `/api/apps/${info.id}/state`, JSON.stringify({ state: { count: 2 } }), { cookie, "content-type": "application/json" });
+    assert.equal(put.status, 200);
+    const saved = await call(port, site, "GET", `/api/apps/${info.id}/state`, undefined, { cookie });
+    assert.deepEqual(JSON.parse(saved.body.toString()), { state: { count: 2 } });
+    const otherSignup = await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "bob", password: "password123" }), { "content-type": "application/json" });
+    const otherCookie = String(otherSignup.headers["set-cookie"] ?? "").split(";")[0];
+    const other = await call(port, site, "GET", `/api/apps/${info.id}/state`, undefined, { cookie: otherCookie });
+    assert.deepEqual(JSON.parse(other.body.toString()), { state: {} });
+    assert.equal((await call(port, site, "GET", "/api/apps/nope/state", undefined, { cookie })).status, 404);
   } finally {
     server.close();
     fs.rmSync(dir, { recursive: true, force: true });

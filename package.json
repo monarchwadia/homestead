@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "npm run typecheck && npm run lint && node --test \"src/**/*.test.ts\"",
-    "test:integration": "node --test \"test/integration/**/*.integration.ts\""
+    "test:integration": "node --test \"test/integration/**/*.integration.ts\" \"app-contract/**/*.integration.ts\""
   },
   "repository": {
     "type": "git",

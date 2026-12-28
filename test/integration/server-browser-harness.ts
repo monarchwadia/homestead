@@ -1,0 +1,146 @@
+// Starts the real server, publishes an egg over HTTP, then opens the real
+// homepage and embed pages in Electron and exercises save and no-save.
+import { app, BrowserWindow, session } from "electron";
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { packArchive } from "../../src/store/archive.ts";
+import { createServer } from "../../src/server/server.ts";
+
+const PORT = 8787;
+const SITE = "geekandrobot.localhost";
+const SITE_ORIGIN = `http://${SITE}:${PORT}`;
+const ROOT = process.env.HOMESTEAD_TEST_DIR || fs.mkdtempSync(path.join(process.cwd(), "tmp-server-it-"));
+const DATA = path.join(ROOT, "server");
+fs.mkdirSync(DATA, { recursive: true });
+
+function egg(): Buffer {
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>probe app</title></head><body>
+<h1 id="title">probe app</h1>
+<script src="homestead://sdk/sdk.js"></script>
+<script>
+homestead.action("ping", () => "pong");
+homestead.action("set_state", () => { homestead.state.set("count", 9); return "set"; });
+</script></body></html>`;
+  return packArchive([
+    { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: "probe", name: "Probe" })) },
+    { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: "probe", name: "Probe" })) },
+    { path: "app/index.html", type: "file", data: Buffer.from(html) },
+  ]);
+}
+
+function call(method: string, route: string, body?: Buffer | string, headers: Record<string, string> = {}) {
+  return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: Buffer }>((resolve, reject) => {
+    const req = http.request(
+      { host: "127.0.0.1", port: PORT, method, path: route, headers: { host: `${SITE}:${PORT}`, ...headers } },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk) => chunks.push(chunk));
+        res.on("end", () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) }));
+      },
+    );
+    req.on("error", reject);
+    if (body !== undefined) req.write(body);
+    req.end();
+  });
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitFor<T>(label: string, fn: () => Promise<T | undefined | false>, timeout = 10000): Promise<T> {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    const value = await fn();
+    if (value) return value;
+    await sleep(150);
+  }
+  throw new Error(`Timed out waiting for ${label}`);
+}
+
+function frameOf(win: BrowserWindow, appOrigin: string) {
+  return win.webContents.mainFrame.frames.find((frame) => frame.url.startsWith(appOrigin + "/"));
+}
+
+async function main() {
+  const result: Record<string, unknown> = {};
+  const server = createServer({
+    dataDir: DATA,
+    siteHost: SITE,
+    appDomain: "uprising.localhost",
+    secret: "integration-secret",
+    publicPort: PORT,
+    secureCookies: false,
+  });
+  await new Promise<void>((resolve) => server.listen(PORT, "127.0.0.1", resolve));
+  try {
+    const signup = await call("POST", "/api/signup", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" });
+    const cookieHeader = String(signup.headers["set-cookie"] ?? "");
+    const sid = cookieHeader.split(";")[0].split("=")[1];
+    await session.defaultSession.cookies.set({ url: SITE_ORIGIN, name: "sid", value: sid, httpOnly: true });
+    const cookie = `sid=${sid}`;
+    const published = await call("POST", "/api/apps", egg(), { cookie });
+    const info = JSON.parse(published.body.toString());
+    const appOrigin = `http://${info.id}.uprising.localhost:${PORT}`;
+    result.published = published.status === 201;
+
+    const home = new BrowserWindow({ show: false, width: 900, height: 700 });
+    await home.loadURL(`${SITE_ORIGIN}/a/${info.id}`);
+    await home.webContents.executeJavaScript('window.confirm = () => true; true');
+    const homeFrame = await waitFor("homepage app frame", async () => {
+      const frame = frameOf(home, appOrigin);
+      if (!frame) return undefined;
+      try {
+        return (await frame.executeJavaScript("Boolean(window.homestead)")) ? frame : undefined;
+      } catch {
+        return undefined;
+      }
+    });
+    result.homeState = await homeFrame.executeJavaScript('homestead.state.get("count") ?? null');
+    await homeFrame.executeJavaScript('homestead.state.set("count", 7); true');
+    const saved = await waitFor("server state", async () => {
+      const response = await call("GET", `/api/apps/${info.id}/state`, undefined, { cookie });
+      const state = JSON.parse(response.body.toString()).state;
+      return state.count === 7 ? state : undefined;
+    });
+    result.homeSaved = saved;
+    result.homeConfirm = await homeFrame.executeJavaScript('homestead.confirm("T", "C").then(() => "ok", () => "denied")');
+    result.homeAction = await homeFrame.executeJavaScript('homestead.action("ping", () => "pong"); "registered"').catch(() => "no");
+    result.homeTitle = await homeFrame.executeJavaScript('document.getElementById("title").textContent');
+    result.homeSdk = await homeFrame.executeJavaScript('document.querySelector("script[src=\\"/__sdk.js\\"]") !== null');
+
+    const embed = new BrowserWindow({ show: false, width: 900, height: 700 });
+    await embed.loadURL(`${SITE_ORIGIN}/embed/${info.id}`);
+    const embedFrame = await waitFor("embed app frame", async () => {
+      const frame = frameOf(embed, appOrigin);
+      if (!frame) return undefined;
+      try {
+        return (await frame.executeJavaScript("Boolean(window.homestead)")) ? frame : undefined;
+      } catch {
+        return undefined;
+      }
+    });
+    await embedFrame.executeJavaScript('homestead.state.set("embed", 1); true');
+    result.embedSaveDenied = await embedFrame.executeJavaScript(
+      'homestead.saveFile("a.txt", "text/plain", new Uint8Array([1]).buffer).then(() => "allowed", () => "denied")',
+    );
+    result.embedCapDenied = await embedFrame.executeJavaScript(
+      'homestead.requestCapability("capture.mic").then(() => "allowed", () => "denied")',
+    );
+    await sleep(400);
+    const afterEmbed = await call("GET", `/api/apps/${info.id}/state`, undefined, { cookie });
+    result.embedStateNotSaved = JSON.parse(afterEmbed.body.toString()).state.embed === undefined;
+
+    home.destroy();
+    embed.destroy();
+  } catch (error) {
+    result.error = String((error as { message?: string })?.message || error);
+  }
+  console.log(`SERVER_RESULT=${JSON.stringify(result)}`);
+  server.close();
+  app.whenReady().then(() => {});
+  app.quit();
+}
+
+app.whenReady().then(main);

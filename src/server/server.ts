@@ -90,6 +90,7 @@ type ServerOptions = {
   secret: string;
   secureCookies?: boolean;
   scheme?: string;
+  publicPort?: number;
 };
 
 function readJson<T>(file: string, fallback: T): T {
@@ -192,14 +193,15 @@ export function createServer(options: ServerOptions): http.Server {
   const { dataDir, siteHost, appDomain, secret } = options;
   const secure = options.secureCookies === true;
   const scheme = options.scheme ?? "http";
-  const siteOrigin = `${scheme}://${siteHost}`;
+  const portSuffix = options.publicPort ? `:${options.publicPort}` : "";
+  const siteOrigin = `${scheme}://${siteHost}${portSuffix}`;
   const usersFile = path.join(dataDir, "users.json");
   const appsFile = path.join(dataDir, "apps.json");
   const appsRoot = path.join(dataDir, "apps");
   fs.mkdirSync(dataDir, { recursive: true });
 
   function appOrigin(id: string): string {
-    return `${scheme}://${id}.${appDomain}`;
+    return `${scheme}://${id}.${appDomain}${portSuffix}`;
   }
 
   function session(req: http.IncomingMessage): { username: string } | null {
@@ -217,6 +219,22 @@ export function createServer(options: ServerOptions): http.Server {
       if (appDomain && host.endsWith(`.${appDomain}`)) {
         const id = host.slice(0, -(appDomain.length + 1));
         if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || method !== "GET") return sendJson(res, 404, { error: "Not found." });
+        if (url.pathname === "/__guard.js") {
+          const guard = fs.readFileSync(path.join(import.meta.dirname, "..", "player", "guard.js"));
+          res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+          res.end(guard);
+          return;
+        }
+        if (url.pathname === "/__sdk.js") {
+          const sdk = fs.readFileSync(path.join(import.meta.dirname, "..", "sdk", "sdk.js"));
+          res.writeHead(200, {
+            "Content-Type": "text/javascript; charset=utf-8",
+            "Content-Security-Policy": `${appCsp(undefined)}; frame-ancestors ${siteOrigin}`,
+            "X-Content-Type-Options": "nosniff",
+          });
+          res.end(sdk);
+          return;
+        }
         const base = path.join(appsRoot, id, "app");
         let relative = decodeURIComponent(url.pathname);
         if (relative.endsWith("/")) relative += "index.html";
@@ -229,7 +247,15 @@ export function createServer(options: ServerOptions): http.Server {
           return sendJson(res, 404, { error: "Not found." });
         }
         const type = TYPES[path.extname(target).toLowerCase()] ?? "application/octet-stream";
-        const html = type.startsWith("text/html") ? data.toString("utf-8") : undefined;
+        let html: string | undefined;
+        let body = data;
+        if (type.startsWith("text/html")) {
+          html = data.toString("utf-8").replaceAll("homestead://sdk/sdk.js", "/__sdk.js");
+          const tag = '<script src="/__guard.js"></script>';
+          if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, (head) => head + tag);
+          else html = tag + html;
+          body = Buffer.from(html);
+        }
         const csp = `${appCsp(html)}; frame-ancestors ${siteOrigin}`;
         res.writeHead(200, {
           "Content-Type": type,
@@ -237,7 +263,7 @@ export function createServer(options: ServerOptions): http.Server {
           "X-Content-Type-Options": "nosniff",
           "Cache-Control": "no-store",
         });
-        res.end(data);
+        res.end(body);
         return;
       }
 
@@ -295,14 +321,32 @@ export function createServer(options: ServerOptions): http.Server {
       }
 
       const metadata = readJson<Record<string, { id: string; name: string; owner: string; createdAt: string }>>(appsFile, {});
+      const stateMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)\/state$/.exec(url.pathname);
+      if ((method === "GET" || method === "PUT") && stateMatch) {
+        const user = session(req);
+        if (!user) return sendJson(res, 401, { error: "Sign in first." });
+        const id = stateMatch[1];
+        if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
+        const stateFile = path.join(dataDir, "states", user.username, `${id}.json`);
+        if (method === "GET") {
+          return sendJson(res, 200, { state: readJson<Record<string, unknown>>(stateFile, {}) });
+        }
+        const body = JSON.parse((await readBody(req)).toString("utf-8") || "{}") as { state?: unknown };
+        if (!body || typeof body.state !== "object" || Array.isArray(body.state) || body.state === null) {
+          return sendJson(res, 400, { error: "State must be an object." });
+        }
+        writeJson(stateFile, body.state);
+        return sendJson(res, 200, { state: body.state });
+      }
       const appMatch = /^\/(a|embed)\/([a-z0-9][a-z0-9-]*)$/.exec(url.pathname);
       if (method === "GET" && appMatch) {
         const [, kind, id] = appMatch;
         if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
-        // d~start(+server_embed_save, :server.embed_save_policy)
+        // d~start(+server_embed_save, :server.embed_save_policy,
+        // d~      :server.homepage_state)
         const origin = appOrigin(id);
-        const frame = `<iframe id="app" src="${origin}/index.html" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock" allow="display-capture; microphone" style="width:100%;height:100%;border:0"></iframe>`;
-        const script = kind === "embed" ? `<script type="module">
+        const frame = `<iframe id="app" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock" allow="display-capture; microphone" style="width:100%;height:100%;border:0"></iframe>`;
+        const embedScript = `<script type="module">
 import { createPlayer } from "/player.js";
 const frame = document.getElementById("app");
 const state = {};
@@ -316,17 +360,46 @@ const host = {
   onError: (message) => console.error(String(message)),
 };
 const player = createPlayer(frame, { host, app: { id: ${JSON.stringify(id)}, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: ${JSON.stringify(origin)} });
-frame.removeAttribute("src");
 player.load(${JSON.stringify(origin + "/index.html")});
-</script>` : "";
+</script>`;
+        const appScript = `<script type="module">
+import { createPlayer } from "/player.js";
+const id = ${JSON.stringify(id)};
+const origin = ${JSON.stringify(origin)};
+let state = {};
+try {
+  const response = await fetch("/api/apps/" + id + "/state");
+  if (response.ok) state = (await response.json()).state || {};
+} catch {}
+const host = {
+  getState: async () => state,
+  getCapabilities: async () => ({}),
+  setState: (key, value) => {
+    state[key] = value;
+    fetch("/api/apps/" + id + "/state", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ state }) }).catch(() => {});
+  },
+  confirm: async (title, content) => ({ ok: window.confirm(title + "\\n\\n" + content) }),
+  requestCapability: async () => { throw new Error("Capabilities are not available here."); },
+  saveFile: async () => { throw new Error("Saving files is not available here."); },
+  onError: (message) => console.error(String(message)),
+};
+const player = createPlayer(document.getElementById("app"), { host, app: { id, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: origin });
+player.load(origin + "/index.html");
+</script>`;
+        const script = kind === "embed" ? embedScript : appScript;
         const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><style>html,body{margin:0;height:100%}iframe{display:block}</style></head><body>${frame}${script}</body></html>`;
         const ancestors = kind === "embed" ? "" : "; frame-ancestors 'self'";
+        const htmlBody = html;
+        const pageCsp = cspWithInlineScripts(
+          `default-src 'none'; script-src 'self'; connect-src 'self'; frame-src ${origin}; style-src 'unsafe-inline'${ancestors}`,
+          htmlBody,
+        );
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
-          "Content-Security-Policy": `default-src 'none'; script-src 'self'; frame-src ${origin}; style-src 'unsafe-inline'${ancestors}`,
+          "Content-Security-Policy": pageCsp,
           "X-Content-Type-Options": "nosniff",
         });
-        res.end(html);
+        res.end(htmlBody);
         // d~end(+server_embed_save)
         return;
       }
