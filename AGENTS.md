@@ -63,14 +63,31 @@ Guidance for agents working in the Homestead repo.
 - **The minimum fix.** Write the smallest code that passes; add nothing the spec
   does not require. Note opportunities for the human instead of building them.
 - **Link the change.** Put new or changed behavior inside a marker that cites
-  the spec. Unmarked behavior fails the coverage check.
+  the spec. Unmarked behavior fails the coverage check. Every behavior change
+  needs its spec section, code marker, and test marker in the same commit,
+  including UI pages, routes, and small helpers. If no spec fits, write or amend
+  one first.
+- **Test the real outcome.** Every new endpoint, page, UI action, and security
+  boundary needs an integration-level test, not only a unit test or a
+  source-text check. A test must assert the outcome, not just that code ran.
+  Never ship a probe that cannot distinguish allowed from blocked.
+- **Say what cannot be automated.** When a harness cannot automate a behavior
+  (gestures, platform pickers), say so in the spec. Do not add a test that
+  always passes or guess at the result.
 - **Verify, then commit.** Run the repo's full checks (`npm test` = typecheck +
   lint + `node --test`) on every target, not only the host. A spec change, a code
-  change, and a link change belong in the same commit. Commit between steps; do
-  not stop between steps unless there is a real decision point for the human.
+  change, and a link change belong in the same commit. Read the full
+  `git diff` before committing, and report uncommitted or untested work.
+  Commit between steps; do not stop between steps unless there is a real
+  decision point for the human.
+- **Repair procedure slips.** When you notice a process was skipped (for
+  example, a closure was accepted blind or a spec/test gap was found), stop and
+  fix the missing specs and tests before continuing.
 - The agent captures the human's intent in the specs and the code. The specs
   exist so that intent is preserved. The agent reviews the specs; the human does
   not review specs.
 - Drift is the spec layer. Review, then accept: read each closure diff before
   accepting it, and decide whether the code, the spec, or the link is wrong.
-  Review one closure per pass, never batch, and review your own closures.
+  Review one closure per pass, never batch, and review your own closures. Never
+  script or loop `drift accept` over a list of hashes. Accept one reviewed
+  closure, then look at the next.
