@@ -581,12 +581,6 @@ export function createServer(options: ServerOptions): http.Server {
       if (method === "GET" && appMatch) {
         const [, kind, id] = appMatch;
         if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
-        if (kind === "app" && !session(req)) {
-          const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"></head><body style="display:grid;place-items:center;min-height:100vh;margin:0"><main class="sheet"><h2>Sign in to play</h2><p>Permissions are saved to your account, so sign in before opening ${metadata[id].name.replace(/[<>&]/g, "")}.</p><p><a href="/">Go to sign in →</a></p></main></body></html>`;
-          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'self'; frame-ancestors 'self'", "X-Content-Type-Options": "nosniff" });
-          res.end(html);
-          return;
-        }
         const embedDeclared = kind === "embed" ? declaredCapabilities(appContract(id)) : [];
         if (kind === "embed" && embedDeclared.length > 0) {
           const note = appDescription(appContract(id));
@@ -624,10 +618,16 @@ player.load(${JSON.stringify(origin + "/index.html")});
         const grantedOrigins = capStore.granted.includes("connect") || tempForApp.includes("connect") ? connectOrigins(contractForApp) : [];
         const connectQuery = grantedOrigins.length ? `?__connect=${encodeURIComponent(signConnectToken(id, grantedOrigins, secret))}` : "";
         const appOrigins = connectOrigins(contractForApp);
+        const signedIn = session(req);
+        const anonRows = signedIn ? [] : permissionRows(declaredCapabilities(contractForApp), [], []);
         const appScript = `<script type="module">
 import { createPlayer } from "/player.js";
 const id = ${JSON.stringify(id)};
 const appName = ${JSON.stringify(metadata[id].name)};
+const anonymous = ${!signedIn};
+const anonRows = ${JSON.stringify(anonRows)};
+const anonGrants = new Set();
+const anonDenied = new Set();
 const origin = ${JSON.stringify(origin)};
 const connectQuery = ${JSON.stringify(connectQuery)};
 const connectOrigins = ${JSON.stringify(appOrigins)};
@@ -663,9 +663,9 @@ function askPermission(row, origins) {
       return b;
     };
     const denyOnce = button("Deny once", "deny", false);
-    const denyForever = button("Never allow", "deny-forever", false);
+    const denyForever = anonymous ? null : button("Never allow", "deny-forever", false);
     const allowOnce = button("Allow once", "allow-once", false);
-    const allow = button("Always allow", "allow", true);
+    const allow = anonymous ? null : button("Always allow", "allow", true);
     const finish = (value) => { overlay.remove(); resolve(value); };
     sheet.append(heading, line, detail);
     if (row.name === "connect" && origins && origins.length) {
@@ -678,13 +678,14 @@ function askPermission(row, origins) {
       }
       sheet.append(list);
     }
-    rowEl.append(denyOnce, denyForever, allowOnce, allow);
+    rowEl.append(...[denyOnce, denyForever, allowOnce, allow].filter(Boolean));
     sheet.append(rowEl);
     overlay.append(sheet);
     document.body.append(overlay);
   });
 }
 function openPermissions() {
+  if (anonymous) return;
   const overlay = document.createElement("div");
   overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:20;font-family:system-ui,sans-serif";
   const sheet = document.createElement("div");
@@ -769,13 +770,18 @@ const host = {
   confirm: async (title, content) => ({ ok: window.confirm(title + "\\n\\n" + content) }),
   requestCapability: (name) => {
     const run = async () => {
-      const rows = await fetch("/api/apps/" + id + "/capabilities").then((r) => r.json());
+      const rows = anonymous ? { rows: anonRows } : await fetch("/api/apps/" + id + "/capabilities").then((r) => r.json());
       const row = rows.rows && rows.rows.find((item) => item.name === name);
       if (!row) throw new Error("Unknown or undeclared capability.");
-      if (row.granted) return "approved";
-      if (row.denied) return "permanently-denied";
+      if (anonymous ? anonGrants.has(name) : row.granted) return "approved";
+      if (anonymous ? anonDenied.has(name) : row.denied) return "permanently-denied";
       const decision = await askPermission(row, connectOrigins);
       if (decision === null || decision === "deny") return "denied";
+      if (anonymous) {
+        if (decision === "allow-once" || decision === "allow") { anonGrants.add(name); return "approved"; }
+        anonDenied.add(name);
+        return "permanently-denied";
+      }
       const action = decision === "allow-once" ? "grant-once" : decision === "allow" ? "grant" : "deny";
       await fetch("/api/apps/" + id + "/capabilities", {
         method: "POST",
@@ -795,22 +801,37 @@ const host = {
 const permissionsButton = document.getElementById("permissions");
 if (permissionsButton) permissionsButton.addEventListener("click", openPermissions);
 async function start() {
-  const data = await fetch("/api/apps/" + id + "/capabilities").then((r) => r.json());
+  const data = anonymous ? { rows: anonRows } : await fetch("/api/apps/" + id + "/capabilities").then((r) => r.json());
   const unresolved = (data.rows || []).filter((row) => row.declared && !row.granted && !row.denied);
   let changed = false;
   for (const row of unresolved) {
     const decision = await askPermission(row, connectOrigins);
     if (decision === "allow-once" || decision === "allow" || decision === "deny-forever") {
-      const action = decision === "allow-once" ? "grant-once" : decision === "allow" ? "grant" : "deny";
-      await fetch("/api/apps/" + id + "/capabilities", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ capability: row.name, action }),
-      });
-      changed = true;
+      if (anonymous) {
+        if (decision === "deny-forever") anonDenied.add(row.name);
+        else anonGrants.add(row.name);
+      } else {
+        const action = decision === "allow-once" ? "grant-once" : decision === "allow" ? "grant" : "deny";
+        await fetch("/api/apps/" + id + "/capabilities", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ capability: row.name, action }),
+        });
+        changed = true;
+      }
+    } else if (decision === "deny") {
+      if (anonymous) anonDenied.add(row.name);
     }
   }
   if (changed) { window.location.reload(); return; }
+  if (anonymous && connectOrigins.length > 0) {
+    const note = document.createElement("div");
+    note.className = "sheet";
+    note.innerHTML = '<h2>Sign in to play</h2><p>This app needs external websites, which anonymous visitors cannot allow.</p><p><a href="/">Sign in →</a></p>';
+    note.style.cssText = "margin:2rem auto;";
+    document.body.prepend(note);
+    return;
+  }
   const player = createPlayer(document.getElementById("app"), { host, allowSameOrigin: false, app: { id, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: origin });
   window.__player = player;
   player.load(origin + "/index.html" + connectQuery);
