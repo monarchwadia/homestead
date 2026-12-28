@@ -1,4 +1,4 @@
-// Electron harness: real server with the contract fixture on /a and /embed.
+// Electron harness: real server with the contract fixture on /a.
 import { app, BrowserWindow, session } from "electron";
 import http from "node:http";
 import fs from "node:fs";
@@ -105,9 +105,6 @@ async function main() {
     output.webHome = await runPage(info.id, appOrigin, `/a/${info.id}`);
     const afterHome = await call("GET", `/api/apps/${info.id}/state`, undefined, { cookie });
     output.homeStatePersisted = JSON.parse(afterHome.body.toString()).state.count === 7;
-    output.webEmbed = await runPage(info.id, appOrigin, `/embed/${info.id}`);
-    const afterEmbed = await call("GET", `/api/apps/${info.id}/state`, undefined, { cookie });
-    output.embedStateUnchanged = JSON.parse(afterEmbed.body.toString()).state.count === 7;
   } catch (error) {
     output.error = String((error as { message?: string })?.message || error);
   }

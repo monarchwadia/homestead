@@ -8,7 +8,6 @@ import { normalizeCardPatch, resolveCard } from "../store/card.ts";
 import type { AppCard } from "../store/card.ts";
 import { cspWithInlineScripts, cspWithOrigins } from "../sandbox/csp.ts";
 import {
-  CAPABILITY_INFO,
   connectOrigins,
   declaredCapabilities,
   isCapability,
@@ -468,7 +467,6 @@ export function createServer(options: ServerOptions): http.Server {
               id: app.id,
               name: app.name,
               url: `${siteOrigin}/a/${app.id}`,
-              embedUrl: `${siteOrigin}/embed/${app.id}`,
               card: resolveCard(app),
               description: appDescription(appContract(app.id)),
             })),
@@ -486,7 +484,6 @@ export function createServer(options: ServerOptions): http.Server {
             id: published.id,
             name: published.name,
             url: `${siteOrigin}/a/${published.id}`,
-            embedUrl: `${siteOrigin}/embed/${published.id}`,
           });
         } catch (error) {
           return sendJson(res, 400, { error: String((error as { message?: string })?.message || error) });
@@ -508,7 +505,6 @@ export function createServer(options: ServerOptions): http.Server {
             id: updated.id,
             name: updated.name,
             url: `${siteOrigin}/a/${id}`,
-            embedUrl: `${siteOrigin}/embed/${id}`,
           });
         } catch (error) {
           return sendJson(res, 400, { error: String((error as { message?: string })?.message || error) });
@@ -587,40 +583,14 @@ export function createServer(options: ServerOptions): http.Server {
         writeJson(stateFile, body.state);
         return sendJson(res, 200, { state: body.state });
       }
-      const appMatch = /^\/(a|embed)\/([a-z0-9][a-z0-9-]*)$/.exec(url.pathname);
+      const appMatch = /^\/a\/([a-z0-9][a-z0-9-]*)$/.exec(url.pathname);
       if (method === "GET" && appMatch) {
-        const [, kind, id] = appMatch;
+        const id = appMatch[1];
         if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
-        const embedDeclared = kind === "embed" ? declaredCapabilities(appContract(id)) : [];
-        if (kind === "embed" && embedDeclared.length > 0) {
-          const note = appDescription(appContract(id));
-          const names = embedDeclared.map((cap) => CAPABILITY_INFO[cap].label).join(", ");
-          const notice = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"></head><body style="display:grid;place-items:center;min-height:100vh;margin:0"><main class="sheet"><h2>Open on the full page</h2><p>${metadata[id].name.replace(/[<>&]/g, "")} asks for permissions (${names.replace(/[<>&]/g, "")}), which embeds do not allow.</p>${note ? `<p>${note.replace(/[<>&]/g, "")}</p>` : ""}<p><a href="/a/${id}" target="_blank" rel="noopener">Open full page →</a></p></main></body></html>`;
-          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'self'; frame-ancestors *", "X-Content-Type-Options": "nosniff" });
-          res.end(notice);
-          return;
-        }
-        // d~start(+server_embed_save, :server.embed_save_policy,
-        // d~      :server.homepage_state)
+        // d~start(+server_app_page, :server.homepage_state)
         const origin = appOrigin(id);
         const frame = `<iframe id="app" class="frame" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allowfullscreen allow="display-capture; microphone" style="flex:1;min-height:0;width:100%;border:0"></iframe>`;
-        const embedScript = `<script type="module">
-import { createPlayer } from "/player.js";
-const frame = document.getElementById("app");
-const state = {};
-const host = {
-  getState: async () => state,
-  getCapabilities: async () => ({}),
-  setState: (key, value) => { state[key] = value; },
-  confirm: async () => ({ ok: false, error: "Saving is not available in embeds." }),
-  requestCapability: async () => { throw new Error("Permissions are not available in embeds."); },
-  saveFile: async () => { throw new Error("Saving is not available in embeds."); },
-  onError: (message) => console.error(String(message)),
-};
-const player = createPlayer(frame, { host, allowSameOrigin: false, app: { id: ${JSON.stringify(id)}, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: ${JSON.stringify(origin)} });
-window.__player = player;
-player.load(${JSON.stringify(origin + "/index.html")});
-</script>`;
+
         const userForApp = session(req);
         const capStore = userForApp ? readCapabilityStore(capabilityFile(userForApp.username, id)) : { granted: [], denied: [] };
         const tempForApp = userForApp ? temporaryFor(userForApp.username, id) : [];
@@ -850,16 +820,13 @@ async function start() {
 }
 start().catch((error) => console.error(String(error)));
 </script>`;
-        const script = kind === "embed" ? embedScript : appScript;
+        const script = appScript;
         const user = userForApp;
-        const bar = kind === "embed"
-          ? ""
-          : `<header class="bar">
+        const bar = `<header class="bar">
   <a class="home-link" href="/">← Homestead</a>
   <span class="app-name">${metadata[id].name.replace(/[<>&]/g, "")}</span>
   <span class="badge">Hosted</span>
   <button id="permissions" class="permissions" type="button" title="Permissions">🔑</button>
-  <a class="home-link" href="/embed/${id}" target="_blank" rel="noopener">Embed</a>
   ${user ? `<span class="who">${user.username}</span>` : ""}
 </header>`;
         const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>
@@ -869,10 +836,9 @@ body{display:flex;flex-direction:column}
 .who{margin-left:auto;font-size:12px;color:var(--muted)}
 iframe{display:block}
 </style></head><body>${bar}${frame}${script}</body></html>`;
-        const ancestors = kind === "embed" ? "" : "; frame-ancestors 'self'";
         const htmlBody = html;
         const pageCsp = cspWithInlineScripts(
-          `default-src 'none'; script-src 'self'; connect-src 'self'; frame-src ${origin}; style-src 'self' 'unsafe-inline'${ancestors}`,
+          `default-src 'none'; script-src 'self'; connect-src 'self'; frame-src ${origin}; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'`,
           htmlBody,
         );
         res.writeHead(200, {
@@ -881,7 +847,7 @@ iframe{display:block}
           "X-Content-Type-Options": "nosniff",
         });
         res.end(htmlBody);
-        // d~end(+server_embed_save)
+        // d~end(+server_app_page)
         return;
       }
 

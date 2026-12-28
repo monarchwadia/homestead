@@ -3,7 +3,7 @@ export type Outcomes = Record<
   unknown
 >;
 
-export const EXPECTED: { desktop: Outcomes; webHome: Outcomes; webEmbed: Outcomes } = {
+export const EXPECTED: { desktop: Outcomes; webHome: Outcomes } = {
   desktop: {
     popup: "null",
     external_fetch: "blocked",
@@ -58,39 +58,6 @@ export const EXPECTED: { desktop: Outcomes; webHome: Outcomes; webEmbed: Outcome
     state_get: 7,
     save: "denied",
     confirm: "ok",
-    action: "pong",
-    request_capability: "approved",
-    external_font: "blocked",
-    clipboard: "blocked",
-    alert: "blocked",
-    download: "blocked",
-    fullscreen: "allowed",
-    capture_screen_grant: "approved",
-    audio_system_grant: "denied",
-    storage_persist_grant: "denied",
-    backend: "not available",
-  },
-  webEmbed: {
-    popup: "null",
-    external_fetch: "blocked",
-    worker: "blocked",
-    webrtc: "blocked",
-    sdk: true,
-    storage: "blocked",
-    external_script: "blocked",
-    external_image: "blocked",
-    top_navigation: "blocked",
-    nested_iframe: "blocked",
-    geolocation: "blocked",
-    camera: "blocked",
-    file_input: "allowed",
-    external_style: "blocked",
-    identity: "contract:Contract",
-    ready: true,
-    state_set: "set",
-    state_get: 7,
-    save: "denied",
-    confirm: "denied",
     action: "pong",
     request_capability: "denied",
     external_font: "blocked",

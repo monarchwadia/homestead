@@ -17,21 +17,19 @@ valid session is rejected. The egg must unpack, carry a `manifest.json` with a
 name, and carry `app/homestead.json`; invalid eggs are rejected without writing.
 The server stores only the files under `app/` (the manifest, `data/`, and any
 other top-level entries are discarded), assigns a unique id, keeps a valid card
-from the manifest, and returns the app's URL and embed URL. The owner can replace the app's contents with
+from the manifest, and returns the app's URL. The owner can replace the app's contents with
 `PUT /api/apps/<id>`; a non-owner receives the same 404 as an absent app, and an
 unauthenticated request is 401. The id and URL stay the same, and a
 rejected egg leaves the existing app and listing unchanged.
 
 ## serving
 
-On the site origin, `/a/<id>` serves the app page and `/embed/<id>` the embed
-page. Only the embed page is frameable by another site; every other site page
-sends `frame-ancestors 'self'`. The app page sets `frame-src` to the app origin
-and plays the app through the shared player. On `<id>.<app-domain>`, the server
+On the site origin, `/a/<id>` serves the app page. Every site page sends
+`frame-ancestors 'self'`. The app page sets `frame-src` to the app origin and
+plays the app through the shared player. On `<id>.<app-domain>`, the server
 serves the app's files from its own storage and sends the app content policy
-with inline-script hashes. App files are frameable because an embed page on any
-site may be their ancestor; the boot page remains frameable only by the site. A
-path that escapes the app folder is rejected with 404. On `/a/<id>`, a signed-out visitor gets an in-memory anonymous session: the
+with inline-script hashes. A path that escapes the app folder is rejected with
+404. On `/a/<id>`, a signed-out visitor gets an in-memory anonymous session: the
 preflight sheet offers “Allow for this visit” or “Deny for this visit” for
 declared capabilities, explains that choices are not saved, and those choices
 vanish when the page closes. Anonymous connect may be allowed after that prompt
@@ -41,15 +39,6 @@ or temporarily granted opens a preflight permissions sheet before the app
 loads; the app loads only after the viewer answers each unresolved capability. An HTML file that loads
 `homestead://sdk/sdk.js` has that address rewritten to the same-origin
 `/__sdk.js`, which serves the SDK.
-
-## embed_save_policy
-
-Embed hosts are play-only and have no save ability. App state is kept in memory
-per page. A `state:set` from an app is accepted in memory only and is not
-persisted; file saves and capability requests are rejected. Embeds never grant
-connect or any other capability, and never receive a signed connect token. If an
-app declares any capability, the embed page shows a message listing it and
-links to the full app page instead of loading the app.
 
 ## homepage_state
 
@@ -75,15 +64,13 @@ label, consequence, icon, declared state, and switch, matching the desktop
 surface.
 
 An app may include a bounded plain-text `description` in `homestead.json`; the
-homepage, permissions dialog, and embed fallback show it as context, never as
-the security warning itself. The homepage app card offers Copy embed, and the
-app bar links to the embed preview.
+homepage and permissions dialog show it as context, never as the security
+warning itself.
 
 The app page asks for the capability in the shared host with the capability's
 label, description, and for `connect`, the declared origins. The prompt offers
 allow once, always allow, deny once, and never allow; the app reloads after a
-persistent or temporary grant records. Embed pages are play-only and always
-reject capability requests.
+persistent or temporary grant records.
 
 `connect` is enforced on the app origin: the app page passes a signed token
 carrying the granted origins in the app URL, and the app origin adds those
@@ -97,9 +84,8 @@ self-only.
 the user's app list, and `/site.js` plus `/site.css`. The page sends
 `frame-ancestors 'self'` and a CSP allowing only its own scripts, styles and
 connect calls. `GET /api/apps` requires a session and returns only the signed-in
-user's apps, each with `id`, `name`, `url`, and `embedUrl`. An unauthenticated
-request is 401. A signed-in user's name appears on `/a/<id>`; the embed page
-shows no profile.
+user's apps, each with `id`, `name`, and `url`. An unauthenticated request is
+401. A signed-in user's name appears on `/a/<id>`.
 
 ## entrypoint
 

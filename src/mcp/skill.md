@@ -59,7 +59,7 @@ Spec: `mcp.drift.md#content_blocks`, `mcp.drift.md#read_app_file`.
 `homestead.json` may also carry a short plain-text `description`. It appears in
 the app list and screens as context, not as a security warning. Declare only
 capabilities the app actually needs: every declared capability adds a preflight
-prompt before the app opens, and any declaration blocks the app in embeds.
+prompt before the app opens.
 
 ## Building apps
 
@@ -102,8 +102,7 @@ The states:
 For external origins, declare `"connect": ["https://example.com"]` in
 `homestead.json` (exact HTTPS origins; no paths, queries, wildcards, or
 credentials). The human grants it like any other capability; while granted,
-those origins are added to the app policy. Embeds block apps that declare any
-capability, so provide a full-page fallback. On the website, signed-in grants
+those origins are added to the app policy. On the website, signed-in grants
 are saved to the account; signed-out visitors may allow a capability for the
 visit only, with an explicit explanation that it is not saved or enforced like
 an account grant.
@@ -160,9 +159,8 @@ Spec: `sandbox.drift.md#capability_registry`, `#capability_consent`,
 ## Publishing and the website
 
 The human publishes from the desktop card or the website upload form. A desktop
-publish updates the same remote app URL when it has published before. Full-page
-play is `/a/<id>`; embeds are `/embed/<id>`. If the app declares any capability,
-point the human to the full page instead of an embed.
+publish updates the same remote app URL when it has published before. The web app
+page is `/a/<id>`.
 
 ## Cards and archives
 

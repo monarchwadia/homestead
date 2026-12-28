@@ -115,7 +115,6 @@ test("publish requires a session, strips data, and serves the app on its origin"
     assert.equal(published.status, 201);
     const info = JSON.parse(published.body.toString());
     assert.match(info.url, /\/a\//);
-    assert.match(info.embedUrl, /\/embed\//);
     const appHost = `${info.id}.uprising.localhost`;
     const app = await call(port, appHost, "GET", "/index.html");
     assert.equal(app.status, 200);
@@ -132,10 +131,7 @@ test("publish requires a session, strips data, and serves the app on its origin"
     assert.equal(home.status, 200);
     assert.match(String(home.headers["content-security-policy"]), /frame-src http:\/\/[a-z0-9-]+\.uprising\.localhost/);
     assert.match(String(home.headers["content-security-policy"]), /frame-ancestors 'self'/);
-    const embed = await call(port, site, "GET", `/embed/${info.id}`);
-    assert.equal(embed.status, 200);
-    assert.doesNotMatch(String(embed.headers["content-security-policy"] ?? ""), /frame-ancestors/);
-    assert.match(embed.body.toString(), /Saving is not available in embeds/);
+    assert.equal((await call(port, site, "GET", `/embed/${info.id}`)).status, 404);
     const root = await call(port, site, "GET", "/");
     assert.equal(root.status, 200);
     assert.match(String(root.headers["content-security-policy"]), /frame-ancestors 'self'/);
@@ -159,7 +155,6 @@ test("publish requires a session, strips data, and serves the app on its origin"
     assert.equal(listed.length, 1);
     assert.equal(listed[0].id, info.id);
     assert.match(listed[0].url, /\/a\//);
-    assert.match(listed[0].embedUrl, /\/embed\//);
     const otherList = await call(port, site, "GET", "/api/apps", undefined, { cookie: otherCookie });
     assert.deepEqual(JSON.parse(otherList.body.toString()), []);
     const rootPage = await call(port, site, "GET", "/");
@@ -170,7 +165,6 @@ test("publish requires a session, strips data, and serves the app on its origin"
     assert.equal((await call(port, site, "GET", "/site.css")).status, 200);
     assert.match(home.body.toString(), /alice/);
     assert.match(home.body.toString(), /function askPermission/);
-    assert.doesNotMatch(embed.body.toString(), /alice/);
   } finally {
     server.close();
     fs.rmSync(dir, { recursive: true, force: true });
@@ -223,8 +217,7 @@ test("web capabilities are per-user, grant connect, and add origins only with a 
     assert.match(String(grantedApp.headers["content-security-policy"]), /script-src 'self' https:\/\/fonts\.googleapis\.com/);
     const deniedApp = await call(port, appHost, "GET", "/index.html");
     assert.doesNotMatch(String(deniedApp.headers["content-security-policy"]), /fonts\.googleapis\.com/);
-    const embed = await call(port, site, "GET", `/embed/${id}`);
-    assert.match(embed.body.toString(), /Open on the full page/);
+    assert.equal((await call(port, site, "GET", `/embed/${id}`)).status, 404);
 
     const otherSignup = await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "bob", password: "password123" }), { "content-type": "application/json" });
     const otherCookie = String(otherSignup.headers["set-cookie"] ?? "").split(";")[0];

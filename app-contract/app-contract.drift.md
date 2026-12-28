@@ -6,42 +6,42 @@ and server specs.
 
 ## sdk_contract
 
-| Feature | Desktop | Web homepage | Web embed |
+| Feature | Desktop | Web homepage |
 |---|---|---|---|
-| actions / invoke | yes | yes | yes |
-| state.get / state.set | persisted | persisted per account | memory only |
-| ready / identity / onClose | yes | yes | yes |
-| error reporting | log + debug | console | console |
-| confirm | Homestead dialog | in-page confirm | denied |
-| saveFile | save dialog | rejected | rejected |
-| requestCapability | consent prompt | consent prompt | rejected |
-| capture.screen | granted + picker | not offered | not offered |
-| capture.mic | granted | not offered | not offered |
-| capture.audio.system | granted | not offered | not offered |
-| storage.persist | granted | not offered | not offered |
-| backend.run | future | no | no |
+| actions / invoke | yes | yes |
+| state.get / state.set | persisted | persisted per account |
+| ready / identity / onClose | yes | yes |
+| error reporting | log + debug | console |
+| confirm | Homestead dialog | in-page confirm |
+| saveFile | save dialog | rejected |
+| requestCapability | consent prompt | declared only |
+| capture.screen | granted + picker | not offered |
+| capture.mic | granted | not offered |
+| capture.audio.system | granted | not offered |
+| storage.persist | granted | not offered |
+| backend.run | future | no |
 
 ## browser_contract
 
-| Feature | Desktop | Web homepage | Web embed |
+| Feature | Desktop | Web homepage |
 |---|---|---|---|
-| localStorage / sessionStorage / IndexedDB / cookies | blocked | blocked | blocked |
-| app service worker / Web Worker | blocked | blocked | blocked |
-| fetch / WebSocket to another origin | blocked | blocked | blocked |
-| external scripts / styles / images / fonts | blocked | blocked | blocked |
-| external form submission | blocked | blocked | blocked |
-| same-origin form submission | allowed | allowed | allowed |
-| window.open / popups | blocked | blocked | blocked |
-| top-level navigation | blocked | blocked | blocked |
-| downloads | blocked | blocked | blocked |
-| nested iframes | blocked | blocked | blocked |
-| WebRTC | blocked | blocked | blocked |
-| alert / prompt | blocked | blocked | blocked |
-| fullscreen | gesture only, not automated | gesture only, not automated | gesture only, not automated |
-| pointer lock | gesture only, not automated | gesture only, not automated | gesture only, not automated |
-| file input | allowed | allowed | allowed |
-| clipboard | blocked | blocked | blocked |
-| geolocation / notifications / camera | blocked | blocked | blocked |
+| localStorage / sessionStorage / IndexedDB / cookies | blocked | blocked |
+| app service worker / Web Worker | blocked | blocked |
+| fetch / WebSocket to another origin | blocked | blocked |
+| external scripts / styles / images / fonts | blocked | blocked |
+| external form submission | blocked | blocked |
+| same-origin form submission | allowed | allowed |
+| window.open / popups | blocked | blocked |
+| top-level navigation | blocked | blocked |
+| downloads | blocked | blocked |
+| nested iframes | blocked | blocked |
+| WebRTC | blocked | blocked |
+| alert / prompt | blocked | blocked |
+| fullscreen | gesture only, not automated | gesture only, not automated |
+| pointer lock | gesture only, not automated | gesture only, not automated |
+| file input | allowed | allowed |
+| clipboard | blocked | blocked |
+| geolocation / notifications / camera | blocked | blocked |
 
 ## platform_support
 

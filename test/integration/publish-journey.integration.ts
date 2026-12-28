@@ -54,7 +54,7 @@ function egg(version: string, connect = false): Buffer {
 }
 
 // d~start(+publish_journey_test, :server.publish, :server.serving, :server.homepage)
-test("journey: publish, play, embed, and update keep one app and URL", async () => {
+test("journey: publish, play, and update keep one app and URL", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-journey-"));
   const { server, port } = await start(dir);
   try {
@@ -83,10 +83,7 @@ test("journey: publish, play, embed, and update keep one app and URL", async () 
     assert.match(String(played.headers["content-security-policy"]), /frame-src http:\/\/[^;]+uprising\.localhost/);
     assert.equal((await call(port, appHost, "GET", "/index.html")).body.toString().includes("Version one"), true);
 
-    const embedded = await call(port, site, "GET", `/embed/${info.id}`);
-    assert.equal(embedded.status, 200);
-    assert.doesNotMatch(String(embedded.headers["content-security-policy"] ?? ""), /frame-ancestors/);
-    assert.match(embedded.body.toString(), /Saving is not available in embeds/);
+    assert.equal((await call(port, site, "GET", `/embed/${info.id}`)).status, 404);
 
     const updated = await call(port, site, "PUT", `/api/apps/${info.id}`, egg("two"), { cookie: ownerCookie });
     assert.equal(updated.status, 200);
@@ -107,10 +104,7 @@ test("journey: publish, play, embed, and update keep one app and URL", async () 
     const connect = await call(port, site, "POST", "/api/apps", egg("connect", true), { cookie: ownerCookie });
     assert.equal(connect.status, 201);
     const connectId = JSON.parse(connect.body.toString()).id;
-    const connectEmbed = await call(port, site, "GET", `/embed/${connectId}`);
-    assert.equal(connectEmbed.status, 200);
-    assert.match(connectEmbed.body.toString(), /Open on the full page/);
-    assert.match(connectEmbed.body.toString(), new RegExp(`/a/${connectId}`));
+    assert.equal((await call(port, site, "GET", `/embed/${connectId}`)).status, 404);
   } finally {
     server.close();
     fs.rmSync(dir, { recursive: true, force: true });
@@ -199,9 +193,7 @@ test("journey edges: bad eggs, bad cards, collisions, and ownership stay safe", 
       { path: "app/index.html", type: "file", data: Buffer.from("<h1>connect</h1>") },
     ]), { cookie });
     assert.equal(connect.status, 201);
-    const connectEmbed = await call(port, site, "GET", `/embed/${JSON.parse(connect.body.toString()).id}`);
-    assert.match(connectEmbed.body.toString(), /Needs external fonts/);
-    assert.doesNotMatch(connectEmbed.body.toString(), /createPlayer/);
+    assert.equal((await call(port, site, "GET", `/embed/${JSON.parse(connect.body.toString()).id}`)).status, 404);
   } finally {
     server.close();
     fs.rmSync(dir, { recursive: true, force: true });

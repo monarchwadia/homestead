@@ -2,7 +2,7 @@
 
 ## local_isolation
 
-Each application runs in its own content window. It is embedded in an iframe
+Each application runs in its own content window. It runs in an iframe
 with a restricted sandbox and no same-origin access, it has no Node or Electron
 access, and it uses its own session separate from Homestead's own interface.
 
@@ -253,8 +253,7 @@ malformed entries are ignored. The declaration is a request, not a grant.
 While an app holds `connect`, its content policy adds the declared origins to
 the script, style, font, image, media, and connection directives; it does not
 weaken any other directive. Without the grant, or without a declaration, the
-policy stays self-only. Embeds never hold `connect`, so their external origins
-remain blocked. Inline event handlers and `eval` stay blocked regardless.
+policy stays self-only. Inline event handlers and `eval` stay blocked regardless.
 
 ## permission_categories
 

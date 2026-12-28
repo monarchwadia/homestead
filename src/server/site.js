@@ -120,16 +120,7 @@ async function refresh() {
       permissions.type = "button";
       permissions.textContent = "Permissions";
       permissions.addEventListener("click", () => openCapabilities(app));
-      const copy = document.createElement("button");
-      copy.type = "button";
-      copy.textContent = "Copy embed";
-      copy.addEventListener("click", async () => {
-        try { await globalThis.navigator.clipboard.writeText(`<iframe src="${app.embedUrl}"></iframe>`); show("Embed code copied."); }
-        catch { show(app.embedUrl); }
-      });
-      const embed = document.createElement("code");
-      embed.textContent = `<iframe src="${app.embedUrl}"></iframe>`;
-      row.append(emoji, play, description, permissions, copy, embed);
+      row.append(emoji, play, description, permissions);
       $("apps").append(row);
     }
   } catch {

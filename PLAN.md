@@ -7,7 +7,7 @@ sections still apply.
 ## Goal
 
 **Phase 1: hosted.** Publish an egg to Homestead's servers once, then share it by
-link or embed it on any website, like a YouTube video.
+link to it from any website, like a YouTube video.
 
 **Phase 2: drop.** Drag an `.egg` into Homestead desktop or into a browser. It is
 picked up, registered, and playable.
@@ -20,7 +20,7 @@ this plan is built yet.
 ## Architecture
 
 ```
-Parent site            homestead.example, or our embed page
+Parent site            homestead.example
 └─ Player library      runs in the parent page
    └─ Iframe           <random-id>.homestead-apps.example
       ├─ Bootstrapper, then the app
@@ -47,7 +47,7 @@ Solid lines are phase 1. Dotted lines are phase 2.
 ```mermaid
 flowchart TB
   subgraph servers["Our servers"]
-    site["homestead.example<br/>site, player library, embed page"]
+    site["homestead.example<br/>site, player library, app page"]
     apps["*.homestead-apps.example<br/>static /__boot and /sw.js, same for every app"]
     api["Small API<br/>sign in, publish, report, take down"]
     db[("Accounts and app listings")]
@@ -89,7 +89,7 @@ flowchart TB
   shell <-.->|"same messages"| dapp
   folder -.->|"app://"| dapp
 
-  blog -->|"embeds"| parent
+
   eggs -->|"egg download"| player
   api -->|"stores published eggs"| eggs
   parent -->|"human publishes, without data"| api
@@ -102,12 +102,12 @@ servers.
 
 | Piece | Kind |
 |---|---|
-| Site, player, and embed page | Static |
+| Site, player, and app page | Static |
 | Boot page and worker, on a wildcard subdomain | Static |
 | Published eggs | File storage behind a CDN |
 | Sign in, publish, report, take down | Small API with a database |
 
-`/a/<id>` is an app's page and `/embed/<id>` is the embed. Both download the egg
+`/a/<id>` is an app's page. It downloads the egg
 and play it as below. The player checks that the app has not been taken down
 each time it opens. A takedown cannot recall copies people already have.
 
@@ -246,7 +246,7 @@ Each slice runs the full loop: spec → red → code → green → review.
    an unlisted link. The browser removes `data/` before the upload, so it never
    leaves the machine. Eggs have size limits. An egg that needs a permission the
    web cannot give is refused with the reason. The agent can never publish.
-4. **Embed.** `/embed/<id>` plays the app on other websites.
+4. **Share.**
 5. **Open to the public.** A report button, takedowns, terms of use, and a scan
    for API keys before publishing. Publishing stays invite-only until this is
    done.
@@ -273,7 +273,7 @@ untested until someone runs the same checks on it.
   the session. No email, no password reset.
 - Auth and user profiles live on the server, with password hashing and JWT
   sessions using Node's built-in crypto (no new dependencies).
-- Embeds have no save ability: state is in memory, saved state and file saves
+- Share links open the full app page; saved state and file saves
   are rejected, and capability requests are not offered.
 - Domains: `geekandrobot.com` is the site; `*.uprising.lol` is the app origin.
 
@@ -282,7 +282,7 @@ untested until someone runs the same checks on it.
 - The session cookie is scoped to the main site and is `HttpOnly` and `Secure`.
   The app origin never receives it.
 - Site pages that have actions (login, upload, account) send
-  `frame-ancestors 'self'`; only the embed page is frameable by other sites.
+  `frame-ancestors 'self'`.
 - App pages send `frame-ancestors` naming only the site origin, plus the app
   content policy with inline script hashes.
 - Inline script hashes normalise CRLF before hashing.

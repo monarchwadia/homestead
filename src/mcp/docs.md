@@ -26,15 +26,13 @@ a sandboxed frame.
 
 Spec: `sandbox.drift.md#recording_indicator`, `#capture_iframe`.
 
-## Website and embeds
+## Website
 
 `/a/<id>` is the full web app page. Signed-in viewers get the same permission
 rows and four choices as desktop; signed-out viewers get visit-only choices with
 a warning that they are not saved. Every declared capability is resolved in a
-preflight sheet before the app loads. Embeds at `/embed/<id>` are play-only:
-if an app declares any capability, the embed shows a full-page notice instead of
-loading it. The app `description` from `homestead.json` appears on cards and
-fallbacks as context.
+preflight sheet before the app loads. The app `description` from `homestead.json`
+appears on cards as context.
 
 ## Permissions sheet
 
@@ -63,8 +61,7 @@ saved; Deny once is not recorded; Never allow is a permanent denial until the
 human turns it back on in Permissions. The app cannot answer its own prompt.
 When an app declares capabilities, a preflight prompt opens before the app frame
 loads. The website uses the same four choices for signed-in users; signed-out
-visitors get visit-only allow/deny with a sign-in explanation, and apps with
-declared capabilities are blocked in embeds.
+visitors get visit-only allow/deny with a sign-in explanation.
 
 Spec: `sandbox.drift.md#capability_consent`, `sandbox.connect_declaration`,
 `sandbox.connect_policy`.

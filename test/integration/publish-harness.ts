@@ -65,7 +65,6 @@ app.whenReady().then(async () => {
     fs.writeFileSync(indexFile, "<h1>Publish v1</h1>");
     const first = await homestead.publishApp(splash.webContents, record.id, "alice", "password123");
     out.firstUrl = first.url;
-    out.embedUrl = first.embedUrl;
     const remoteId = new URL(first.url).pathname.split("/").pop() as string;
     const appHost = `${remoteId}.uprising.localhost`;
     const v1 = await fetchApp(appHost, "/index.html");

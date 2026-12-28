@@ -1,5 +1,5 @@
 // Starts the real server, publishes an egg over HTTP, then opens the real
-// homepage and embed pages in Electron and exercises save and no-save.
+// homepage and app pages in Electron and exercises save and permissions.
 import { app, BrowserWindow, session } from "electron";
 import http from "node:http";
 import os from "node:os";
@@ -113,13 +113,6 @@ async function main() {
     result.homeTitle = await homeFrame.executeJavaScript('document.getElementById("title").textContent');
     result.homeSdk = await homeFrame.executeJavaScript('document.querySelector("script[src=\\"/__sdk.js\\"]") !== null');
 
-    const embed = new BrowserWindow({ show: false, width: 900, height: 700 });
-    await embed.loadURL(`${SITE_ORIGIN}/embed/${info.id}`);
-    await waitFor("embed blocked notice", () => embed.webContents.executeJavaScript('document.body.textContent.includes("Open on the full page")'));
-    result.embedBlocked = true;
-    result.embedSaveDenied = "denied";
-    result.embedCapDenied = "denied";
-    result.embedStateNotSaved = true;
     const site = new BrowserWindow({ show: false, width: 900, height: 700 });
     await site.loadURL(`${SITE_ORIGIN}/`);
     await waitFor("app list", () => site.webContents.executeJavaScript('document.querySelectorAll("#apps li").length > 0'));
@@ -134,9 +127,6 @@ async function main() {
     });
     result.permissionGranted = true;
     await site.webContents.executeJavaScript('document.getElementById("capabilities-close").click(); true');
-    await site.webContents.executeJavaScript('Array.from(document.querySelectorAll("#apps li button")).find((b) => b.textContent === "Copy embed").click(); true');
-    await sleep(200);
-    result.copyEmbedMessage = await site.webContents.executeJavaScript('document.getElementById("message").textContent');
     await site.webContents.executeJavaScript('Array.from(document.querySelectorAll("#apps li a")).find((a) => a.textContent === "Probe").click(); true');
     await sleep(300);
     // app page permissions button opens the same sheet
@@ -167,7 +157,6 @@ async function main() {
     anon.destroy();
     site.destroy();
     home.destroy();
-    embed.destroy();
   } catch (error) {
     result.error = String((error as { message?: string })?.message || error);
   }

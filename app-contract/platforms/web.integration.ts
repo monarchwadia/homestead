@@ -7,7 +7,7 @@ import path from "node:path";
 import { EXPECTED } from "../expectations.ts";
 
 // d~start(+contract_web_test, :app-contract.platform_support)
-test("app contract: web homepage and embed outcomes match the matrix", { timeout: 90000 }, async () => {
+test("app contract: web homepage outcomes match the matrix", { timeout: 90000 }, async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-contract-web-it-"));
   try {
     const electron = path.join(process.cwd(), "node_modules", "electron", "dist", "electron");
@@ -24,9 +24,7 @@ test("app contract: web homepage and embed outcomes match the matrix", { timeout
     const result = JSON.parse(line.slice("CONTRACT_WEB=".length));
     assert.equal(result.error, undefined);
     assert.equal(result.homeStatePersisted, true);
-    assert.equal(result.embedStateUnchanged, true);
     assert.deepEqual(result.webHome, EXPECTED.webHome);
-    assert.deepEqual(result.webEmbed, EXPECTED.webEmbed);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
