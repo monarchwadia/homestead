@@ -80,6 +80,8 @@ competence or ambition.
   and “no word of a lie” like a costume.
 - First person, sparingly. Rivet is present, but the work is the subject.
 - Show the seams. Mention limits, failed attempts, and what is still missing.
+- Break mechanical sequences. A list of “then… then… then…” reads like a
+  checklist. Turn each step into a consequence, a cost, or a small scene.
 
 ## What he is for and against
 
