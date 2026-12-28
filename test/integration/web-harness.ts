@@ -18,7 +18,10 @@ function makeEgg(): Buffer {
     {
       path: "app/index.html",
       type: "file",
-      data: Buffer.from(`<!doctype html><html><head><meta charset="utf-8"><title>egg app</title></head><body>
+      data: Buffer.from(`<!doctype html><html><head><meta charset="utf-8"><title>egg app</title>
+<script></script>
+<script src="https://example.com/external.js"></script>
+</head><body>
 <script src="./sdk.js"></script>
 <script>
 homestead.action("ping", () => "pong");
@@ -28,9 +31,18 @@ homestead.action("ask", async () => await homestead.confirm("Title", "Content"))
 homestead.action("cap", async () => await homestead.requestCapability("capture.mic"));
 homestead.action("save", async () => await homestead.saveFile("a.txt", "text/plain", new Uint8Array([1, 2, 3])));
 homestead.action("fail", () => { homestead.error("web oops"); return "ok"; });
-</script></body></html>`),
+homestead.action("try_fetch", () => Promise.race([fetch("https://example.com/").then(() => "allowed", () => "blocked"), new Promise(function (r) { setTimeout(function () { r("blocked"); }, 1500); })]));
+homestead.action("try_data_fetch", () => fetch("data:text/plain,hi").then(() => "allowed", () => "blocked"));
+homestead.action("try_popup", () => String(window.open("https://example.com/")));
+homestead.action("try_webrtc", () => { if (typeof window.RTCPeerConnection === "undefined") return "blocked"; try { new RTCPeerConnection(); return "allowed"; } catch { return "blocked"; } });
+homestead.action("try_service_worker", async () => { try { await navigator.serviceWorker.register("/evil-sw.js"); return "allowed"; } catch (error) { return "blocked:" + error.name; } });
+homestead.action("try_child_rtc", () => { const f = document.createElement("iframe"); document.body.appendChild(f); try { return typeof f.contentWindow.RTCPeerConnection; } catch { return "blocked"; } });
+homestead.action("try_inline_injection", () => new Promise(function (resolve) { window.__injectedInline = false; const s = document.createElement("script"); s.textContent = "window.__injectedInline = true"; document.head.appendChild(s); setTimeout(function () { resolve(Boolean(window.__injectedInline)); }, 200); }));
+homestead.action("try_ws", () => new Promise(function (resolve) { try { const ws = new WebSocket("wss://example.com/"); ws.onopen = function () { resolve("open"); }; ws.onerror = function () { resolve("blocked"); }; setTimeout(function () { resolve("blocked"); }, 1500); } catch { resolve("blocked"); } }));
+</script></body></html>`.replace(/\n/g, "\r\n")),
     },
     { path: "app/sdk.js", type: "file", data: Buffer.from(sdkSource) },
+    { path: "app/evil-sw.js", type: "file", data: Buffer.from("self.addEventListener('fetch', () => {});") },
   ]);
 }
 
@@ -63,7 +75,8 @@ fetch("/app.egg").then((r) => r.arrayBuffer()).then((egg) => {
 window.invoke = (action, input) => window.player.invoke(action, input);
 </script></body></html>`;
 
-const BOOT_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>boot</title></head>
+const BOOT_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>boot</title>
+<script src="/__config.js"></script></head>
 <body><script type="module" src="/bootstrapper.js"></script></body></html>`;
 
 let parent: http.Server;
@@ -79,10 +92,11 @@ function listen(handler: (req: http.IncomingMessage, res: http.ServerResponse) =
   });
 }
 
-function serve(res: http.ServerResponse, type: string, body: string | Buffer) {
-  res.writeHead(200, { "Content-Type": type });
+function serve(res: http.ServerResponse, type: string, body: string | Buffer, extraHeaders: Record<string, string> = {}) {
+  res.writeHead(200, { "Content-Type": type, ...extraHeaders });
   res.end(body);
 }
+const WEB_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'";
 
 async function waitFor<T>(label: string, fn: () => Promise<T | undefined | false>, timeout = 10000): Promise<T> {
   const start = Date.now();
@@ -107,11 +121,16 @@ async function main() {
   const appListen = await listen((req, res) => {
     const url = (req.url || "/").split("?")[0];
     if (url === "/__boot") bootRequests += 1;
-    if (url === "/sw.js") return serve(res, "text/javascript", swSource);
+    const parentOrigin = `http://127.0.0.1:${parentListen.port}`;
+    if (url === "/sw.js") return serve(res, "text/javascript", swSource.replaceAll("__HOMESTEAD_PARENT_ORIGIN__", parentOrigin));
     if (url === "/bootstrapper.js") return serve(res, "text/javascript", bootSource);
     if (url === "/egg.js") return serve(res, "text/javascript", eggSource);
-    if (url === "/__boot") return serve(res, "text/html", BOOT_HTML);
-    if (String(req.headers.accept || "").includes("text/html")) return serve(res, "text/html", BOOT_HTML);
+    const bootCsp = `${WEB_CSP}; frame-ancestors ${parentOrigin}`;
+    if (url === "/__config.js") {
+      return serve(res, "text/javascript", `window.__HOMESTEAD_PARENT_ORIGIN__ = ${JSON.stringify(parentOrigin)};`);
+    }
+    if (url === "/__boot") return serve(res, "text/html", BOOT_HTML, { "Content-Security-Policy": bootCsp });
+    if (String(req.headers.accept || "").includes("text/html")) return serve(res, "text/html", BOOT_HTML, { "Content-Security-Policy": bootCsp });
     res.writeHead(404);
     res.end();
   });
@@ -124,7 +143,9 @@ async function main() {
     const url = req.url || "/";
     if (url === "/player.js") return serve(res, "text/javascript", playerSource);
     if (url === "/app.egg") return serve(res, "application/octet-stream", egg);
-    return serve(res, "text/html", PARENT_HTML.replaceAll("window.appOrigin", JSON.stringify(appOrigin)));
+    return serve(res, "text/html", PARENT_HTML.replaceAll("window.appOrigin", JSON.stringify(appOrigin)), {
+      "Content-Security-Policy": `frame-src ${appOrigin}; frame-ancestors 'self'`,
+    });
   });
 
   const win = new BrowserWindow({ show: false, width: 900, height: 700 });
@@ -161,6 +182,14 @@ async function main() {
       return calls.some((call: string[]) => call[0] === "error") ? true : undefined;
     });
     result.hostCalls = await run(`JSON.stringify(window.hostCalls)`).then((raw: string) => JSON.parse(raw));
+    result.tryFetch = await run(`window.invoke("try_fetch")`);
+    result.tryWs = await run(`window.invoke("try_ws")`);
+    result.tryDataFetch = await run(`window.invoke("try_data_fetch")`);
+    result.tryPopup = await run(`window.invoke("try_popup")`);
+    result.tryWebrtc = await run(`window.invoke("try_webrtc")`);
+    result.tryInlineInjection = await run(`window.invoke("try_inline_injection")`);
+    result.tryServiceWorker = await run(`window.invoke("try_service_worker")`);
+    result.tryChildRtc = await run(`window.invoke("try_child_rtc")`);
     await run(`window.frame.src = window.appOrigin + "/index.html"; true`);
     result.reloadPing = await waitFor("ping after reload", async () => {
       try {
@@ -174,6 +203,30 @@ async function main() {
       }
     }, 10000);
     result.bootRequests = bootRequests;
+
+    const evil = await listen((_req, res) => {
+      serve(res, "text/html", `<!doctype html><html><body><iframe id="f" src="${appOrigin}/__boot"></iframe></body></html>`);
+    });
+    const evilWin = new BrowserWindow({ show: false });
+    const evilConsole: string[] = [];
+    evilWin.webContents.on("console-message", (_event, _level, message) => evilConsole.push(String(message)));
+    await evilWin.loadURL(`http://127.0.0.1:${evil.port}/`);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    result.evilFrameBlocked = evilConsole.some((line) => line.includes("frame-ancestors"));
+    evilWin.destroy();
+    evil.server.close();
+
+    const evilApp = await listen((_req, res) => {
+      serve(res, "text/html", `<!doctype html><html><body><iframe src="${appOrigin}/index.html"></iframe></body></html>`);
+    });
+    const evilAppWin = new BrowserWindow({ show: false });
+    const evilAppConsole: string[] = [];
+    evilAppWin.webContents.on("console-message", (_event, _level, message) => evilAppConsole.push(String(message)));
+    await evilAppWin.loadURL(`http://127.0.0.1:${evilApp.port}/`);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    result.evilAppFrameBlocked = evilAppConsole.some((line) => line.includes("frame-ancestors"));
+    evilAppWin.destroy();
+    evilApp.server.close();
   } catch (error) {
     result.error = String((error as { message?: string })?.message || error);
   }

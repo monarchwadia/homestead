@@ -169,6 +169,7 @@ test("sets the sandbox before navigating and keeps it restrictive", async () => 
   assert.match(sandboxAtSrc, /allow-same-origin/);
   assert.doesNotMatch(sandboxAtSrc, /allow-top-navigation/);
   assert.doesNotMatch(sandboxAtSrc, /allow-downloads/);
+  assert.doesNotMatch(sandboxAtSrc, /allow-popups/);
   const sandboxIndex = iframe.order.indexOf("set:sandbox");
   const srcIndex = iframe.order.indexOf("src");
   assert.ok(sandboxIndex >= 0 && srcIndex > sandboxIndex, "sandbox must be set before src");

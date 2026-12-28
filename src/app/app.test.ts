@@ -20,6 +20,7 @@ function fakeWindow() {
     mainFrame: { frames: [] as Array<{ url: string; executeJavaScript: (code: string) => Promise<unknown> }> },
     capturePage: async () => ({ toPNG: () => Buffer.from("png") }),
     reload: () => {},
+    setWebRTCIPHandlingPolicy: () => {},
   });
   const win = Object.assign(new EventEmitter(), {
     webContents,

@@ -83,6 +83,7 @@ export class App {
     }
 
     const win = this.createWindow(this);
+    win.webContents.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
     this.win = win;
     this.log = new DebugLog();
     this.captureDebug(win);

@@ -7,12 +7,31 @@ with a restricted sandbox and no same-origin access, it has no Node or Electron
 access, and it uses its own session separate from Homestead's own interface.
 
 The point is simple: code inside an application stays inside its sandbox and
-cannot modify or run anything outside it. Reading is allowed. It may reach the
-open internet, but never the user's local machine: only `http:` and `https:`
-leave the machine, and a request to a loopback, private, or otherwise local
-address is cancelled. WebRTC is the one network path this gate does not close;
-see [webrtc](#webrtc). This is a lightweight first pass; isolation will be
+cannot modify or run anything outside it. Reading is allowed. It cannot reach
+another origin: its content policy allows only its own origin, so scripts,
+styles, images, fetch and WebSocket to any other origin are blocked. See
+[app_content_policy](#app_content_policy). WebRTC is closed by the window policy
+in [webrtc](#webrtc). This is a lightweight first pass; isolation will be
 tightened over time.
+
+## app_content_policy
+
+Every document served from `app://` carries a Content-Security-Policy response
+header:
+
+`default-src 'self'; script-src 'self' homestead://sdk/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; worker-src 'none'; frame-src 'none'`
+
+The header is the authority: a policy in the app's own markup can only make it
+stricter. A script, style, image, fetch, or WebSocket to another origin is
+blocked by the browser. Inline scripts are allowed only when their exact
+content matches a SHA-256 hash computed from the served HTML file, so existing
+inline app scripts keep working and newly injected inline scripts do not. CRLF
+line endings are normalised before hashing, so a Windows file keeps the same
+hash. Homestead's `homestead://sdk/` stays allowed. Forms can only submit to the
+app's own origin, a `<base>` element cannot point elsewhere, plugins and objects
+are blocked, and the frame's sandbox does not allow popups, so an app cannot open
+another window to pass data out. `worker-src 'none'` stops app workers, and
+`frame-src 'none'` stops the app loading another document in a child frame.
 
 ## content_protocol
 
@@ -125,14 +144,13 @@ permissions:
   sub-frames: a `file:`, `blob:`, or `data:` child still constructs one.
 - Dedicated and shared workers do not expose `RTCPeerConnection` in Electron 45.
 
-Posture: not applied. Network isolation is out of scope for now, so apps keep
-the open internet and WebRTC is not blocked. If network isolation is revisited,
-the mechanism to use is
-`webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')` on every app
-window: it is webContents-wide, so it covers sub-frames, which the main-world
-patch does not. Pin it to this Electron version and add a regression test
-asserting an app frame gathers no ICE candidates. Residual: behind a UDP-capable
-proxy, WebRTC could still reach a peer; with no proxy, it cannot.
+Posture: applied. Every app window calls
+`webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')`, which is
+webContents-wide and covers the app's sub-frames. Pin it to this Electron
+version and keep the regression test asserting an app frame gathers no ICE
+candidates. Residual: behind a UDP-capable proxy, WebRTC could still reach a
+peer; with no proxy, it cannot. The web player also neutralises
+`RTCPeerConnection` in the app frame before app scripts run.
 
 ## capture_iframe
 

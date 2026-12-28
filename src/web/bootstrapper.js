@@ -2,8 +2,8 @@
 import { unpackEgg } from "./egg.js";
 
 function readParentOrigin() {
-  const value = new URLSearchParams(location.search).get("parent");
-  if (!value) return "";
+  const value = window.__HOMESTEAD_PARENT_ORIGIN__;
+  if (typeof value !== "string" || !value) return "";
   try {
     return new URL(value).origin;
   } catch {

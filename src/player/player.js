@@ -14,7 +14,7 @@
 export const PLAYER_PROTOCOL = 1;
 
 export const PLAYER_SANDBOX =
-  "allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock";
+  "allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock";
 
 function errorText(error) {
   return String((error && error.message) || error);
@@ -188,9 +188,7 @@ export function createPlayer(iframe, options) {
   // d~start(+player_load_egg_call, :web.play_egg)
   function loadEgg(egg, bootUrl) {
     const bytes = egg instanceof Uint8Array ? egg.slice() : new Uint8Array(egg).slice();
-    const url = new URL(bootUrl);
-    url.searchParams.set("parent", window.location.origin);
-    prepare(url.href);
+    prepare(bootUrl);
     phase = "boot";
     eggBuffer = bytes.buffer;
     window.addEventListener("message", onBootMessage);

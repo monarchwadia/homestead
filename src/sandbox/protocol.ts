@@ -1,15 +1,34 @@
 import { session, net } from "electron";
 import type { Session } from "electron";
+import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { appDir } from "../store/index.ts";
 import { utf8ContentType } from "./content_type.ts";
+import { cspWithInlineScripts } from "./csp.ts";
 
 const SRC_DIR = path.join(import.meta.dirname, "..");
 
 const registeredSessions = new WeakSet<Session>();
 
-// d~start(+content_protocol, :sandbox.content_protocol)
+const APP_CSP_BASE =
+  "default-src 'self'; script-src 'self' homestead://sdk/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; worker-src 'none'; frame-src 'none'";
+
+function appCspFor(file: string, baseDir: string): string {
+  const base = path.normalize(baseDir);
+  if (file !== base && !file.startsWith(base + path.sep)) return APP_CSP_BASE;
+  if (!/\.html?$/i.test(file)) return APP_CSP_BASE;
+  let html: string;
+  try {
+    html = fs.readFileSync(file, "utf-8");
+  } catch {
+    return APP_CSP_BASE;
+  }
+  return cspWithInlineScripts(APP_CSP_BASE, html);
+}
+
+// d~start(+content_protocol, :sandbox.content_protocol,
+// d~      :sandbox.app_content_policy)
 function registerContentProtocols(targetSession?: Session) {
   const target = targetSession || session.defaultSession;
   if (registeredSessions.has(target)) return;
@@ -18,7 +37,14 @@ function registerContentProtocols(targetSession?: Session) {
   // app://<id>/<path> serves one application's own files.
   target.protocol.handle("app", (request: Request) => {
     const id = new URL(request.url).hostname;
-    return serveFile(path.join(appDir(id), "app"), request.url);
+    const baseDir = path.join(appDir(id), "app");
+    const url = new URL(request.url);
+    let relative = decodeURIComponent(url.pathname);
+    if (relative.endsWith("/")) relative += "index.html";
+    const target = path.normalize(path.join(path.normalize(baseDir), relative));
+    return serveFile(baseDir, request.url, {
+      "Content-Security-Policy": appCspFor(target, baseDir),
+    });
   });
 
   // homestead://<area>/<path> serves Homestead's own interface (splash, shell).
@@ -33,7 +59,11 @@ function registerContentProtocols(targetSession?: Session) {
 }
 // d~end(+content_protocol)
 
-function serveFile(baseDir: string, rawUrl: string): Response | Promise<Response> {
+function serveFile(
+  baseDir: string,
+  rawUrl: string,
+  extraHeaders: Record<string, string> = {},
+): Response | Promise<Response> {
   const url = new URL(rawUrl);
   let relative = decodeURIComponent(url.pathname);
   if (relative.endsWith("/")) relative += "index.html";
@@ -51,6 +81,7 @@ function serveFile(baseDir: string, rawUrl: string): Response | Promise<Response
     if (!type) return response;
     const headers = new Headers(response.headers);
     headers.set("Content-Type", type);
+    for (const [name, value] of Object.entries(extraHeaders)) headers.set(name, value);
     return new Response(response.body, { status: response.status, headers });
   });
 }

@@ -76,6 +76,9 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
       stateAfterReload?: unknown;
       changeAfterGrant?: { name?: string; state?: string };
       changeAfterRevoke?: { name?: string; state?: string };
+      desktopDataFetch?: string;
+      desktopInlineInjected?: boolean;
+      desktopScriptLoaded?: boolean;
       error?: string;
     };
 
@@ -138,6 +141,9 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
     assert.equal(result.stateAfterReload, 7);
     assert.deepEqual(result.changeAfterGrant, { name: "capture.screen", state: "approved" });
     assert.deepEqual(result.changeAfterRevoke, { name: "capture.screen", state: "permanently-denied" });
+    assert.equal(result.desktopDataFetch, "blocked");
+    assert.equal(result.desktopInlineInjected, false);
+    assert.equal(result.desktopScriptLoaded, false);
     assert.equal(code, 0);
   } finally {
     fs.rmSync(testRoot, { recursive: true, force: true });

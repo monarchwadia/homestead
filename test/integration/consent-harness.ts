@@ -159,6 +159,23 @@ async function main() {
     true,
   );
 
+  const desktopRtcCandidates = await frame.executeJavaScript(
+    '(function () { return new Promise(function (resolve) { const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:203.0.113.1:3478" }] }); let count = 0; pc.onicecandidate = function (e) { if (e.candidate) count += 1; }; pc.createDataChannel("x"); pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).catch(function () {}); setTimeout(function () { pc.close(); resolve(count); }, 800); }); })()',
+    true,
+  );
+  const desktopPopup = await frame.executeJavaScript('String(window.open("https://example.com/"))', true);
+  const desktopDataFetch = await frame.executeJavaScript(
+    'fetch("data:text/plain,hi").then(function () { return "allowed"; }, function () { return "blocked"; })',
+    true,
+  );
+  const desktopInlineInjected = await frame.executeJavaScript(
+    '(function () { window.__inlineInjected = false; const s = document.createElement("script"); s.textContent = "window.__inlineInjected = true"; document.head.appendChild(s); return new Promise(function (resolve) { setTimeout(function () { resolve(Boolean(window.__inlineInjected)); }, 200); }); })()',
+    true,
+  );
+  const desktopScriptLoaded = await frame.executeJavaScript(
+    '(function () { window.__scriptLoaded = false; const s = document.createElement("script"); s.src = "data:text/javascript,window.__scriptLoaded=true"; document.head.appendChild(s); return new Promise(function (resolve) { setTimeout(function () { resolve(window.__scriptLoaded); }, 300); }); })()',
+    true,
+  );
   const iframeAttrs = await appWindow.webContents.executeJavaScript(
     '({ sandbox: document.getElementById("app-frame").getAttribute("sandbox"), allow: document.getElementById("app-frame").getAttribute("allow") })',
     true,
@@ -453,6 +470,11 @@ async function main() {
     stateAfterReload,
     changeAfterGrant,
     changeAfterRevoke,
+    desktopPopup,
+    desktopRtcCandidates,
+    desktopDataFetch,
+    desktopInlineInjected,
+    desktopScriptLoaded,
   };
 }
 

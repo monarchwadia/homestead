@@ -40,6 +40,16 @@ test("web: a page plays a hosted egg through the player", { timeout: 90000 }, as
       hostCalls?: unknown[][];
       reloadPing?: string;
       bootRequests?: number;
+      tryFetch?: string;
+      tryWs?: string;
+      tryDataFetch?: string;
+      tryPopup?: string;
+      evilFrameBlocked?: boolean;
+      evilAppFrameBlocked?: boolean;
+      tryWebrtc?: string;
+      tryInlineInjection?: boolean;
+      tryServiceWorker?: string;
+      tryChildRtc?: string;
     };
     assert.equal(result.error, undefined);
     assert.equal(result.ping, "pong");
@@ -59,6 +69,16 @@ test("web: a page plays a hosted egg through the player", { timeout: 90000 }, as
     ]);
     assert.equal(result.reloadPing, "pong");
     assert.equal(result.bootRequests, 1);
+    assert.equal(result.tryFetch, "blocked");
+    assert.equal(result.tryWs, "blocked");
+    assert.equal(result.tryDataFetch, "blocked");
+    assert.equal(result.tryPopup, "null");
+    assert.equal(result.evilFrameBlocked, true);
+    assert.equal(result.evilAppFrameBlocked, true);
+    assert.equal(result.tryWebrtc, "blocked");
+    assert.equal(result.tryInlineInjection, false);
+    assert.match(result.tryServiceWorker ?? "", /^blocked/);
+    assert.notEqual(result.tryChildRtc, "function");
   } finally {
     fs.rmSync(testRoot, { recursive: true, force: true });
   }
