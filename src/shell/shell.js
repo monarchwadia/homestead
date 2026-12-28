@@ -130,5 +130,6 @@ window.homestead.onRecording((message) => {
 });
 // d~end(+recording_indicator)
 
+document.getElementById("home").addEventListener("click", () => window.homestead.goHome());
 document.getElementById("permissions").addEventListener("click", () => window.homestead.openPermissions());
 document.getElementById("devtools").addEventListener("click", () => window.homestead.toggleDevTools());
