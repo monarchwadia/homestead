@@ -37,7 +37,7 @@ list are enough. Do not build search, categories, pagination, or feeds.
 | **Returning maker** | Sign in → their page → see claps → update or delete an app |
 | **Desktop maker** | Publish from Homestead → open the app on the site → copy the link |
 | **Lost visitor** | Broken, private, or removed link → friendly page → arcade, or sign in |
-| **Curator (Monarch)** | See reports → hide an app; choose the staff pick; pick a maker for Rivet to write about |
+| **Curator (Monarch)** | See reports → hide an app; pick a maker for Rivet to write about |
 
 ## Pages
 
@@ -64,7 +64,7 @@ its page exists.
   on this site; anything else goes to `/`.
 - Every public app shows a person, and that name links to all their public apps.
 - Never show a zero count or an empty section.
-- Names, bios, and descriptions are untrusted text and are always escaped.
+- Names and descriptions are untrusted text and are always escaped.
 - Private and link-only apps never appear on the arcade, on public maker pages,
   or in articles.
 - A missing app and a private app give the same page, so the page reveals nothing.
@@ -96,32 +96,29 @@ can sign in from a game without losing their place or progress.
 
 ### 2. Make it safe to invite people
 
-- Curator: one server setting names the curator's username. Only that account can
-  hide apps, read reports, and choose staff picks.
-- Report: a link on every game, with a short reason. No account needed. Length and
-  rate are limited.
+- Curator: the server has one curator account, `monarchwadia`, as a constant in
+  the server code. The page never contains that name; the server tells the page
+  whether the signed-in person is the curator. Only the curator sees reports and
+  can hide apps.
+- Report: a Report link on every game flags the app for the curator. No account
+  and no reason text; reporting the same app again changes nothing.
 - Hide: the app leaves the arcade and its page and files stop loading for everyone
   but its owner, who sees that it was hidden. Updating the app does not unhide it.
 - `/rules`, linked from the footer, signup, and publishing.
 - Signup says that usernames are public and that a lost password cannot be reset.
 - Signup rejects a name that differs from an existing one only by capital letters.
-- Publishing warns that anyone can read a public app's code, so it must not
-  contain passwords or API keys.
 
 **Done when** a stranger can report an app and the curator can hide it without
 touching the server.
 
 ### 3. Give makers a path and a home
 
-Before release, existing makers are told that their usernames will be public.
-
 - `/make`: get Homestead, build with your AI, publish. It shows only the newest
-  version that has a download for the visitor's system. On a phone it offers "Copy
-  link for later".
+  version that has a download for the visitor's system.
 - "Put your app here" in the header and as the last card in the arcade.
 - "by <name>" on cards and in the game bar.
 - `/by/<name>`: public apps for everyone; upload, visibility labels, permissions,
-  and delete for the owner. A one-line bio is optional.
+  and delete for the owner.
 - Update an existing app from the website, keeping its address and saved data.
 - After a public publish: "Your app is in the arcade!" with Play and Copy link.
   Link-only and private apps get wording that fits them.
@@ -139,7 +136,6 @@ help, and can update that app without creating a second listing.
   gone or no longer public, the card is left out.
 - That app's game page links back: "Rivet wrote about this".
 - Every article ends with a way back to the arcade.
-- Rivet writes about makers, with their agreement.
 
 **Done when** a reader can go article → game → article without the home page.
 
@@ -147,8 +143,6 @@ help, and can update that app without creating a second listing.
 
 - "👏 Nice": one per person per app, signed in, and it can be taken back.
 - Makers see their claps on their own page.
-- Staff pick: the curator chooses one app for the top of the arcade.
-- "New" tag on apps published in the last 14 days.
 
 The app's existing `description` is where a maker says why they made it. It needs
 no new field.
@@ -164,15 +158,6 @@ the site is and what they could do there.
 - After step 3 we also want to hear "I could put mine here".
 
 If we do not hear it, fix the home page before starting the next step.
-
-## For the human
-
-- Remove the spare Pulse listings. `pulse-demo-3` and `pulse-demo-4` serve
-  identical pages.
-- Give Space Opera Simulator and fancy their own icon, colors, and description.
-- Before step 2: choose the curator account, set it on the server, and approve the
-  text of `/rules`.
-- Before step 3: tell existing makers that usernames become public.
 
 ## Not now
 
