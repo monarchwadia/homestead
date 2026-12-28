@@ -38,6 +38,8 @@ test("server: a published app saves on the homepage and does not save in an embe
       copyEmbedMessage?: string;
       appPermissionSheet?: boolean;
       embedBlocked?: boolean;
+      anonymousExplanation?: boolean;
+      anonymousConnectLoaded?: boolean;
     };
     assert.equal(result.error, undefined);
     assert.equal(result.published, true);
@@ -55,6 +57,8 @@ test("server: a published app saves on the homepage and does not save in an embe
     assert.match(String(result.copyEmbedMessage ?? ""), /Embed code copied|\/embed\//);
     assert.equal(result.appPermissionSheet, true);
     assert.equal(result.embedBlocked, true);
+    assert.equal(result.anonymousExplanation, true);
+    assert.equal(result.anonymousConnectLoaded, true);
   } finally {
     fs.rmSync(testRoot, { recursive: true, force: true });
   }

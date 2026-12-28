@@ -7,7 +7,10 @@ app, Import app, Connect helper, Help, Archives, and Privacy — and a card for
 each application. New app asks for a name; Import app creates a new application
 from an `.egg` file. An application card shows tags for the capabilities it
 declares (a filled dot means allowed), opens that application, and offers edit,
-export, archive, and Permissions. Archives lists archived apps and restores
+publish, export, archive, and Permissions. Publish signs in to
+geekandrobot.com and updates the existing published copy in place when there is
+one; otherwise it creates a new URL. Import also handles an `.egg` opened from
+the operating system. Archives lists archived apps and restores
 them. Connect helper shows the MCP endpoint and its port. A recording chip in
 the header appears while any app is capturing and opens Privacy. The tray is
 never empty.
@@ -22,6 +25,16 @@ button, and developer tools. Below the bar is the application's own page, inside
 a sandboxed frame.
 
 Spec: `sandbox.drift.md#recording_indicator`, `#capture_iframe`.
+
+## Website and embeds
+
+`/a/<id>` is the full web app page. Signed-in viewers get the same permission
+rows and four choices as desktop; signed-out viewers get visit-only choices with
+a warning that they are not saved. Every declared capability is resolved in a
+preflight sheet before the app loads. Embeds at `/embed/<id>` are play-only:
+if an app declares any capability, the embed shows a full-page notice instead of
+loading it. The app `description` from `homestead.json` appears on cards and
+fallbacks as context.
 
 ## Permissions sheet
 

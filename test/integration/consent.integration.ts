@@ -32,6 +32,7 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
     const result = JSON.parse(line.slice("CONSENT_RESULT=".length)) as {
       declared?: string[];
       declaredGranted?: boolean;
+      preflightShown?: boolean;
       permissionsBefore?: Array<{ name?: string; declared?: boolean; granted?: boolean }>;
       permissionsAfterRevoke?: Array<{ name?: string; declared?: boolean; granted?: boolean }>;
       forgedGranted?: boolean;
@@ -85,6 +86,7 @@ test("consent: a forged sender cannot grant; the launcher can", { timeout: 90000
     assert.equal(result.error, undefined);
     assert.deepEqual(result.declared, ["capture.screen"]);
     assert.equal(result.declaredGranted, false);
+    assert.equal(result.preflightShown, true);
     assert.equal(result.permissionsBefore?.length, 1);
     assert.equal(result.permissionsBefore?.[0]?.declared, true);
     assert.equal(result.permissionsBefore?.[0]?.granted, false);

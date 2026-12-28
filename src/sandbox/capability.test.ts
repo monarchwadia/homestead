@@ -252,3 +252,31 @@ test("accepts only exact https origins and drops malformed entries", () => {
 });
 
 // d~end(+connect_declaration_test)
+
+// d~start(+connect_declaration_fuzz_test, :sandbox.connect_declaration)
+
+test("fuzz: malformed origins never become allowed connect entries", () => {
+  let seed = 0x12345678;
+  const next = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed;
+  };
+  const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789:/?#@*.%\n;'\" \\";
+  for (let i = 0; i < 200; i += 1) {
+    let candidate = "";
+    const length = 1 + (next() % 40);
+    for (let j = 0; j < length; j += 1) candidate += alphabet[next() % alphabet.length];
+    const origins = connectOrigins({ connect: [candidate] });
+    if (origins.length > 0) {
+      assert.match(candidate, /^https:\/\/[^/*?#@\s]+$/);
+      assert.equal(origins[0], candidate);
+      assert.equal(new URL(candidate).protocol, "https:");
+    }
+  }
+  const mixed = connectOrigins({
+    connect: ["https://ok.example", "https://ok.example/path", ";script-src *", "https://ok.example"],
+  });
+  assert.deepEqual(mixed, ["https://ok.example"]);
+});
+
+// d~end(+connect_declaration_fuzz_test)

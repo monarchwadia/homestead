@@ -130,6 +130,16 @@ test("journey edges: bad eggs, bad cards, collisions, and ownership stay safe", 
     const unauth = await call(port, site, "POST", "/api/apps", egg("nope"));
     assert.equal(unauth.status, 401);
 
+    let seed = 42;
+    const nextByte = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed % 256;
+    };
+    for (let i = 0; i < 20; i += 1) {
+      const bytes = Buffer.alloc(1 + (nextByte() % 64));
+      for (let j = 0; j < bytes.length; j += 1) bytes[j] = nextByte();
+      assert.equal((await call(port, site, "POST", "/api/apps", bytes, { cookie })).status, 400);
+    }
     const badEggs = [
       Buffer.from("not gzip"),
       packArchive([{ path: "manifest.json", type: "file", data: Buffer.from("{}") }]),

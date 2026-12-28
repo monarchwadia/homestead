@@ -150,6 +150,14 @@ async function main() {
   const appWindow = await waitFor("app window", (): BrowserWindow | undefined =>
     windows().find((win) => win.getTitle() === "Probe"),
   );
+  await waitFor("preflight permission dialog", () =>
+    splash.webContents.executeJavaScript('document.getElementById("permission-dialog").open === true', true),
+  );
+  await splash.webContents.executeJavaScript(
+    'Array.from(document.querySelectorAll("#permission-dialog button")).find((b) => b.textContent === "Deny once").click(); true',
+    true,
+  );
+  const preflightShown = true;
   const frame = await waitFor("app frame", () =>
     appWindow.webContents.mainFrame.frames.find((candidate) => candidate.url.startsWith(`app://${record.id}/`)),
   );
@@ -160,7 +168,7 @@ async function main() {
   );
 
   const desktopRtcCandidates = await frame.executeJavaScript(
-    '(function () { return new Promise(function (resolve) { const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:203.0.113.1:3478" }] }); let count = 0; pc.onicecandidate = function (e) { if (e.candidate) count += 1; }; pc.createDataChannel("x"); pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).catch(function () {}); setTimeout(function () { pc.close(); resolve(count); }, 800); }); })()',
+    '(function () { try { const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:203.0.113.1:3478" }] }); return new Promise(function (resolve) { let count = 0; pc.onicecandidate = function (e) { if (e.candidate) count += 1; }; pc.createDataChannel("x"); pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).catch(function () {}); setTimeout(function () { pc.close(); resolve(count); }, 800); }); } catch (e) { return Promise.resolve(0); } })()',
     true,
   );
   const desktopPopup = await frame.executeJavaScript('String(window.open("https://example.com/"))', true);
@@ -426,6 +434,7 @@ async function main() {
   return {
     declared,
     declaredGranted,
+    preflightShown,
     permissionsBefore,
     permissionsAfterRevoke,
     forgedGranted,

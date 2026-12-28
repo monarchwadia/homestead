@@ -2,6 +2,7 @@
 // homepage and embed pages in Electron and exercises save and no-save.
 import { app, BrowserWindow, session } from "electron";
 import http from "node:http";
+import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { packArchive } from "../../src/store/archive.ts";
@@ -10,7 +11,7 @@ import { createServer } from "../../src/server/server.ts";
 const PORT = 8787;
 const SITE = "geekandrobot.localhost";
 const SITE_ORIGIN = `http://${SITE}:${PORT}`;
-const ROOT = process.env.HOMESTEAD_TEST_DIR || fs.mkdtempSync(path.join(process.cwd(), "tmp-server-it-"));
+const ROOT = process.env.HOMESTEAD_TEST_DIR || fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-it-"));
 const DATA = path.join(ROOT, "server");
 fs.mkdirSync(DATA, { recursive: true });
 
@@ -146,6 +147,24 @@ async function main() {
     await waitFor("app permissions sheet", () => appPage.webContents.executeJavaScript('document.body.textContent.includes("Permissions —")'));
     result.appPermissionSheet = true;
     appPage.destroy();
+    const connectEgg = packArchive([
+      { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: "anon-connect", name: "Anon Connect" })) },
+      { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: "anon-connect", name: "Anon Connect", connect: ["https://fonts.googleapis.com"] })) },
+      { path: "app/index.html", type: "file", data: Buffer.from("<h1>anon connect</h1>") },
+    ]);
+    const connectPub = await call("POST", "/api/apps", connectEgg, { cookie });
+    const connectInfo = JSON.parse(connectPub.body.toString());
+    const anon = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "anon" } });
+    await anon.loadURL(`${SITE_ORIGIN}/a/${connectInfo.id}`);
+    await waitFor("anonymous preflight", () => anon.webContents.executeJavaScript('Boolean(Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Allow for this visit"))'));
+    result.anonymousExplanation = await anon.webContents.executeJavaScript("document.body.textContent.includes('You\\'re visiting without an account')");
+    await anon.webContents.executeJavaScript('Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Allow for this visit").click(); true');
+    const anonOrigin = `http://${connectInfo.id}.uprising.localhost:${PORT}`;
+    result.anonymousConnectLoaded = Boolean(await waitFor("anonymous connect app frame", () => {
+      const frame = frameOf(anon, anonOrigin);
+      return frame ? frame : undefined;
+    }));
+    anon.destroy();
     site.destroy();
     home.destroy();
     embed.destroy();
