@@ -28,10 +28,13 @@ useful, direct, a little scuffed, and honest about the seams.
 
 ## Audience
 
-Curious people, mostly non-technical. They may not know words like repo, commit,
-CSP, harness, or end-to-end slice. They want to understand what happened, why it
-matters, and whether it is worth their time. They do not need credentials, and
-they do not want a pitch.
+Curious people, mostly non-technical but highly capable. Many use AI both for
+play and for work: founders, business owners, ambitious self-taught builders,
+and creative professionals. They may not know words like repo, commit, CSP,
+harness, or end-to-end slice, but they are smart, busy, and do not want to be
+talked down to. They want to understand what happened, why it matters, and
+whether it is worth their time. They do not need credentials, and they do not
+want a pitch.
 
 Assume no prior knowledge of software, AI, or startup culture. A reader should
 not need another tab open to understand a post.
