@@ -248,6 +248,9 @@ Before a post ships, ask:
 - Will the reader learn a reusable habit for working with LLMs, not just this
   project's trivia?
 - If the article were shorter, would it be better?
+- Would a smart founder who is already building respect this, or feel managed?
+- Does the reader know what to do next, and why it is worth their time?
+- Does this protect the reader's time instead of spending it on cleverness?
 
 ## Signature
 
