@@ -134,6 +134,8 @@ test("publish requires a session, strips data, and serves the app on its origin"
     assert.equal((await call(port, site, "GET", `/embed/${info.id}`)).status, 404);
     const root = await call(port, site, "GET", "/");
     assert.equal(root.status, 200);
+    assert.match(root.body.toString(), /Documenting the renaissance/);
+    assert.match(root.body.toString(), /href="\/homestead"/);
     assert.match(String(root.headers["content-security-policy"]), /frame-ancestors 'self'/);
     assert.equal((await call(port, site, "GET", `/api/apps/${info.id}/state`)).status, 401);
     const empty = await call(port, site, "GET", `/api/apps/${info.id}/state`, undefined, { cookie });
@@ -157,7 +159,7 @@ test("publish requires a session, strips data, and serves the app on its origin"
     assert.match(listed[0].url, /\/a\//);
     const otherList = await call(port, site, "GET", "/api/apps", undefined, { cookie: otherCookie });
     assert.deepEqual(JSON.parse(otherList.body.toString()), []);
-    const rootPage = await call(port, site, "GET", "/");
+    const rootPage = await call(port, site, "GET", "/homestead");
     assert.match(rootPage.body.toString(), /id="signup-form"/);
     assert.match(rootPage.body.toString(), /id="publish-form"/);
     assert.match(rootPage.body.toString(), /src="\/site.js"/);

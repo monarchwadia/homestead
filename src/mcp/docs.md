@@ -28,7 +28,8 @@ Spec: `sandbox.drift.md#recording_indicator`, `#capture_iframe`.
 
 ## Website
 
-`/a/<id>` is the full web app page. Signed-in viewers get the same permission
+geekandrobot.com is a public blog; `/homestead` is the Homestead account and
+publish page. `/a/<id>` is the full web app page. Signed-in viewers get the same permission
 rows and four choices as desktop; signed-out viewers get visit-only choices with
 a warning that they are not saved. Every declared capability is resolved in a
 preflight sheet before the app loads. The app `description` from `homestead.json`

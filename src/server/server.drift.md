@@ -80,8 +80,12 @@ self-only.
 
 ## homepage
 
-`GET /` serves the site page with the signup and login forms, the publish form,
-the user's app list, and `/site.js` plus `/site.css`. The page sends
+`GET /` serves the public blog page: the geekandrobot name, the slogan
+"Documenting the renaissance", static blog posts, the release list, and links to
+`/homestead` and GitHub. `GET /homestead` serves the Homestead page with the
+signup and login forms, the publish form, the user's app list, and the download
+links; `/a/<id>` links back to `/homestead`. The pages use `/site.js` plus
+`/site.css`. The page sends
 `frame-ancestors 'self'` and a CSP allowing only its own scripts, styles and
 connect calls. `GET /api/apps` requires a session and returns only the signed-in
 user's apps, each with `id`, `name`, and `url`. An unauthenticated request is

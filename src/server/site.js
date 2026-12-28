@@ -129,7 +129,7 @@ async function refresh() {
   }
 }
 
-$("signup-form").addEventListener("submit", async (event) => {
+if ($("signup-form")) $("signup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
     await api("/api/signup", {
@@ -179,7 +179,7 @@ refresh();
   }
 });
 
-$("login-form").addEventListener("submit", async (event) => {
+if ($("login-form")) $("login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
     await api("/api/login", {
@@ -229,7 +229,7 @@ refresh();
   }
 });
 
-$("publish-form").addEventListener("submit", async (event) => {
+if ($("publish-form")) $("publish-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const file = $("publish-file").files[0];
   if (!file) return show("Choose an .egg file first.");

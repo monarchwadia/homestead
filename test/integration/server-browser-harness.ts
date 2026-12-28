@@ -114,7 +114,7 @@ async function main() {
     result.homeSdk = await homeFrame.executeJavaScript('document.querySelector("script[src=\\"/__sdk.js\\"]") !== null');
 
     const site = new BrowserWindow({ show: false, width: 900, height: 700 });
-    await site.loadURL(`${SITE_ORIGIN}/`);
+    await site.loadURL(`${SITE_ORIGIN}/homestead`);
     await waitFor("app list", () => site.webContents.executeJavaScript('document.querySelectorAll("#apps li").length > 0'));
     result.permissionsButton = await site.webContents.executeJavaScript('Boolean(document.querySelector("#apps li button"))');
     await site.webContents.executeJavaScript('Array.from(document.querySelectorAll("#apps li button")).find((b) => b.textContent === "Permissions").click(); true');

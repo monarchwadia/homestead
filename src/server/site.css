@@ -83,3 +83,13 @@ dialog h2 { margin: 0 0 1rem; font-size: 1.1rem; }
 #download p { margin: .25rem 0; color: var(--muted); }
 #releases { margin: .75rem 0 0; padding-left: 1.25rem; }
 #releases li { margin: .35rem 0; }
+
+.site-nav { margin-left: auto; font-size: .9rem; color: var(--muted); }
+.site-nav a { color: var(--accent); text-decoration: none; }
+.blog { display: grid; gap: 1.25rem; }
+.post { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+.post h2 { margin: 0 0 .2rem; font-size: 1.2rem; }
+.post p { line-height: 1.55; }
+.post-meta { margin: 0 0 .75rem; color: var(--dim); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+#releases { margin: .75rem 0; padding-left: 1.25rem; }
+#releases li { margin: .35rem 0; }

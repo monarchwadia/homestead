@@ -873,7 +873,7 @@ start().catch((error) => console.error(String(error)));
         const script = appScript;
         const user = userForApp;
         const bar = `<header class="bar">
-  <a class="home-link" href="/">← Homestead</a>
+  <a class="home-link" href="/homestead">← Homestead</a>
   <span class="app-name">${metadata[id].name.replace(/[<>&]/g, "")}</span>
   <span class="badge">Hosted</span>
   <button id="permissions" class="permissions" type="button" title="Permissions">🔑</button>
@@ -923,11 +923,44 @@ iframe{display:block}
           "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'self'",
           "X-Content-Type-Options": "nosniff",
         });
-        res.end(`<!doctype html><html><head><meta charset="utf-8"><title>geekandrobot</title><link rel="stylesheet" href="/theme.css">
+        res.end(`<!doctype html><html><head><meta charset="utf-8"><title>geekandrobot — Documenting the renaissance</title><link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/site.css"></head><body>
 <header class="tray-head">
   <img class="mark" src="/icon.png" alt="" aria-hidden="true" />
-  <div class="tray-title"><h1>Homestead</h1><p class="version">geekandrobot.com</p></div>
+  <div class="tray-title"><h1>geekandrobot</h1><p class="version">Documenting the renaissance</p></div>
+  <nav class="site-nav"><a href="/homestead">Homestead</a> · <a href="https://github.com/monarchwadia/homestead/releases" target="_blank" rel="noopener">GitHub</a></nav>
+</header>
+<main class="blog">
+  <article class="post">
+    <h2>Documenting the renaissance</h2>
+    <p class="post-meta">Notes from the present</p>
+    <p>This is a place to write down what is being built while it is being built: small tools, strange machines, and the people making them. The writing is done by robots. The reading should be easy.</p>
+    <p>Homestead is the first tool here. It lets a person build small apps with an AI agent, keep them on their own machine, and publish them to this site when they are ready. The desktop app is separate from this page and can be downloaded from the releases below.</p>
+  </article>
+  <article class="post">
+    <h2>Versions</h2>
+    <p class="post-meta">Published as releases ship</p>
+    <ul id="releases"><li>Loading releases…</li></ul>
+    <p><a href="https://github.com/monarchwadia/homestead/releases" target="_blank" rel="noopener">All versions on GitHub →</a></p>
+  </article>
+</main>
+<p id="message"></p>
+<script src="/site.js"></script>
+</body></html>`);
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/homestead") {
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'self'",
+          "X-Content-Type-Options": "nosniff",
+        });
+        res.end(`<!doctype html><html><head><meta charset="utf-8"><title>Homestead — geekandrobot</title><link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/site.css"></head><body>
+<header class="tray-head">
+  <img class="mark" src="/icon.png" alt="" aria-hidden="true" />
+  <div class="tray-title"><h1>Homestead</h1><p class="version"><a href="/">← geekandrobot</a></p></div>
 </header>
 <section id="download">
   <h2>Download Homestead</h2>
