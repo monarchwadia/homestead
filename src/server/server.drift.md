@@ -59,7 +59,8 @@ changed only by a signed-in session. `GET` and `POST /api/apps/<id>/capabilities
 return the same permission rows as the desktop launcher. `POST` accepts
 `capability` plus `action` (`grant`, `grant-once`, `deny`, `revoke`, or `reset`);
 unknown capabilities, actions, and apps are rejected without changing state.
-`grant-once` is a server-memory temporary grant that is not written to disk. The site
+`grant-once` is a server-memory temporary grant that is not written to disk and
+expires after one hour. The site
 page lists a Permissions control per app that opens a dialog with each row's
 label, consequence, icon, declared state, and switch, matching the desktop
 surface.

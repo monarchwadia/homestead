@@ -278,12 +278,23 @@ export function createServer(options: ServerOptions): http.Server {
     }
   }
 
-  const temporaryGrants = new Map<string, Capability[]>();
+  const temporaryGrants = new Map<string, { capabilities: Capability[]; expiresAt: number }>();
+  const TEMPORARY_TTL_MS = 60 * 60 * 1000;
   const temporaryKey = (username: string, id: string) => `${username}:${id}`;
-  const temporaryFor = (username: string, id: string) => temporaryGrants.get(temporaryKey(username, id)) ?? [];
+  const temporaryFor = (username: string, id: string) => {
+    const key = temporaryKey(username, id);
+    const entry = temporaryGrants.get(key);
+    if (!entry) return [];
+    if (entry.expiresAt <= Date.now()) {
+      temporaryGrants.delete(key);
+      return [];
+    }
+    return entry.capabilities;
+  };
   const setTemporary = (username: string, id: string, list: Capability[]) => {
-    if (list.length) temporaryGrants.set(temporaryKey(username, id), list);
-    else temporaryGrants.delete(temporaryKey(username, id));
+    const key = temporaryKey(username, id);
+    if (list.length) temporaryGrants.set(key, { capabilities: list, expiresAt: Date.now() + TEMPORARY_TTL_MS });
+    else temporaryGrants.delete(key);
   };
 
   function session(req: http.IncomingMessage): { username: string } | null {
@@ -425,11 +436,12 @@ export function createServer(options: ServerOptions): http.Server {
 
       const metadata = readJson<Record<string, AppMeta>>(appsFile, {});
       const embedCapMatch = /^\/api\/embed\/([a-z0-9][a-z0-9-]*)\/(capabilities|connect-token)$/.exec(url.pathname);
-      if (method === "GET" && embedCapMatch) {
+      if (embedCapMatch && ((embedCapMatch[2] === "capabilities" && method === "GET") || (embedCapMatch[2] === "connect-token" && method === "POST"))) {
         const id = embedCapMatch[1];
         if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
         const contract = appContract(id);
         if (embedCapMatch[2] === "connect-token") {
+          await readBody(req);
           const origins = connectOrigins(contract);
           return sendJson(res, 200, { token: origins.length ? signConnectToken(id, origins, secret) : "" });
         }
@@ -567,7 +579,7 @@ const isGranted = (name) => stored.granted.includes(name) || temporary.includes(
 let connectToken = "";
 async function loadWithConnect() {
   if (isGranted("connect") && origins.length) {
-    const token = await fetch("/api/embed/" + id + "/connect-token").then((r) => r.json());
+    const token = await fetch("/api/embed/" + id + "/connect-token", { method: "POST" }).then((r) => r.json());
     connectToken = token.token ? "?__connect=" + encodeURIComponent(token.token) : "";
   }
   frame.src = origin + "/index.html" + connectToken;
