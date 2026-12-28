@@ -15,8 +15,8 @@ and server specs.
 | confirm | Homestead dialog | in-page confirm | denied |
 | saveFile | save dialog | rejected | rejected |
 | requestCapability | consent prompt | consent prompt | rejected |
-| capture.screen | granted + picker | browser picker | not offered |
-| capture.mic | granted | browser prompt | not offered |
+| capture.screen | granted + picker | not offered | not offered |
+| capture.mic | granted | not offered | not offered |
 | capture.audio.system | granted | not offered | not offered |
 | storage.persist | granted | not offered | not offered |
 | backend.run | future | no | no |
@@ -37,8 +37,8 @@ and server specs.
 | nested iframes | blocked | blocked | blocked |
 | WebRTC | blocked | blocked | blocked |
 | alert / prompt | blocked | blocked | blocked |
-| fullscreen | user gesture | user gesture | user gesture |
-| pointer lock | user gesture | user gesture | user gesture |
+| fullscreen | gesture only, not automated | gesture only, not automated | gesture only, not automated |
+| pointer lock | gesture only, not automated | gesture only, not automated | gesture only, not automated |
 | file input | allowed | allowed | allowed |
 | clipboard | blocked | blocked | blocked |
 | geolocation / notifications / camera | blocked | blocked | blocked |

@@ -10,6 +10,9 @@ stores anything itself.
 
 `createPlayer(iframe, { host, app, appOrigin })` returns a player for one app.
 `app` is `{ id, name }`. `appOrigin` is the origin the app must load from.
+When the caller passes `allowSameOrigin: false`, the sandbox omits
+`allow-same-origin`, so the app has an opaque origin, and the handshake is posted
+with `"*"` while the player still requires the message source to be its frame.
 
 The player owns the frame's security boundary. It sets the frame's sandbox
 before it navigates and never lets the caller supply the sandbox. On load it

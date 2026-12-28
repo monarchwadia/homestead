@@ -26,6 +26,9 @@ function errorText(error) {
  */
 export function createPlayer(iframe, options) {
   const { host, app, appOrigin } = options;
+  const allowSameOrigin = options.allowSameOrigin !== false;
+  const sandbox = allowSameOrigin ? PLAYER_SANDBOX : PLAYER_SANDBOX.replace(" allow-same-origin", "");
+  const postOrigin = allowSameOrigin ? appOrigin : "*";
   let port = null;
   let nextId = 1;
   let generation = 0;
@@ -134,7 +137,7 @@ export function createPlayer(iframe, options) {
         port.onmessage = (event) => handle(event.data);
         iframe.contentWindow.postMessage(
           { type: "homestead:port", protocol: PLAYER_PROTOCOL, state, capabilities, app },
-          appOrigin,
+          postOrigin,
           [channel.port2],
         );
       })
@@ -175,7 +178,7 @@ export function createPlayer(iframe, options) {
     }
     destroy();
     owned = true;
-    iframe.setAttribute("sandbox", PLAYER_SANDBOX);
+    iframe.setAttribute("sandbox", sandbox);
     iframe.addEventListener("load", onLoad);
     iframe.src = url;
   }

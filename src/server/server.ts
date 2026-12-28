@@ -359,7 +359,7 @@ const host = {
   saveFile: async () => { throw new Error("Saving is not available in embeds."); },
   onError: (message) => console.error(String(message)),
 };
-const player = createPlayer(frame, { host, app: { id: ${JSON.stringify(id)}, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: ${JSON.stringify(origin)} });
+const player = createPlayer(frame, { host, allowSameOrigin: false, app: { id: ${JSON.stringify(id)}, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: ${JSON.stringify(origin)} });
 window.__player = player;
 player.load(${JSON.stringify(origin + "/index.html")});
 </script>`;
@@ -387,7 +387,7 @@ const host = {
   saveFile: async () => { throw new Error("Saving files is not available here."); },
   onError: (message) => console.error(String(message)),
 };
-const player = createPlayer(document.getElementById("app"), { host, app: { id, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: origin });
+const player = createPlayer(document.getElementById("app"), { host, allowSameOrigin: false, app: { id, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: origin });
 window.__player = player;
 player.load(origin + "/index.html");
 </script>`;
