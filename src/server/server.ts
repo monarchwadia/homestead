@@ -302,6 +302,24 @@ export function createServer(options: ServerOptions): http.Server {
         return sendJson(res, 200, { username: user.username });
       }
 
+      if (method === "GET" && url.pathname === "/api/apps") {
+        const user = session(req);
+        if (!user) return sendJson(res, 401, { error: "Sign in first." });
+        const list = readJson<Record<string, { id: string; name: string; owner: string; createdAt: string }>>(appsFile, {});
+        return sendJson(
+          res,
+          200,
+          Object.values(list)
+            .filter((app) => app.owner === user.username)
+            .map((app) => ({
+              id: app.id,
+              name: app.name,
+              url: `${siteOrigin}/a/${app.id}`,
+              embedUrl: `${siteOrigin}/embed/${app.id}`,
+            })),
+        );
+      }
+
       if (method === "POST" && url.pathname === "/api/apps") {
         const user = session(req);
         if (!user) return sendJson(res, 401, { error: "Sign in first." });
@@ -392,7 +410,9 @@ window.__player = player;
 player.load(origin + "/index.html");
 </script>`;
         const script = kind === "embed" ? embedScript : appScript;
-        const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><style>html,body{margin:0;height:100%}iframe{display:block}</style></head><body>${frame}${script}</body></html>`;
+        const user = session(req);
+        const bar = kind === "embed" || !user ? "" : `<div style="position:absolute;top:0;right:0;padding:4px 8px;font:12px sans-serif;background:#161b22;color:#e6edf3">${user.username}</div>`;
+        const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><style>html,body{margin:0;height:100%}iframe{display:block}</style></head><body>${bar}${frame}${script}</body></html>`;
         const ancestors = kind === "embed" ? "" : "; frame-ancestors 'self'";
         const htmlBody = html;
         const pageCsp = cspWithInlineScripts(
@@ -409,13 +429,49 @@ player.load(origin + "/index.html");
         return;
       }
 
+      if (method === "GET" && (url.pathname === "/site.js" || url.pathname === "/site.css")) {
+        const name = url.pathname === "/site.js" ? "site.js" : "site.css";
+        const file = path.join(import.meta.dirname, name);
+        res.writeHead(200, {
+          "Content-Type": name.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8",
+          "X-Content-Type-Options": "nosniff",
+        });
+        res.end(fs.readFileSync(file));
+        return;
+      }
+
       if (method === "GET" && url.pathname === "/") {
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
-          "Content-Security-Policy": "default-src 'self'; frame-ancestors 'self'",
+          "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'self'",
           "X-Content-Type-Options": "nosniff",
         });
-        res.end("<!doctype html><html><head><meta charset=\"utf-8\"><title>geekandrobot</title></head><body><h1>geekandrobot</h1></body></html>");
+        res.end(`<!doctype html><html><head><meta charset="utf-8"><title>geekandrobot</title><link rel="stylesheet" href="/site.css"></head><body>
+<h1>geekandrobot</h1>
+<section id="signed-out">
+  <form id="signup-form"><h2>Create account</h2>
+    <input id="signup-username" placeholder="username" autocomplete="username" />
+    <input id="signup-password" type="password" placeholder="password" autocomplete="new-password" />
+    <button type="submit">Sign up</button>
+  </form>
+  <form id="login-form"><h2>Sign in</h2>
+    <input id="login-username" placeholder="username" autocomplete="username" />
+    <input id="login-password" type="password" placeholder="password" autocomplete="current-password" />
+    <button type="submit">Sign in</button>
+  </form>
+</section>
+<section id="signed-in" hidden>
+  <p>Signed in as <strong id="who"></strong></p>
+  <form id="publish-form"><h2>Publish an egg</h2>
+    <input id="publish-file" type="file" accept=".egg" />
+    <button type="submit">Publish</button>
+  </form>
+  <h2>Your apps</h2>
+  <ul id="apps"></ul>
+</section>
+<p id="message"></p>
+<script src="/site.js"></script>
+</body></html>`);
         return;
       }
 

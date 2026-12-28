@@ -67,6 +67,15 @@ export default tseslint.config(
     },
   },
   {
+    files: ["src/server/site.js"],
+    languageOptions: {
+      globals: {
+        document: "readonly",
+        fetch: "readonly",
+      },
+    },
+  },
+  {
     files: ["app-contract/fixture/*.js"],
     languageOptions: {
       globals: {

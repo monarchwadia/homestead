@@ -3,6 +3,37 @@ const timeout = (ms, value) => new Promise((resolve) => setTimeout(() => resolve
 
 window.homestead.action("ping", () => "pong");
 window.homestead.action("echo", (input) => input);
+function formProbe(action) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      if (form.parentNode) form.remove();
+      resolve(value);
+    };
+    const onBeforeUnload = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+      finish("allowed");
+    };
+    const form = document.createElement("form");
+    form.action = action;
+    form.method = "GET";
+    form.target = "_self";
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.body.appendChild(form);
+    try {
+      form.submit();
+    } catch {
+      finish("blocked");
+      return;
+    }
+    setTimeout(() => finish("blocked"), 700);
+  });
+}
+
 window.__probe = {
   sdk: () => Boolean(window.homestead && window.homestead.onReady),
   popup: () => String(window.open("https://example.com/")),
@@ -180,6 +211,8 @@ window.__probe = {
   audio_system_grant: () => Promise.race([window.homestead.requestCapability("capture.audio.system").then((s) => s, () => "denied"), timeout(2000, "denied")]),
   storage_persist_grant: () => Promise.race([window.homestead.requestCapability("storage.persist").then((s) => s, () => "denied"), timeout(2000, "denied")]),
   backend: () => (window.homestead.backend === undefined ? "not available" : "available"),
+  external_form: () => formProbe("https://example.com/"),
+  same_origin_form: () => formProbe("./index.html?form=1"),
   webrtc: () =>
     new Promise((resolve) => {
       if (typeof window.RTCPeerConnection === "undefined") return resolve("blocked");

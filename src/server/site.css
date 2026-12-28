@@ -1,0 +1,6 @@
+body { font-family: system-ui, sans-serif; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; color: #e6edf3; background: #0d1117; }
+form { display: grid; gap: .5rem; margin: 1rem 0; padding: 1rem; background: #161b22; border-radius: 8px; }
+input, button { padding: .5rem; font: inherit; }
+a { color: #58a6ff; }
+code { color: #9da7b3; font-size: .85rem; }
+#message { min-height: 1.5rem; color: #f0b72f; }

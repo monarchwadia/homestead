@@ -105,4 +105,4 @@ export const EXPECTED: { desktop: Outcomes; webHome: Outcomes; webEmbed: Outcome
   },
 };
 
-export const PROBES = ["popup", "external_fetch", "worker", "webrtc", "sdk", "storage", "external_script", "external_image", "top_navigation", "nested_iframe", "geolocation", "camera", "file_input", "external_style", "identity", "ready", "state_set", "state_get", "save", "confirm", "request_capability", "external_font", "clipboard", "alert", "download", "fullscreen", "capture_screen_grant", "audio_system_grant", "storage_persist_grant", "backend"] as const;
+export const PROBES = ["popup", "external_fetch", "worker", "webrtc", "sdk", "storage", "external_script", "external_image", "top_navigation", "nested_iframe", "geolocation", "camera", "file_input", "external_style", "identity", "ready", "state_set", "state_get", "save", "confirm", "request_capability", "external_font", "clipboard", "alert", "download", "fullscreen", "capture_screen_grant", "audio_system_grant", "storage_persist_grant", "backend" ] as const;
