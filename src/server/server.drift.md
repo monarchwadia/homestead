@@ -36,7 +36,11 @@ path that escapes the app folder is rejected with 404. An HTML file that loads
 
 Embed hosts have no save ability. App state is kept in memory per page. A
 `state:set` from an app is accepted in memory only and is not persisted, and
-file saves and capability requests are rejected.
+file saves are rejected. Capability requests show the same four-choice prompt
+(allow once, always allow, deny once, never allow); allow once lasts for the
+page, always/never choices are stored in the viewer's browser, and connect is
+prompted before the app loads. An embed never receives a signed connect token
+unless the viewer grants connect.
 
 ## homepage_state
 
@@ -53,8 +57,9 @@ the answer, and reload the app; file saves are not offered.
 The homepage has per-user, per-app grants and denials, stored on the server and
 changed only by a signed-in session. `GET` and `POST /api/apps/<id>/capabilities`
 return the same permission rows as the desktop launcher. `POST` accepts
-`capability` plus `action` (`grant`, `deny`, `revoke`, or `reset`); unknown
-capabilities, actions, and apps are rejected without changing state. The site
+`capability` plus `action` (`grant`, `grant-once`, `deny`, `revoke`, or `reset`);
+unknown capabilities, actions, and apps are rejected without changing state.
+`grant-once` is a server-memory temporary grant that is not written to disk. The site
 page lists a Permissions control per app that opens a dialog with each row's
 label, consequence, icon, declared state, and switch, matching the desktop
 surface.

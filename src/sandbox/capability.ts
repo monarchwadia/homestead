@@ -22,10 +22,42 @@ export type CapabilitySnapshot = {
 export class CapabilityRegistry {
   private readonly grants = new Map<string, Set<Capability>>();
   private readonly denials = new Map<string, Set<Capability>>();
+  private readonly once = new Map<string, Set<Capability>>();
 
   isGranted(app: unknown, capability: unknown): boolean {
     if (!isAppId(app) || !isCapability(capability)) return false;
-    return this.grants.get(app)?.has(capability) ?? false;
+    return (this.grants.get(app)?.has(capability) ?? false) || (this.once.get(app)?.has(capability) ?? false);
+  }
+
+  isGrantedOnce(app: unknown, capability: unknown): boolean {
+    if (!isAppId(app) || !isCapability(capability)) return false;
+    return this.once.get(app)?.has(capability) ?? false;
+  }
+
+  grantOnce(app: unknown, capability: unknown): void {
+    this.assertApp(app);
+    this.assertCapability(capability);
+    const denied = this.denials.get(app);
+    if (denied) {
+      denied.delete(capability);
+      if (denied.size === 0) this.denials.delete(app);
+    }
+    let once = this.once.get(app);
+    if (!once) {
+      once = new Set();
+      this.once.set(app, once);
+    }
+    once.add(capability);
+  }
+
+  clearOnce(app: unknown): void {
+    if (!isAppId(app)) return;
+    this.once.delete(app);
+  }
+
+  onceFor(app: unknown): Capability[] {
+    if (!isAppId(app)) return [];
+    return [...(this.once.get(app) ?? [])];
   }
 
   isDenied(app: unknown, capability: unknown): boolean {
@@ -40,6 +72,11 @@ export class CapabilityRegistry {
     if (denied) {
       denied.delete(capability);
       if (denied.size === 0) this.denials.delete(app);
+    }
+    const once = this.once.get(app);
+    if (once) {
+      once.delete(capability);
+      if (once.size === 0) this.once.delete(app);
     }
     let granted = this.grants.get(app);
     if (!granted) {
@@ -57,6 +94,11 @@ export class CapabilityRegistry {
       granted.delete(capability);
       if (granted.size === 0) this.grants.delete(app);
     }
+    const once = this.once.get(app);
+    if (once) {
+      once.delete(capability);
+      if (once.size === 0) this.once.delete(app);
+    }
     let denied = this.denials.get(app);
     if (!denied) {
       denied = new Set();
@@ -72,6 +114,11 @@ export class CapabilityRegistry {
 
   clearOne(app: unknown, capability: unknown): void {
     if (!isAppId(app) || !isCapability(capability)) return;
+    const once = this.once.get(app);
+    if (once) {
+      once.delete(capability);
+      if (once.size === 0) this.once.delete(app);
+    }
     const granted = this.grants.get(app);
     if (granted) {
       granted.delete(capability);
@@ -98,11 +145,13 @@ export class CapabilityRegistry {
     if (!isAppId(app)) return;
     this.grants.delete(app);
     this.denials.delete(app);
+    this.once.delete(app);
   }
 
   clear(): void {
     this.grants.clear();
     this.denials.clear();
+    this.once.clear();
   }
 
   snapshot(): CapabilitySnapshot {
@@ -171,6 +220,7 @@ export type PermissionRow = {
   declared: boolean;
   granted: boolean;
   denied: boolean;
+  once: boolean;
 };
 
 export const CAPABILITY_INFO: Record<Capability, CapabilityInfo> = {
@@ -205,10 +255,11 @@ export function permissionRows(
   declared: Capability[],
   granted: Capability[],
   denied: Capability[] = [],
+  once: Capability[] = [],
 ): PermissionRow[] {
   const seen = new Set<Capability>();
   const rows: PermissionRow[] = [];
-  for (const name of [...declared, ...granted, ...denied]) {
+  for (const name of [...declared, ...granted, ...denied, ...once]) {
     if (seen.has(name)) continue;
     seen.add(name);
     const info = CAPABILITY_INFO[name];
@@ -218,8 +269,9 @@ export function permissionRows(
       description: info.description,
       icon: info.icon,
       declared: declared.includes(name),
-      granted: granted.includes(name),
+      granted: granted.includes(name) || once.includes(name),
       denied: denied.includes(name),
+      once: once.includes(name),
     });
   }
   return rows;

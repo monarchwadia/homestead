@@ -278,6 +278,14 @@ export function createServer(options: ServerOptions): http.Server {
     }
   }
 
+  const temporaryGrants = new Map<string, Capability[]>();
+  const temporaryKey = (username: string, id: string) => `${username}:${id}`;
+  const temporaryFor = (username: string, id: string) => temporaryGrants.get(temporaryKey(username, id)) ?? [];
+  const setTemporary = (username: string, id: string, list: Capability[]) => {
+    if (list.length) temporaryGrants.set(temporaryKey(username, id), list);
+    else temporaryGrants.delete(temporaryKey(username, id));
+  };
+
   function session(req: http.IncomingMessage): { username: string } | null {
     const auth = String(req.headers.authorization ?? "");
     const token = auth.startsWith("Bearer ") ? auth.slice(7) : parseCookies(req.headers.cookie).sid;
@@ -416,6 +424,21 @@ export function createServer(options: ServerOptions): http.Server {
       }
 
       const metadata = readJson<Record<string, AppMeta>>(appsFile, {});
+      const embedCapMatch = /^\/api\/embed\/([a-z0-9][a-z0-9-]*)\/(capabilities|connect-token)$/.exec(url.pathname);
+      if (method === "GET" && embedCapMatch) {
+        const id = embedCapMatch[1];
+        if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
+        const contract = appContract(id);
+        if (embedCapMatch[2] === "connect-token") {
+          const origins = connectOrigins(contract);
+          return sendJson(res, 200, { token: origins.length ? signConnectToken(id, origins, secret) : "" });
+        }
+        return sendJson(res, 200, {
+          rows: permissionRows(declaredCapabilities(contract), [], []),
+          origins: connectOrigins(contract),
+        });
+      }
+
       const capMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)\/capabilities$/.exec(url.pathname);
       if ((method === "GET" || method === "POST") && capMatch) {
         const user = session(req);
@@ -427,25 +450,36 @@ export function createServer(options: ServerOptions): http.Server {
         if (method === "POST") {
           const body = JSON.parse((await readBody(req)).toString("utf-8") || "{}") as { capability?: unknown; action?: unknown };
           if (!isCapability(body.capability)) return sendJson(res, 400, { error: "Unknown capability." });
-          if (body.action !== "grant" && body.action !== "deny" && body.action !== "revoke" && body.action !== "reset") {
+          if (body.action !== "grant" && body.action !== "grant-once" && body.action !== "deny" && body.action !== "revoke" && body.action !== "reset") {
             return sendJson(res, 400, { error: "Unknown capability action." });
           }
           const capability = body.capability;
+          const temporary = temporaryFor(user.username, id);
           if (body.action === "reset") {
             store.granted = store.granted.filter((item) => item !== capability);
             store.denied = store.denied.filter((item) => item !== capability);
+            setTemporary(user.username, id, temporary.filter((item) => item !== capability));
+          } else if (body.action === "grant-once") {
+            store.denied = store.denied.filter((item) => item !== capability);
+            if (!temporary.includes(capability)) temporary.push(capability);
+            setTemporary(user.username, id, temporary);
+            writeCapabilityStore(file, store);
           } else if (body.action === "deny" || body.action === "revoke") {
             store.granted = store.granted.filter((item) => item !== capability);
+            setTemporary(user.username, id, temporary.filter((item) => item !== capability));
             if (!store.denied.includes(capability)) store.denied.push(capability);
+            writeCapabilityStore(file, store);
           } else {
             store.denied = store.denied.filter((item) => item !== capability);
+            setTemporary(user.username, id, temporary.filter((item) => item !== capability));
             if (!store.granted.includes(capability)) store.granted.push(capability);
+            writeCapabilityStore(file, store);
           }
           writeCapabilityStore(file, store);
         }
         const contract = appContract(id);
         return sendJson(res, 200, {
-          rows: permissionRows(declaredCapabilities(contract), store.granted, store.denied),
+          rows: permissionRows(declaredCapabilities(contract), store.granted, store.denied, temporaryFor(user.username, id)),
           origins: connectOrigins(contract),
         });
       }
@@ -478,24 +512,103 @@ export function createServer(options: ServerOptions): http.Server {
         const embedScript = `<script type="module">
 import { createPlayer } from "/player.js";
 const frame = document.getElementById("app");
+const id = ${JSON.stringify(id)};
+const appName = ${JSON.stringify(metadata[id].name)};
+const origin = ${JSON.stringify(origin)};
 const state = {};
+const storageKey = "homestead:embed-permissions:" + id;
+let stored = { granted: [], denied: [] };
+try { stored = JSON.parse(localStorage.getItem(storageKey) || "") || stored; } catch {}
+if (!Array.isArray(stored.granted)) stored.granted = [];
+if (!Array.isArray(stored.denied)) stored.denied = [];
+const save = () => { try { localStorage.setItem(storageKey, JSON.stringify(stored)); } catch {} };
+const temporary = [];
+const ask = (row, origins) => new Promise((resolve) => {
+  const overlay = document.createElement("div");
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:20;font-family:system-ui,sans-serif";
+  const sheet = document.createElement("div");
+  sheet.style.cssText = "width:min(430px,90vw);box-sizing:border-box;padding:1.25rem 1.5rem;border-radius:16px;background:#161b22;color:#e6edf3;box-shadow:0 20px 60px rgba(0,0,0,.45)";
+  const h = document.createElement("h2");
+  h.textContent = "Allow this app?";
+  h.style.cssText = "margin:0 0 1rem;font-size:1.1rem";
+  const p = document.createElement("p");
+  p.textContent = appName + " wants to " + row.label.toLowerCase() + ".";
+  p.style.cssText = "margin:0 0 .5rem;color:#9da7b3;font-size:.9rem";
+  const d = document.createElement("p");
+  d.textContent = row.description;
+  d.style.cssText = "margin:0 0 .5rem;color:#9da7b3;font-size:.9rem";
+  const rowEl = document.createElement("div");
+  rowEl.style.cssText = "display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end;margin-top:1rem";
+  const finish = (value) => { overlay.remove(); resolve(value); };
+  const button = (label, value, primary) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.style.cssText = "border:0;border-radius:8px;padding:.5rem .9rem;background:" + (primary ? "#238636" : "#21262d") + ";color:#e6edf3;cursor:pointer;font:inherit";
+    b.addEventListener("click", () => finish(value));
+    return b;
+  };
+  rowEl.append(button("Deny once", "deny", false), button("Never allow", "deny-forever", false), button("Allow once", "allow-once", false), button("Always allow", "allow", true));
+  overlay.addEventListener("click", (event) => { if (event.target === overlay) finish(null); });
+  sheet.append(h, p, d);
+  if (row.name === "connect" && origins && origins.length) {
+    const list = document.createElement("ul");
+    list.style.cssText = "margin:.5rem 0 0;padding-left:1.25rem;color:#9da7b3;font-size:.85rem";
+    for (const item of origins) { const li = document.createElement("li"); li.textContent = item; list.append(li); }
+    sheet.append(list);
+  }
+  sheet.append(rowEl);
+  overlay.append(sheet);
+  document.body.append(overlay);
+});
+const rows = await fetch("/api/embed/" + id + "/capabilities").then((r) => r.json());
+const origins = rows.origins || [];
+const isGranted = (name) => stored.granted.includes(name) || temporary.includes(name);
+let connectToken = "";
+async function loadWithConnect() {
+  if (isGranted("connect") && origins.length) {
+    const token = await fetch("/api/embed/" + id + "/connect-token").then((r) => r.json());
+    connectToken = token.token ? "?__connect=" + encodeURIComponent(token.token) : "";
+  }
+  frame.src = origin + "/index.html" + connectToken;
+}
+const connectRow = (rows.rows || []).find((row) => row.name === "connect");
+if (connectRow && !stored.denied.includes("connect") && !isGranted("connect")) {
+  const decision = await ask(connectRow, origins);
+  if (decision === "allow") { stored.granted.push("connect"); save(); }
+  else if (decision === "allow-once") temporary.push("connect");
+  else if (decision === "deny-forever") { stored.denied.push("connect"); save(); }
+}
 const host = {
   getState: async () => state,
   getCapabilities: async () => ({}),
   setState: (key, value) => { state[key] = value; },
   confirm: async () => ({ ok: false, error: "Saving is not available in embeds." }),
-  requestCapability: async () => { throw new Error("Capabilities are not available in embeds."); },
+  requestCapability: async (name) => {
+    const listed = await fetch("/api/embed/" + id + "/capabilities").then((r) => r.json());
+    const row = (listed.rows || []).find((item) => item.name === name);
+    if (!row) throw new Error("Unknown or undeclared capability.");
+    if (isGranted(name)) return "approved";
+    if (stored.denied.includes(name)) return "permanently-denied";
+    const decision = await ask(row, listed.origins || []);
+    if (decision === null || decision === "deny") return "denied";
+    if (decision === "allow") { stored.granted.push(name); save(); return "approved"; }
+    if (decision === "allow-once") { temporary.push(name); return "approved"; }
+    stored.denied.push(name); save();
+    return "permanently-denied";
+  },
   saveFile: async () => { throw new Error("Saving is not available in embeds."); },
   onError: (message) => console.error(String(message)),
 };
-const player = createPlayer(frame, { host, allowSameOrigin: false, app: { id: ${JSON.stringify(id)}, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: ${JSON.stringify(origin)} });
+const player = createPlayer(frame, { host, allowSameOrigin: false, app: { id, name: appName }, appOrigin: origin });
 window.__player = player;
-player.load(${JSON.stringify(origin + "/index.html")});
+await loadWithConnect();
 </script>`;
         const userForApp = session(req);
         const capStore = userForApp ? readCapabilityStore(capabilityFile(userForApp.username, id)) : { granted: [], denied: [] };
+        const tempForApp = userForApp ? temporaryFor(userForApp.username, id) : [];
         const contractForApp = appContract(id);
-        const grantedOrigins = capStore.granted.includes("connect") ? connectOrigins(contractForApp) : [];
+        const grantedOrigins = capStore.granted.includes("connect") || tempForApp.includes("connect") ? connectOrigins(contractForApp) : [];
         const connectQuery = grantedOrigins.length ? `?__connect=${encodeURIComponent(signConnectToken(id, grantedOrigins, secret))}` : "";
         const appOrigins = connectOrigins(contractForApp);
         const appScript = `<script type="module">
@@ -527,18 +640,20 @@ function askPermission(row, origins) {
     detail.textContent = row.description;
     detail.style.cssText = "margin:0 0 .5rem;color:#9da7b3;font-size:.9rem";
     const rowEl = document.createElement("div");
-    rowEl.style.cssText = "display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem";
-    const deny = document.createElement("button");
-    deny.type = "button";
-    deny.textContent = "Deny";
-    deny.style.cssText = "border:0;border-radius:8px;padding:.5rem .9rem;background:#21262d;color:#e6edf3;cursor:pointer;font:inherit";
-    const allow = document.createElement("button");
-    allow.type = "button";
-    allow.textContent = "Allow";
-    allow.style.cssText = "border:0;border-radius:8px;padding:.5rem .9rem;background:#238636;color:#e6edf3;cursor:pointer;font:inherit";
+    rowEl.style.cssText = "display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end;margin-top:1rem";
+    const button = (label, value, primary) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.style.cssText = "border:0;border-radius:8px;padding:.5rem .9rem;background:" + (primary ? "#238636" : "#21262d") + ";color:#e6edf3;cursor:pointer;font:inherit";
+      b.addEventListener("click", () => finish(value));
+      return b;
+    };
+    const denyOnce = button("Deny once", "deny", false);
+    const denyForever = button("Never allow", "deny-forever", false);
+    const allowOnce = button("Allow once", "allow-once", false);
+    const allow = button("Always allow", "allow", true);
     const finish = (value) => { overlay.remove(); resolve(value); };
-    deny.addEventListener("click", () => finish(false));
-    allow.addEventListener("click", () => finish(true));
     overlay.addEventListener("click", (event) => { if (event.target === overlay) finish(null); });
     sheet.append(heading, line, detail);
     if (row.name === "connect" && origins && origins.length) {
@@ -551,7 +666,7 @@ function askPermission(row, origins) {
       }
       sheet.append(list);
     }
-    rowEl.append(deny, allow);
+    rowEl.append(denyOnce, denyForever, allowOnce, allow);
     sheet.append(rowEl);
     overlay.append(sheet);
     document.body.append(overlay);
@@ -647,15 +762,16 @@ const host = {
       if (!row) throw new Error("Unknown or undeclared capability.");
       if (row.granted) return "approved";
       if (row.denied) return "permanently-denied";
-      const allow = await askPermission(row, connectOrigins);
-      if (allow === null) return "denied";
+      const decision = await askPermission(row, connectOrigins);
+      if (decision === null || decision === "deny") return "denied";
+      const action = decision === "allow-once" ? "grant-once" : decision === "allow" ? "grant" : "deny";
       await fetch("/api/apps/" + id + "/capabilities", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ capability: name, action: allow ? "grant" : "deny" }),
+        body: JSON.stringify({ capability: name, action }),
       });
       window.location.reload();
-      return allow ? "approved" : "permanently-denied";
+      return action === "deny" ? "permanently-denied" : "approved";
     };
     const result = permissionQueue.then(run);
     permissionQueue = result.catch(() => {});

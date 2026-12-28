@@ -218,6 +218,9 @@ Grants are machine-local. `capabilities.json` sits beside the app folders, never
 inside one, so an `.egg` never carries a grant. Importing an app starts it with
 no grants, even if its id matches an earlier install.
 
+An allow-once grant is temporary: it lives in memory for the app window and is
+never written to the file, so closing the window removes it.
+
 A revoke is the launcher's. Only its web contents can change the registry. A
 revoke removes the grant and writes the file. If the app is capturing, its
 window reloads, which ends the capture. Otherwise the app receives a live
@@ -295,15 +298,17 @@ hidden recording.
 An app asks for a capability through the SDK. Main checks the registry: a
 capability that is already granted returns approved at once, and one that is
 permanently denied returns permanently-denied at once. Otherwise main raises a
-prompt in the launcher, naming the app and what it wants to do, with Allow and
-Deny; the launcher reopens and focuses if it was closed. For `connect`, the
-prompt also lists the declared website origins and warns that missing sites may
-break the app and that those sites see the app was opened.
+prompt in the launcher, naming the app and what it wants to do, with Allow once,
+Always allow, Deny once, and Never allow; the launcher reopens and focuses if it
+was closed. For `connect`, the prompt also lists the declared website origins and
+warns that missing sites may break the app and that those sites see the app was
+opened.
 
-Only the launcher can answer the prompt. Allow grants the capability and returns
-approved. Deny records a permanent denial and returns permanently-denied.
-Dismissing the prompt (Escape) is not permanent, so the request returns denied
-and the app may ask again. An answer from any other sender, an unknown decision,
+Only the launcher can answer the prompt. Always allow grants the capability and
+returns approved. Allow once grants it for the app window and returns approved.
+Deny once and dismissing the prompt (Escape) return denied without recording
+anything, so the app may ask again. Never allow records a permanent denial and
+returns permanently-denied. An answer from any other sender, an unknown decision,
 or an unknown request id is ignored, and the prompt stays open.
 
 Only the launcher's own web contents can answer. A result from any other sender

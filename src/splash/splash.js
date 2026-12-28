@@ -425,11 +425,15 @@ function showNextPermission() {
       sheet.append(list);
     }
   }
-  const deny = el("button", { type: "button", textContent: "Deny" });
-  const allow = el("button", { className: "primary", type: "button", textContent: "Allow" });
-  deny.addEventListener("click", () => finishPermission("deny"));
+  const denyOnce = el("button", { type: "button", textContent: "Deny once" });
+  const denyForever = el("button", { type: "button", textContent: "Never allow" });
+  const allowOnce = el("button", { type: "button", textContent: "Allow once" });
+  const allow = el("button", { className: "primary", type: "button", textContent: "Always allow" });
+  denyOnce.addEventListener("click", () => finishPermission("deny"));
+  denyForever.addEventListener("click", () => finishPermission("deny-forever"));
+  allowOnce.addEventListener("click", () => finishPermission("allow-once"));
   allow.addEventListener("click", () => finishPermission("allow"));
-  sheet.append(el("div", { className: "row" }, [deny, allow]));
+  sheet.append(el("div", { className: "row", style: "flex-wrap:wrap" }, [denyOnce, denyForever, allowOnce, allow]));
   permissionDialog.append(sheet);
   permissionDialog.showModal();
 }

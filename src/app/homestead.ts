@@ -295,7 +295,14 @@ export class Homestead {
       if (name === "connect" && app.isOpen()) app.reload();
       return "approved";
     }
-    if (decision === "deny") {
+    if (decision === "allow-once") {
+      this.registry.grantOnce(app.id, name);
+      this.broadcastAppsChanged();
+      this.broadcastCapability(app.id, name, "approved");
+      if (name === "connect" && app.isOpen()) app.reload();
+      return "approved";
+    }
+    if (decision === "deny-forever") {
       app.deny(name);
       this.saveGrants();
       this.broadcastAppsChanged();
@@ -376,6 +383,7 @@ export class Homestead {
       this.declaredCapabilities(appId),
       this.registry.grantedFor(appId),
       this.registry.deniedFor(appId),
+      this.registry.onceFor(appId),
     );
   }
 
@@ -405,6 +413,7 @@ export class Homestead {
           this.declaredCapabilities(record.id),
           this.registry.grantedFor(record.id),
           this.registry.deniedFor(record.id),
+          this.registry.onceFor(record.id),
         ),
         recording: this.recording.has(record.id) && this.isOpen(record.id),
       }));

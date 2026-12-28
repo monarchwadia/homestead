@@ -6,7 +6,7 @@ export type PermissionRequest = {
   origins?: string[];
 };
 
-export type PermissionDecision = "allow" | "deny" | "dismiss";
+export type PermissionDecision = "allow" | "allow-once" | "deny" | "deny-forever" | "dismiss";
 
 type Pending = { resolve: (decision: PermissionDecision) => void };
 
@@ -41,7 +41,12 @@ export class ConsentBroker {
 
   resolve(sender: unknown, message: { id: string; decision?: unknown }): boolean {
     if (!this.isTrusted(sender)) return false;
-    if (message.decision !== "allow" && message.decision !== "deny") return false;
+    if (
+      message.decision !== "allow" &&
+      message.decision !== "allow-once" &&
+      message.decision !== "deny" &&
+      message.decision !== "deny-forever"
+    ) return false;
     const pending = this.pending.get(message.id);
     if (!pending) return false;
     this.pending.delete(message.id);

@@ -114,6 +114,17 @@ test("snapshot and restore keep grants and denials", () => {
   assert.equal(restored.isDenied("trader", "capture.screen"), true);
 });
 
+test("temporary grants allow use without being persisted", () => {
+  const registry = new CapabilityRegistry();
+  registry.grantOnce("garden", "connect");
+  assert.equal(registry.isGranted("garden", "connect"), true);
+  assert.equal(registry.isGrantedOnce("garden", "connect"), true);
+  assert.deepEqual(registry.onceFor("garden"), ["connect"]);
+  assert.deepEqual(registry.snapshot().granted["garden"], undefined);
+  registry.clearOnce("garden");
+  assert.equal(registry.isGranted("garden", "connect"), false);
+});
+
 test("grantedFor returns a copy", () => {
   const registry = new CapabilityRegistry();
   registry.grant("garden", "capture.screen");

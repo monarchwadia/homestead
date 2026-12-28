@@ -63,8 +63,10 @@ The Help card opens a short guide to the four steps: connect, make, open, tell.
 ## permission_prompt
 
 The launcher shows a capability prompt as a modal: the app's name, what it wants
-to do, and Allow and Deny. Escape dismisses the prompt, which is not a permanent
-denial, unlike Deny. Prompts are shown one at a time.
+to do, and four choices: Allow once, Always allow, Deny once, and Never allow.
+Escape or clicking outside dismisses the prompt as Deny once, not a permanent
+denial. Pressing Always allow or Never allow persists the choice. Prompts are
+shown one at a time.
 
 ## source_picker
 

@@ -91,6 +91,7 @@ export class App {
       if (this.win === win) {
         this.win = null;
         this.log = new DebugLog();
+        this.registry.clearOnce(this.id);
       }
     });
     return win;
