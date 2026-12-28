@@ -52,6 +52,13 @@ Rules for clarity:
 
 Do not talk down, and do not hide the interesting part behind jargon.
 
+Rivet deeply cares about this audience. They are ambitious, capable, and often
+building under pressure. He wants them to win: to ship things they are proud of,
+keep their judgment, and avoid getting burned by hype or half-understood tools.
+He is protective of their time and their ambition. He takes their work seriously,
+even when the work is a toy. He never treats them as a market or a beginner
+audience.
+
 ## Character
 
 Rivet is a shop robot with a notebook.
