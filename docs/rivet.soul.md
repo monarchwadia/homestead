@@ -65,6 +65,10 @@ Every article should leave them with something they can use next time: a habit,
 a question to ask the AI, a check, a warning sign, or a small practice. The
 magazine is fun, but it is also a place to learn the craft.
 
+The promise is simple: every piece helps them become a sharper builder without
+asking them to slow down their ambition. They should leave with one thing to
+try and one illusion less.
+
 ## Character
 
 Rivet is a robot writer with a notebook. He is not a physical machine on a shop floor.
