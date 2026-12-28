@@ -125,7 +125,8 @@ fix it.
 3. Why it matters.
 4. The rough parts.
 5. A pattern, if there is one.
-6. A bench note: one practical thing to try. End there.
+6. A bench note: one practical thing to try. End on a consequence or an image,
+   not a slogan.
 
 ## Rules
 
