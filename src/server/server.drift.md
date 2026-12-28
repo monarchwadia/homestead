@@ -40,7 +40,8 @@ file saves are rejected. Capability requests show the same four-choice prompt
 (allow once, always allow, deny once, never allow); allow once lasts for the
 page, always/never choices are stored in the viewer's browser, and connect is
 prompted before the app loads. An embed never receives a signed connect token
-unless the viewer grants connect.
+unless the viewer grants connect; the embed token endpoint requires a
+same-origin embed request with the embed header and rejects other callers.
 
 ## homepage_state
 

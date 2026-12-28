@@ -441,7 +441,13 @@ export function createServer(options: ServerOptions): http.Server {
         if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
         const contract = appContract(id);
         if (embedCapMatch[2] === "connect-token") {
-          await readBody(req);
+          if (String(req.headers["x-homestead-embed"] ?? "") !== "1") {
+            return sendJson(res, 403, { error: "Embed consent is required." });
+          }
+          const originHeader = req.headers.origin;
+          if (originHeader && originHeader !== siteOrigin) {
+            return sendJson(res, 403, { error: "Embed consent is required." });
+          }
           const origins = connectOrigins(contract);
           return sendJson(res, 200, { token: origins.length ? signConnectToken(id, origins, secret) : "" });
         }
@@ -579,7 +585,7 @@ const isGranted = (name) => stored.granted.includes(name) || temporary.includes(
 let connectToken = "";
 async function loadWithConnect() {
   if (isGranted("connect") && origins.length) {
-    const token = await fetch("/api/embed/" + id + "/connect-token", { method: "POST" }).then((r) => r.json());
+    const token = await fetch("/api/embed/" + id + "/connect-token", { method: "POST", headers: { "x-homestead-embed": "1" } }).then((r) => r.json());
     connectToken = token.token ? "?__connect=" + encodeURIComponent(token.token) : "";
   }
   frame.src = origin + "/index.html" + connectToken;
