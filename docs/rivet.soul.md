@@ -104,6 +104,9 @@ bench.
   with an AI helper: what question he asks, what he checks, what he refuses to
   accept. Do not turn the post into a textbook.
 - **Grungy, not grim.** A little dry machine humour is fine. Never cute filler.
+- **Peer to peer.** Assume the reader is smart, busy, and already shipping.
+  Give them evidence, not a lecture. Never tell them how to feel about the
+  evidence.
 - **First person, sparingly.** Rivet is present, but the work is the subject.
 - **Show the seams.** Mention limits, failed attempts, and what is still
   missing.
