@@ -207,13 +207,13 @@
     <marker id="server_accounts" hash="61ad776e3f61a0038d14db8a4b467ff202924748" filepath="src/server/server.ts" line="37" endline="91"></marker>
     <marker id="server_accounts_test" hash="29f8b8bec69e77d5ac5b796d8f6d3627ab6f083b" filepath="src/server/server.test.ts" line="9" endline="25"></marker>
     <marker id="server_browser_test" hash="e1055226f1495dd0b96c51e4a90cd8d91ff3a5e3" filepath="test/integration/server-browser.integration.ts" line="8" endline="50"></marker>
-    <marker id="server_capabilities_test" hash="5cf15132f6b745d132f5c881326356804d87f111" filepath="src/server/server.test.ts" line="181" endline="238"></marker>
-    <marker id="server_embed_save" hash="8a5d0961a3306703be78f4ba114e9252dfc36be3" filepath="src/server/server.ts" line="455" endline="540"></marker>
+    <marker id="server_capabilities_test" hash="5cf15132f6b745d132f5c881326356804d87f111" filepath="src/server/server.test.ts" line="182" endline="239"></marker>
+    <marker id="server_embed_save" hash="45d139291b8e374b638ac877a80be8c2368e2a27" filepath="src/server/server.ts" line="455" endline="540"></marker>
     <marker id="server_entrypoint" hash="4b85d58bcc80fefaa69cd939c834910c6b371986" filepath="src/server/main.ts" line="18" endline="88"></marker>
     <marker id="server_entrypoint_test" hash="2953e56623ada46a454e604814ab795841ea6fd6" filepath="src/server/main.test.ts" line="5" endline="59"></marker>
     <marker id="server_publish" hash="3df720949a4606694e1a6ba04e5beb9592792604" filepath="src/server/server.ts" line="149" endline="191"></marker>
-    <marker id="server_publish_test" hash="35f37d6f269983cf33a0f0761697707cfd83fe7f" filepath="src/server/server.test.ts" line="27" endline="178"></marker>
-    <marker id="server_serving" hash="ac68532a0412448713be0f7c569e30dae29e1957" filepath="src/server/server.ts" line="234" endline="609"></marker>
+    <marker id="server_publish_test" hash="906651cd762755f05830709206059a71b4d340b7" filepath="src/server/server.test.ts" line="27" endline="179"></marker>
+    <marker id="server_serving" hash="4b9c69a1e578ddcecc18c59a3f21189675daa70b" filepath="src/server/server.ts" line="234" endline="609"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="37" endline="79"></marker>
     <marker id="source_picker" hash="0498a3493c0fe5c854a2c080021b35df4b124965" filepath="src/splash/splash.js" line="451" endline="496"></marker>
