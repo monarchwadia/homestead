@@ -581,6 +581,12 @@ export function createServer(options: ServerOptions): http.Server {
       if (method === "GET" && appMatch) {
         const [, kind, id] = appMatch;
         if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
+        if (kind === "app" && !session(req)) {
+          const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"></head><body style="display:grid;place-items:center;min-height:100vh;margin:0"><main class="sheet"><h2>Sign in to play</h2><p>Permissions are saved to your account, so sign in before opening ${metadata[id].name.replace(/[<>&]/g, "")}.</p><p><a href="/">Go to sign in →</a></p></main></body></html>`;
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'self'; frame-ancestors 'self'", "X-Content-Type-Options": "nosniff" });
+          res.end(html);
+          return;
+        }
         const embedDeclared = kind === "embed" ? declaredCapabilities(appContract(id)) : [];
         if (kind === "embed" && embedDeclared.length > 0) {
           const note = appDescription(appContract(id));
