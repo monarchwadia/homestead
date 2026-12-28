@@ -109,10 +109,12 @@ function checksumOf(block: Buffer): number {
   return sum;
 }
 
+const MAX_UNPACKED_EGG_BYTES = 100 * 1024 * 1024;
+
 export function unpackArchive(buffer: Buffer): ArchiveEntry[] {
   let tar: Buffer;
   try {
-    tar = zlib.gunzipSync(buffer);
+    tar = zlib.gunzipSync(buffer, { maxOutputLength: MAX_UNPACKED_EGG_BYTES });
   } catch {
     throw new Error("That file is not a valid egg archive.");
   }

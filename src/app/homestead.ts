@@ -539,6 +539,15 @@ export class Homestead {
       throw new Error("Enter your site username and password.");
     }
     const site = String(process.env.HOMESTEAD_SITE_URL || "https://geekandrobot.com").replace(/\/$/, "");
+    let parsedSite: URL;
+    try {
+      parsedSite = new URL(site);
+    } catch {
+      throw new Error("The site address is invalid.");
+    }
+    if (parsedSite.protocol !== "https:" && parsedSite.hostname !== "localhost" && parsedSite.hostname !== "127.0.0.1") {
+      throw new Error("Publishing requires an HTTPS site address.");
+    }
     const login = await fetch(`${site}/api/login`, {
       method: "POST",
       headers: { "content-type": "application/json" },

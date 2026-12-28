@@ -98,7 +98,7 @@ test("journey: publish, play, embed, and update keep one app and URL", async () 
     assert.equal(JSON.parse(after.body.toString()).length, 1);
 
     assert.equal((await call(port, site, "PUT", `/api/apps/${info.id}`, egg("three"))).status, 401);
-    assert.equal((await call(port, site, "PUT", `/api/apps/${info.id}`, egg("three"), { cookie: guestCookie })).status, 403);
+    assert.equal((await call(port, site, "PUT", `/api/apps/${info.id}`, egg("three"), { cookie: guestCookie })).status, 404);
     assert.equal((await call(port, site, "PUT", "/api/apps/nope", egg("three"), { cookie: ownerCookie })).status, 404);
     const bad = await call(port, site, "PUT", `/api/apps/${info.id}`, Buffer.from("not an egg"), { cookie: ownerCookie });
     assert.equal(bad.status, 400);

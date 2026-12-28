@@ -203,7 +203,7 @@ function writeAppEntries(base: string, appEntries: EggContents["appEntries"]): v
 }
 
 function replaceAppDir(appDirBase: string, appEntries: EggContents["appEntries"]): void {
-  const temp = `${appDirBase}.tmp-${process.pid}-${Date.now()}`;
+  const temp = `${appDirBase}.tmp-${process.pid}-${Date.now()}-${crypto.randomUUID()}`;
   fs.rmSync(temp, { recursive: true, force: true });
   try {
     writeAppEntries(temp, appEntries);
@@ -499,7 +499,7 @@ export function createServer(options: ServerOptions): http.Server {
         if (!user) return sendJson(res, 401, { error: "Sign in first." });
         const id = updateMatch[1];
         if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
-        if (metadata[id].owner !== user.username) return sendJson(res, 403, { error: "Only the owner can update this application." });
+        if (metadata[id].owner !== user.username) return sendJson(res, 404, { error: "Unknown application." });
         const egg = await readBody(req);
         try {
           const updated = updateApp(appsRoot, appsFile, metadata, user.username, id, egg);
