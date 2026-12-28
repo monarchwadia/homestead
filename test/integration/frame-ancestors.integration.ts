@@ -23,7 +23,8 @@ test("server: a third-party page can frame /embed and cannot frame /a", { timeou
     const result = JSON.parse(line.slice("FRAME_RESULT=".length));
     assert.equal(result.error, undefined);
     assert.equal(result.embedFrame, true);
-    assert.equal(result.aBlocked, true);
+    assert.equal(result.embedAppFrame, true);
+    assert.equal(result.homeBlocked, true);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

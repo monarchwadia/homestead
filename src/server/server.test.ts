@@ -125,7 +125,7 @@ test("publish requires a session, strips data, and serves the app on its origin"
     const sdk = await call(port, appHost, "GET", "/__sdk.js");
     assert.equal(sdk.status, 200);
     assert.match(sdk.body.toString(), /window\.homestead/);
-    assert.match(String(app.headers["content-security-policy"]), /frame-ancestors http:\/\/geekandrobot\.localhost/);
+    assert.doesNotMatch(String(app.headers["content-security-policy"] ?? ""), /frame-ancestors/);
     assert.match(String(app.headers["content-security-policy"]), /worker-src 'none'/);
     assert.equal((await call(port, appHost, "GET", "/../data/secret.json")).status, 404);
     const home = await call(port, site, "GET", `/a/${info.id}`, undefined, { cookie });

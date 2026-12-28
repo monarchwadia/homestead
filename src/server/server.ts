@@ -230,7 +230,7 @@ export function createServer(options: ServerOptions): http.Server {
           const sdk = fs.readFileSync(path.join(import.meta.dirname, "..", "sdk", "sdk.js"));
           res.writeHead(200, {
             "Content-Type": "text/javascript; charset=utf-8",
-            "Content-Security-Policy": `${appCsp(undefined)}; frame-ancestors ${siteOrigin}`,
+            "Content-Security-Policy": appCsp(undefined),
             "X-Content-Type-Options": "nosniff",
           });
           res.end(sdk);
@@ -257,7 +257,7 @@ export function createServer(options: ServerOptions): http.Server {
           else html = tag + html;
           body = Buffer.from(html);
         }
-        const csp = `${appCsp(html)}; frame-ancestors ${siteOrigin}`;
+        const csp = appCsp(html);
         res.writeHead(200, {
           "Content-Type": type,
           "Content-Security-Policy": csp,

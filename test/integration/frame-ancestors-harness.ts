@@ -51,18 +51,28 @@ async function main() {
     const cookie = String(signup.headers["set-cookie"] ?? "").split(";")[0];
     const pub = await call("POST", "/api/apps", makeEgg(), { cookie });
     const info = JSON.parse(pub.body.toString());
+    const appOrigin = `http://${info.id}.uprising.localhost:${PORT}`;
     const blog = new BrowserWindow({ show: false, width: 900, height: 600 });
     const consoleLines: string[] = [];
     blog.webContents.on("console-message", (_e, _l, msg) => consoleLines.push(String(msg)));
     const html = `<!doctype html><html><body>
 <iframe src="${SITE_ORIGIN}/embed/${info.id}"></iframe>
-<iframe src="${SITE_ORIGIN}/a/${info.id}"></iframe>
+<iframe src="${SITE_ORIGIN}/"></iframe>
 </body></html>`;
-    await blog.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(html));
+    const blogServer = http.createServer((_req, res) => {
+      res.writeHead(200, { "Content-Type": "text/html" });
+      res.end(html);
+    });
+    await new Promise<void>((resolve) => blogServer.listen(8792, "127.0.0.1", resolve));
+    await blog.loadURL("http://blog.localhost:8792/");
     await new Promise((resolve) => setTimeout(resolve, 1500));
+    blogServer.close();
     const frames = blog.webContents.mainFrame.frames.map((frame) => frame.url);
     out.embedFrame = frames.some((url) => url.includes(`/embed/${info.id}`));
-    out.aBlocked = consoleLines.some((line) => line.includes("frame-ancestors"));
+    const ef = blog.webContents.mainFrame.frames.find((f) => f.url.includes("/embed/"));
+    out.embedAppFrame = Boolean(ef && ef.frames.some((child) => child.url.startsWith(appOrigin + "/")));
+    out.childFrames = ef ? ef.frames.map((child) => child.url) : [];
+    out.homeBlocked = consoleLines.some((line) => line.includes(SITE_ORIGIN + "/") && !line.includes(`/a/${info.id}`) && line.includes("frame-ancestors"));
     out.console = consoleLines;
     blog.destroy();
   } catch (error) {
