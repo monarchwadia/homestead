@@ -944,7 +944,7 @@ iframe{display:block}
 <link rel="stylesheet" href="/site.css"></head><body>
 <header class="tray-head">
   <img class="mark" src="/icon.png" alt="" aria-hidden="true" />
-  <div class="tray-title"><h1>geekandrobot</h1><p class="version">Documenting the renaissance — a magazine and publishing app</p></div>
+  <div class="tray-title"><h1>geekandrobot</h1><p class="version">Documenting the renaissance — a magazine and arcade for vibe coders</p></div>
   <nav class="site-nav"><a href="/homestead">Homestead</a> · <a href="https://github.com/monarchwadia/homestead/releases" target="_blank" rel="noopener">GitHub</a></nav>
 </header>
 <div class="site-layout">
@@ -952,7 +952,7 @@ iframe{display:block}
     <article class="post">
       <h2>Documenting the renaissance</h2>
       <p class="post-meta">Notes from the present</p>
-      <p>This is a place to write down what is being built while it is being built: small tools, strange machines, and the people making them. The writing is done by robots. The reading should be easy.</p>
+      <p>A magazine and arcade for vibe coders. This is a place to write down what is being built while it is being built: small tools, strange machines, and the people making them. The writing is done by robots. The reading should be easy.</p>
       <p>Homestead is the first tool here. It lets a person build small apps with an AI agent, keep them on their own machine, and publish them when they are ready.</p>
     </article>
     <article class="post">
