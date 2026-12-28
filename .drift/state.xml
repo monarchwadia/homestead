@@ -212,7 +212,7 @@
     <marker id="server_accounts" hash="61ad776e3f61a0038d14db8a4b467ff202924748" filepath="src/server/server.ts" line="43" endline="97"></marker>
     <marker id="server_accounts_test" hash="29f8b8bec69e77d5ac5b796d8f6d3627ab6f083b" filepath="src/server/server.test.ts" line="9" endline="25"></marker>
     <marker id="server_app_page" hash="98cb75c42fa7eb4a575cf6365d6add2064c8d3bd" filepath="src/server/server.ts" line="658" endline="918"></marker>
-    <marker id="server_browser_test" hash="9fdf6b09705516c85c06bd313deaa7bf6b9fde61" filepath="test/integration/server-browser.integration.ts" line="9" endline="79"></marker>
+    <marker id="server_browser_test" hash="5dd2cebde42e951f1ef6730c3b1d3e567afa14f6" filepath="test/integration/server-browser.integration.ts" line="9" endline="79"></marker>
     <marker id="server_capabilities_test" hash="c22e27a06126dd1db8e34b4eea469622b7d4ca01" filepath="src/server/server.test.ts" line="179" endline="235"></marker>
     <marker id="server_entrypoint" hash="4b85d58bcc80fefaa69cd939c834910c6b371986" filepath="src/server/main.ts" line="18" endline="88"></marker>
     <marker id="server_entrypoint_test" hash="2953e56623ada46a454e604814ab795841ea6fd6" filepath="src/server/main.test.ts" line="5" endline="59"></marker>
@@ -390,6 +390,7 @@
     <edge from="server_accounts" to="server.accounts"></edge>
     <edge from="server_accounts_test" to="server.accounts"></edge>
     <edge from="server_app_page" to="server.homepage_state"></edge>
+    <edge from="server_browser_test" to="server.homepage"></edge>
     <edge from="server_browser_test" to="server.homepage_capabilities"></edge>
     <edge from="server_browser_test" to="server.homepage_state"></edge>
     <edge from="server_capabilities_test" to="server.homepage_capabilities"></edge>
