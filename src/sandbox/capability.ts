@@ -1,5 +1,5 @@
 // d~start(+capability_registry, :sandbox.capability_registry)
-export const CAPABILITIES = ["capture.screen", "capture.mic", "capture.audio.system", "storage.persist"] as const;
+export const CAPABILITIES = ["capture.screen", "capture.mic", "capture.audio.system", "storage.persist", "connect"] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 export type CapabilityState = "waiting" | "approved" | "denied" | "permanently-denied";
 
@@ -150,6 +150,17 @@ export function capabilityStates(
 }
 // d~end(+capability_registry)
 
+// d~start(+permission_categories, :sandbox.permission_categories)
+export type PermissionCategory = "see_hear" | "keep" | "connect" | "run";
+
+export const PERMISSION_CATEGORIES: Record<PermissionCategory, string> = {
+  see_hear: "See & hear",
+  keep: "Keep data",
+  connect: "Connect",
+  run: "Run on your computer",
+};
+// d~end(+permission_categories)
+
 // d~start(+capability_catalog, :sandbox.capability_catalog)
 export type CapabilityInfo = { label: string; description: string; icon: string };
 export type PermissionRow = {
@@ -182,6 +193,11 @@ export const CAPABILITY_INFO: Record<Capability, CapabilityInfo> = {
     label: "Keep saved files",
     description: "Store recordings on this machine without them being deleted to free up space.",
     icon: "💾",
+  },
+  connect: {
+    label: "Use other websites",
+    description: "Load fonts, styles, or code from the websites named below. They can see this app was opened.",
+    icon: "🌐",
   },
 };
 
@@ -218,3 +234,26 @@ export function declaredCapabilities(contract: unknown): Capability[] {
   return [...new Set(declared.filter(isCapability))];
 }
 // d~end(+capability_declaration)
+
+// d~start(+connect_declaration, :sandbox.connect_declaration)
+const CONNECT_ORIGIN = /^https:\/\/[^/*?#@\s]+$/i;
+
+export function connectOrigins(contract: unknown): string[] {
+  if (!contract || typeof contract !== "object") return [];
+  const declared = (contract as { connect?: unknown }).connect;
+  if (!Array.isArray(declared)) return [];
+  const origins = new Set<string>();
+  for (const value of declared) {
+    if (typeof value !== "string" || !CONNECT_ORIGIN.test(value)) continue;
+    let url: URL;
+    try {
+      url = new URL(value);
+    } catch {
+      continue;
+    }
+    if (url.protocol !== "https:" || url.origin !== value || url.hostname.includes("*")) continue;
+    origins.add(value);
+  }
+  return [...origins];
+}
+// d~end(+connect_declaration)

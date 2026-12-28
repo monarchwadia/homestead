@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cspWithInlineScripts, inlineScriptHashes } from "./csp.ts";
+import { cspWithInlineScripts, cspWithOrigins, inlineScriptHashes } from "./csp.ts";
 // d~start(+app_content_policy_hash_test, :sandbox.app_content_policy)
 
 test("hashes inline scripts and ignores external ones", () => {
@@ -29,3 +29,25 @@ test("leaves a policy without inline scripts unchanged", () => {
   assert.equal(cspWithInlineScripts(base, '<script src="./x.js"></script>'), base);
 });
 // d~end(+app_content_policy_hash_test)
+
+// d~start(+connect_policy_test, :sandbox.connect_policy)
+
+test("adds declared origins only to the allowed directives", () => {
+  const base = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; format-action 'self'";
+  const csp = cspWithOrigins(base, ["https://fonts.googleapis.com", "https://cdn.example.com"]);
+  assert.match(csp, /script-src 'self' https:\/\/fonts\.googleapis\.com https:\/\/cdn\.example\.com/);
+  assert.match(csp, /style-src 'self' 'unsafe-inline' https:\/\/fonts\.googleapis\.com https:\/\/cdn\.example\.com/);
+  assert.match(csp, /font-src 'self' https:\/\/fonts\.googleapis\.com https:\/\/cdn\.example\.com/);
+  assert.match(csp, /connect-src 'self' https:\/\/fonts\.googleapis\.com https:\/\/cdn\.example\.com/);
+  assert.match(csp, /default-src 'self'($|;)/);
+  assert.doesNotMatch(csp, /default-src[^;]+fonts\.googleapis/);
+  assert.doesNotMatch(csp, /base-uri[^;]+fonts\.googleapis/);
+});
+
+test("an ungranted or empty origin list leaves the policy unchanged", () => {
+  const base = "default-src 'self'; script-src 'self'";
+  assert.equal(cspWithOrigins(base, []), base);
+  assert.equal(cspWithOrigins(base, ["http://insecure.example.com"]), base);
+});
+
+// d~end(+connect_policy_test)

@@ -5,7 +5,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { appDir } from "../store/index.ts";
 import { utf8ContentType } from "./content_type.ts";
-import { cspWithInlineScripts } from "./csp.ts";
+import { cspWithInlineScripts, cspWithOrigins } from "./csp.ts";
+import { connectOrigins } from "./capability.ts";
 
 const SRC_DIR = path.join(import.meta.dirname, "..");
 
@@ -14,24 +15,39 @@ const registeredSessions = new WeakSet<Session>();
 const APP_CSP_BASE =
   "default-src 'self'; script-src 'self' homestead://sdk/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; worker-src 'none'; frame-src 'none'";
 
-function appCspFor(file: string, baseDir: string, overrideHtml?: string): string {
+function appCspFor(file: string, baseDir: string, origins: string[], overrideHtml?: string): string {
   const base = path.normalize(baseDir);
-  if (file !== base && !file.startsWith(base + path.sep)) return APP_CSP_BASE;
-  if (!/\.html?$/i.test(file)) return APP_CSP_BASE;
+  const policy = cspWithOrigins(APP_CSP_BASE, origins);
+  if (file !== base && !file.startsWith(base + path.sep)) return policy;
+  if (!/\.html?$/i.test(file)) return policy;
   let html = overrideHtml;
   if (html === undefined) {
     try {
       html = fs.readFileSync(file, "utf-8");
     } catch {
-      return APP_CSP_BASE;
+      return policy;
     }
   }
-  return cspWithInlineScripts(APP_CSP_BASE, html);
+  return cspWithInlineScripts(policy, html);
 }
 
 // d~start(+content_protocol, :sandbox.content_protocol,
 // d~      :sandbox.app_content_policy)
-function registerContentProtocols(targetSession?: Session) {
+type ProtocolOptions = {
+  isGrantedFor?: (appId: string, capability: string) => boolean;
+};
+
+function connectOriginsFor(id: string, options: ProtocolOptions): string[] {
+  if (!options.isGrantedFor?.(id, "connect")) return [];
+  try {
+    const contract = JSON.parse(fs.readFileSync(path.join(appDir(id), "app", "homestead.json"), "utf-8"));
+    return connectOrigins(contract);
+  } catch {
+    return [];
+  }
+}
+
+function registerContentProtocols(targetSession?: Session, options: ProtocolOptions = {}) {
   const target = targetSession || session.defaultSession;
   if (registeredSessions.has(target)) return;
   registeredSessions.add(target);
@@ -48,7 +64,8 @@ function registerContentProtocols(targetSession?: Session) {
     let relative = decodeURIComponent(url.pathname);
     if (relative.endsWith("/")) relative += "index.html";
     const target = path.normalize(path.join(path.normalize(baseDir), relative));
-    const csp = appCspFor(target, baseDir);
+    const origins = connectOriginsFor(id, options);
+    const csp = appCspFor(target, baseDir, origins);
     if (/\.html?$/i.test(target) && (target === path.normalize(baseDir) || target.startsWith(path.normalize(baseDir) + path.sep))) {
       let html: string;
       try {
@@ -60,7 +77,7 @@ function registerContentProtocols(targetSession?: Session) {
       if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, (head) => head + tag);
       else html = tag + html;
       return new Response(html, {
-        headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": appCspFor(target, baseDir, html) },
+        headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": appCspFor(target, baseDir, origins, html) },
       });
     }
     return serveFile(baseDir, request.url, {

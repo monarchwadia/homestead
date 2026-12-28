@@ -3,6 +3,7 @@ export type PermissionRequest = {
   appId: string;
   appName: string;
   capability: string;
+  origins?: string[];
 };
 
 export type PermissionDecision = "allow" | "deny" | "dismiss";
@@ -28,11 +29,13 @@ export class ConsentBroker {
     this.makeId = options.makeId ?? (() => `${Date.now()}-${Math.random().toString(16).slice(2)}`);
   }
 
-  request(appId: string, appName: string, capability: string): Promise<PermissionDecision> {
+  request(appId: string, appName: string, capability: string, origins?: string[]): Promise<PermissionDecision> {
     const id = this.makeId();
     return new Promise((resolve) => {
       this.pending.set(id, { resolve });
-      this.ask({ id, appId, appName, capability });
+      const request: PermissionRequest = { id, appId, appName, capability };
+      if (origins) request.origins = origins;
+      this.ask(request);
     });
   }
 

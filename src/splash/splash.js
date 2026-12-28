@@ -393,7 +393,13 @@ function openHelp() {
 
 // d~start(+permission_prompt, :splash.permission_prompt)
 const permissionDialog = document.getElementById("permission-dialog");
-const CAPABILITY_LABELS = { "capture.screen": "record your screen" };
+const CAPABILITY_LABELS = {
+  "capture.screen": "record your screen",
+  "capture.mic": "hear your microphone",
+  "capture.audio.system": "hear your computer's audio",
+  "storage.persist": "keep saved files",
+  connect: "use other websites",
+};
 const permissionQueue = [];
 let pendingPermissionId = null;
 
@@ -411,6 +417,14 @@ function showNextPermission() {
   sheet.append(el("h2", { textContent: "Allow this app?" }));
   const capability = CAPABILITY_LABELS[request.capability] || request.capability;
   sheet.append(el("p", { textContent: `${request.appName} wants to ${capability}.` }));
+  if (request.capability === "connect") {
+    sheet.append(el("p", { textContent: "It will load parts of the app from these websites. They will see that you opened this app, and the app may stop working if they change or go away." }));
+    if (request.origins && request.origins.length) {
+      const list = el("ul", { className: "permission-origins" });
+      for (const origin of request.origins) list.append(el("li", { textContent: origin }));
+      sheet.append(list);
+    }
+  }
   const deny = el("button", { type: "button", textContent: "Deny" });
   const allow = el("button", { className: "primary", type: "button", textContent: "Allow" });
   deny.addEventListener("click", () => finishPermission("deny"));

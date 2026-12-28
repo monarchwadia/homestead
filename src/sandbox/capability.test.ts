@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   CapabilityRegistry,
   capabilityStates,
+  connectOrigins,
   declaredCapabilities,
   isCapability,
   permissionRows,
@@ -15,6 +16,7 @@ test("knows only the allowlisted capabilities", () => {
   assert.equal(isCapability("capture.mic"), true);
   assert.equal(isCapability("capture.audio.system"), true);
   assert.equal(isCapability("storage.persist"), true);
+  assert.equal(isCapability("connect"), true);
   for (const bad of ["network", "", "CAPTURE.SCREEN", 1, null, undefined]) {
     assert.equal(isCapability(bad), false);
   }
@@ -127,6 +129,7 @@ test("capability states reflect the registry", () => {
     "capture.mic": "denied",
     "capture.audio.system": "denied",
     "storage.persist": "denied",
+    connect: "denied",
   });
   registry.grant("garden", "capture.screen");
   assert.deepEqual(capabilityStates(registry, "garden"), {
@@ -134,6 +137,7 @@ test("capability states reflect the registry", () => {
     "capture.mic": "denied",
     "capture.audio.system": "denied",
     "storage.persist": "denied",
+    connect: "denied",
   });
   registry.deny("garden", "capture.screen");
   assert.deepEqual(capabilityStates(registry, "garden"), {
@@ -141,6 +145,7 @@ test("capability states reflect the registry", () => {
     "capture.mic": "denied",
     "capture.audio.system": "denied",
     "storage.persist": "denied",
+    connect: "denied",
   });
 });
 
@@ -175,6 +180,10 @@ test("permission rows are the union of declared, granted, and denied", () => {
   const persist = permissionRows(["storage.persist"], []);
   assert.equal(persist[0].label, "Keep saved files");
   assert.equal(persist[0].icon.length > 0, true);
+
+  const connect = permissionRows(["connect"], []);
+  assert.equal(connect[0].label, "Use other websites");
+  assert.equal(connect[0].icon.length > 0, true);
 });
 
 // d~end(+capability_catalog_test)
@@ -203,3 +212,32 @@ test("clear removes every grant and denial", () => {
   assert.equal(registry.isDenied("trader", "capture.screen"), false);
 });
 // d~end(+capability_registry_test_clear)
+
+// d~start(+connect_declaration_test, :sandbox.connect_declaration)
+
+test("accepts only exact https origins and drops malformed entries", () => {
+  assert.deepEqual(
+    connectOrigins({
+      connect: [
+        "https://fonts.googleapis.com",
+        "https://fonts.googleapis.com",
+        "https://cdn.example.com:8443",
+        "http://insecure.example.com",
+        "https://*.example.com",
+        "https://example.com/path",
+        "https://example.com?q=1",
+        "https://example.com#x",
+        "https://user:pass@example.com",
+        "javascript:alert(1)",
+        42,
+        null,
+      ],
+    }),
+    ["https://fonts.googleapis.com", "https://cdn.example.com:8443"],
+  );
+  assert.deepEqual(connectOrigins({}), []);
+  assert.deepEqual(connectOrigins(null), []);
+  assert.deepEqual(connectOrigins({ connect: "https://fonts.googleapis.com" }), []);
+});
+
+// d~end(+connect_declaration_test)

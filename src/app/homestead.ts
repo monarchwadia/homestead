@@ -31,6 +31,7 @@ import { createAppWindow } from "../sandbox/app_window.ts";
 import { hardenSession, allowPermission } from "../sandbox/security.ts";
 import { captureStreams } from "./capture_streams.ts";
 import { registerContentProtocols } from "../sandbox/protocol.ts";
+import { connectOrigins } from "../sandbox/capability.ts";
 import {
   listApps as storeListApps,
   createApp as storeCreateApp,
@@ -212,7 +213,7 @@ export class Homestead {
       allowPermission(isGranted, permission, mediaTypes);
 
     hardenSession(appSession, allowed);
-    registerContentProtocols(appSession);
+    registerContentProtocols(appSession, { isGrantedFor: (_appId, capability) => isGranted(capability) });
     appSession.setDisplayMediaRequestHandler(async (request, callback) => {
       if (!allowed("display-capture")) {
         callback(null);
@@ -284,12 +285,14 @@ export class Homestead {
     if (app.isGranted(name)) return "approved";
     if (app.isDenied(name)) return "permanently-denied";
 
-    const decision = await this.consent.request(app.id, app.name, name);
+    const origins = name === "connect" ? this.connectOriginsFor(app.id) : undefined;
+    const decision = await this.consent.request(app.id, app.name, name, origins);
     if (decision === "allow") {
       app.grant(name);
       this.saveGrants();
       this.broadcastAppsChanged();
       this.broadcastCapability(app.id, name, "approved");
+      if (name === "connect" && app.isOpen()) app.reload();
       return "approved";
     }
     if (decision === "deny") {
@@ -315,7 +318,7 @@ export class Homestead {
     this.broadcastCapability(appId, capability, "permanently-denied");
 
     const app = this.apps.get(appId);
-    if (wasRecording && app?.isOpen()) app.reload();
+    if ((wasRecording || capability === "connect") && app?.isOpen()) app.reload();
     return true;
   }
 
@@ -343,6 +346,17 @@ export class Homestead {
     return { canceled: false, filePath: result.filePath };
   }
   // d~end(+write_file_host)
+
+  private connectOriginsFor(id: string): string[] {
+    const record = storeGetApp(id);
+    if (!record) return [];
+    try {
+      const contract = JSON.parse(fs.readFileSync(path.join(codeDir(id), "homestead.json"), "utf-8"));
+      return connectOrigins(contract);
+    } catch {
+      return [];
+    }
+  }
 
   declaredCapabilities(id: string): Capability[] {
     const record = storeGetApp(id);
@@ -413,6 +427,7 @@ export class Homestead {
     this.saveGrants();
     this.broadcastAppsChanged();
     this.broadcastCapability(appId, capability, "approved");
+    if (capability === "connect" && this.isOpen(appId)) this.reloadApp(appId);
     return true;
   }
 
@@ -427,7 +442,7 @@ export class Homestead {
     this.broadcastAppsChanged();
     this.broadcastCapability(appId, capability, "denied");
     const app = this.apps.get(appId);
-    if (wasRecording && app?.isOpen()) app.reload();
+    if ((wasRecording || capability === "connect") && app?.isOpen()) app.reload();
     return true;
   }
 

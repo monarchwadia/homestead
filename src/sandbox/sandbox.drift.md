@@ -233,9 +233,35 @@ marked as such.
 
 Homestead ships `capture.screen`, which shares the screen, `capture.mic`, which
 hears the microphone while the app records, `capture.audio.system`, which hears
-everything the machine plays, and `storage.persist`, which keeps the app's saved
-clips from being evicted under storage pressure. They are separate grants: a
-human can allow the screen and refuse the microphone or the system audio.
+everything the machine plays, `storage.persist`, which keeps the app's saved
+clips from being evicted under storage pressure, and `connect`, which loads
+declared websites. They are separate grants: a human can allow the screen and
+refuse the microphone or the system audio.
+
+## connect_declaration
+
+An app declares the websites it connects to with `"connect": ["https://..."]`
+in `homestead.json`. Each entry must be an exact `https` origin: no wildcard,
+path, query, fragment, credentials, or non-https scheme. Duplicates collapse and
+malformed entries are ignored. The declaration is a request, not a grant.
+
+## connect_policy
+
+While an app holds `connect`, its content policy adds the declared origins to
+the script, style, font, image, media, and connection directives; it does not
+weaken any other directive. Without the grant, or without a declaration, the
+policy stays self-only. Embeds never hold `connect`, so their external origins
+remain blocked. Inline event handlers and `eval` stay blocked regardless.
+
+## permission_categories
+
+Permissions are grouped for nontechnical users by what the app does, not by
+browser internals. The categories are "See & hear" (screen, microphone, system
+audio), "Keep data" (persisted files), "Connect" (websites the app loads from or
+sends to, named by the prompt), and "Run on your computer" (future backend
+scripts). The user sees these labels, never CSP, CDN, origin, or cross-origin
+terms. The "Connect" prompt names each site and warns that missing sites may
+break the app and that those sites see the app was opened.
 
 ## capability_declaration
 
@@ -270,7 +296,9 @@ An app asks for a capability through the SDK. Main checks the registry: a
 capability that is already granted returns approved at once, and one that is
 permanently denied returns permanently-denied at once. Otherwise main raises a
 prompt in the launcher, naming the app and what it wants to do, with Allow and
-Deny; the launcher reopens and focuses if it was closed.
+Deny; the launcher reopens and focuses if it was closed. For `connect`, the
+prompt also lists the declared website origins and warns that missing sites may
+break the app and that those sites see the app was opened.
 
 Only the launcher can answer the prompt. Allow grants the capability and returns
 approved. Deny records a permanent denial and returns permanently-denied.

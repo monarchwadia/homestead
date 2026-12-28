@@ -1,5 +1,5 @@
 app = "homestead-cjnvig"
-primary_region = "yyz"
+primary_region = "iad"
 
 [build]
   dockerfile = "Dockerfile"
