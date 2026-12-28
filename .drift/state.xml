@@ -141,7 +141,7 @@
     <marker id="confirm_host" hash="72a09ef8061fdd96329a3ef8d64a0072f76bc89b" filepath="src/app/app.ts" line="201" endline="212"></marker>
     <marker id="content_protocol" hash="e9eae0b89e6575e839586194db4e1c4e03335b72" filepath="src/sandbox/protocol.ts" line="33" endline="81"></marker>
     <marker id="contract_desktop_test" hash="3c45edaffde71a2a2d5a7624035441e4c481df74" filepath="app-contract/platforms/desktop.integration.ts" line="9" endline="31"></marker>
-    <marker id="contract_probes" hash="3fc0af0e581982228b5ad6fca163a6f767fae7b0" filepath="app-contract/fixture/app.js" line="1" endline="81"></marker>
+    <marker id="contract_probes" hash="8af1a3bb1af8f464875bbee83663bd4de1610745" filepath="app-contract/fixture/app.js" line="1" endline="127"></marker>
     <marker id="contract_web_test" hash="2f395f884a699da218329c5d401cbe8b6f895329" filepath="app-contract/platforms/web.integration.ts" line="9" endline="32"></marker>
     <marker id="debug_capture" hash="34d719b8ef649b4b3448530adc2138b88b86ba84" filepath="src/sandbox/debug.ts" line="12" endline="57"></marker>
     <marker id="debug_capture_host" hash="9763b49b1bd491b0dbd6f6509cd3c354ec9485ce" filepath="src/app/app.ts" line="261" endline="297"></marker>

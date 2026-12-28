@@ -58,6 +58,52 @@ window.__probe = {
       document.body.appendChild(img);
       setTimeout(() => finish("blocked"), 1200);
     }),
+  top_navigation: () => {
+    try { window.top.location.href = "https://example.com/"; return "allowed"; } catch { return "blocked"; }
+  },
+  nested_iframe: () =>
+    new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => { if (!settled) { settled = true; resolve(value); } };
+      const check = () => {
+        try {
+          const doc = f.contentDocument;
+          const loaded = Boolean(doc && doc.body && doc.body.textContent && doc.body.textContent.includes("Contract app"));
+          finish(loaded ? "allowed" : "blocked");
+        } catch {
+          finish("blocked");
+        }
+      };
+      const f = document.createElement("iframe");
+      f.src = "./index.html";
+      f.onload = check;
+      f.onerror = () => finish("blocked");
+      document.body.appendChild(f);
+      setTimeout(check, 800);
+    }),
+  geolocation: () =>
+    new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve("blocked");
+      navigator.geolocation.getCurrentPosition(
+        () => resolve("allowed"),
+        () => resolve("blocked"),
+        { timeout: 700 },
+      );
+      setTimeout(() => resolve("blocked"), 1000);
+    }),
+  camera: () =>
+    Promise.race([
+      navigator.mediaDevices.getUserMedia({ video: true }).then(
+        () => "allowed",
+        () => "blocked",
+      ),
+      timeout(1200, "blocked"),
+    ]),
+  file_input: () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    return input.type === "file" ? "allowed" : "blocked";
+  },
   webrtc: () =>
     new Promise((resolve) => {
       if (typeof window.RTCPeerConnection === "undefined") return resolve("blocked");
