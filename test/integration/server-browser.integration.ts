@@ -59,6 +59,12 @@ test("server: a published app saves on the homepage and resolves permissions", {
       signinHeaderName?: string;
       signinUnsafePath?: string;
       preflightWording?: boolean;
+      keepProgressLink?: string;
+      tabProgressAfterSignin?: string;
+      tabProgressSaved?: Record<string, unknown>;
+      tabProgressCopyRemoved?: boolean;
+      accountWinsCount?: string;
+      accountWinsSaved?: Record<string, unknown>;
       signupError?: string;
       signupName?: string;
       signupMessage?: string;
@@ -99,6 +105,12 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.equal(result.signinHeaderName, "bob");
     assert.equal(result.signinUnsafePath, "/");
     assert.equal(result.preflightWording, true);
+    assert.equal(result.keepProgressLink, "Sign in to keep your progress");
+    assert.equal(result.tabProgressAfterSignin, "1");
+    assert.deepEqual(result.tabProgressSaved, { count: 1 });
+    assert.equal(result.tabProgressCopyRemoved, true);
+    assert.equal(result.accountWinsCount, "5");
+    assert.deepEqual(result.accountWinsSaved, { count: 5 });
     assert.match(result.signupError ?? "", /at least 8 characters/);
     assert.equal(result.signupName, "bob");
     assert.equal(result.signupMessage, "Account created.");

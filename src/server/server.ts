@@ -727,11 +727,34 @@ const accessQuery = ${JSON.stringify(accessQuery)};
 const connectOrigins = ${JSON.stringify(appOrigins)};
 const capabilityPhrases = {"capture.screen":"record your screen","capture.mic":"use your microphone","capture.audio.system":"hear your computer's audio","storage.persist":"keep saved files",connect:"use other websites"};
 let permissionQueue = Promise.resolve();
+const tabKey = "homestead:progress:" + id;
+function readTabState() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(tabKey) || "null");
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  } catch { return {}; }
+}
+function clearTabState() { try { sessionStorage.removeItem(tabKey); } catch {} }
 let state = {};
-try {
-  const response = await fetch("/api/apps/" + id + "/state");
-  if (response.ok) state = (await response.json()).state || {};
-} catch {}
+if (anonymous) {
+  state = readTabState();
+} else {
+  try {
+    const response = await fetch("/api/apps/" + id + "/state");
+    if (response.ok) {
+      const saved = (await response.json()).state;
+      state = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+      if (Object.keys(state).length === 0) {
+        const tab = readTabState();
+        if (Object.keys(tab).length) {
+          state = tab;
+          await fetch("/api/apps/" + id + "/state", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ state }) }).catch(() => {});
+        }
+      }
+      clearTabState();
+    }
+  } catch {}
+}
 function askPermission(row, origins) {
   return new Promise((resolve) => {
     const overlay = document.createElement("div");
@@ -866,7 +889,11 @@ const host = {
   getCapabilities: async () => ({}),
   setState: (key, value) => {
     state[key] = value;
-    fetch("/api/apps/" + id + "/state", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ state }) }).catch(() => {});
+    if (anonymous) {
+      try { sessionStorage.setItem(tabKey, JSON.stringify(state)); } catch {}
+    } else {
+      fetch("/api/apps/" + id + "/state", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ state }) }).catch(() => {});
+    }
   },
   confirm: async (title, content) => ({ ok: window.confirm(title + "\\n\\n" + content) }),
   requestCapability: (name) => {
@@ -942,13 +969,14 @@ start().catch((error) => console.error(String(error)));
   <span class="app-name">${appMeta.name.replace(/[<>&]/g, "")}</span>
   <span class="badge">Hosted</span>
   ${user ? `<button id="permissions" class="permissions" type="button" title="Permissions">🔑</button>` : ""}
-  ${user ? `<span class="who">${user.username}</span>` : ""}
+  ${user ? `<span class="who">${user.username}</span>` : `<a class="keep-progress" href="/signin?next=${encodeURIComponent(`/a/${id}`)}">Sign in to keep your progress</a>`}
 </header>`;
         const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${appMeta.name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>
 html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font-family:system-ui,sans-serif}
 body{display:flex;flex-direction:column}
 .app-name{font-weight:600}
 .who{margin-left:auto;font-size:12px;color:var(--muted)}
+.keep-progress{margin-left:auto;font-size:12px;color:var(--accent)}
 iframe{display:block}
 </style></head><body>${bar}${frame}${script}</body></html>`;
         const htmlBody = html;

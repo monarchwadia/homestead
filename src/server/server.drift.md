@@ -57,6 +57,15 @@ state, writes each `state:set` back through the API, and asks `window.confirm`
 for confirmations. Capability requests ask for the declared capability, record
 the answer, and reload the app; file saves are not offered.
 
+A signed-out visitor's app page keeps progress in the browser tab, keyed by the
+app, and saves each `state:set` to the tab instead of the server. The game bar
+offers a signed-out visitor “Sign in to keep your progress”, linking to
+`/signin` with the same game as the return address. When a signed-in visitor
+opens an app and the account has no saved state for it, the app page saves the
+tab's progress to the account and uses it. When the account already has saved
+state, the account's state wins. Once sign-in is resolved the tab's copy is
+removed.
+
 ## homepage_capabilities
 
 The homepage has per-user, per-app grants and denials, stored on the server and

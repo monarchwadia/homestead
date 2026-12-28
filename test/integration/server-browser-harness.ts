@@ -290,6 +290,75 @@ homestead.onReady(async () => {
     ]);
     const connectPub = await call("POST", "/api/apps", connectEgg, { cookie });
     const connectInfo = JSON.parse(connectPub.body.toString());
+    const counterEgg = (name: string) => {
+      const html = `<!doctype html><html><head><meta charset="utf-8"><title>${name}</title></head><body>
+<div id="count"></div><button id="bump" type="button">bump</button>
+<script src="homestead://sdk/sdk.js"></script>
+<script>
+homestead.onReady(() => {
+  const show = () => { document.getElementById("count").textContent = String(homestead.state.get("count") ?? ""); };
+  document.getElementById("bump").onclick = () => { const n = (homestead.state.get("count") || 0) + 1; homestead.state.set("count", n); show(); };
+  show();
+});
+</script></body></html>`;
+      return packArchive([
+        { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: name, name })) },
+        { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: name, name })) },
+        { path: "app/index.html", type: "file", data: Buffer.from(html) },
+      ]);
+    };
+    const counterA = JSON.parse((await call("POST", "/api/apps", counterEgg("Counter A"), { cookie })).body.toString()) as { id: string };
+    const counterB = JSON.parse((await call("POST", "/api/apps", counterEgg("Counter B"), { cookie })).body.toString()) as { id: string };
+    await call("PUT", `/api/apps/${counterB.id}/state`, JSON.stringify({ state: { count: 5 } }), { cookie, "content-type": "application/json" });
+    const waitCounter = async (win: BrowserWindow, appId: string, expected: string) => {
+      const origin = `http://${appId}.uprising.localhost:${PORT}`;
+      const frame = await waitFor("counter frame", () => {
+        const candidate = frameOf(win, origin);
+        return candidate ? candidate : undefined;
+      });
+      await waitFor("counter value", async () => {
+        const value = await frame.executeJavaScript('document.getElementById("count")?.textContent ?? ""').catch(() => "");
+        return value === expected ? value : undefined;
+      });
+      return frame;
+    };
+    const signInFromGame = async (win: BrowserWindow, appId: string, partitionName: string) => {
+      await win.loadURL(`${SITE_ORIGIN}/a/${appId}`);
+      const origin = `http://${appId}.uprising.localhost:${PORT}`;
+      const frame = await waitFor("tab counter frame", () => {
+        const candidate = frameOf(win, origin);
+        return candidate ? candidate : undefined;
+      });
+      await waitFor("tab counter ready", () => frame.executeJavaScript('Boolean(document.getElementById("bump"))').catch(() => false));
+      result.keepProgressLink = await win.webContents.executeJavaScript('document.querySelector(".keep-progress")?.textContent ?? ""');
+      await frame.executeJavaScript('document.getElementById("bump").click(); true');
+      await waitFor("tab progress count", async () => (await frame.executeJavaScript('document.getElementById("count").textContent').catch(() => "")) === "1");
+      await win.webContents.executeJavaScript('document.querySelector(".keep-progress").click(); true');
+      await waitFor("signin page", () => win.webContents.executeJavaScript('location.pathname === "/signin"'));
+      await win.webContents.executeJavaScript(`
+        document.getElementById("login-username").value = "alice";
+        document.getElementById("login-password").value = "password123";
+        document.getElementById("login-form").requestSubmit(); true`);
+      await waitFor("return to game", () => win.webContents.executeJavaScript(`location.pathname === "/a/${appId}"`));
+      return { partitionName };
+    };
+    const progressWin = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "tab-progress" } });
+    await signInFromGame(progressWin, counterA.id, "tab-progress");
+    const progressFrame = await waitCounter(progressWin, counterA.id, "1");
+    result.tabProgressAfterSignin = await progressFrame.executeJavaScript('document.getElementById("count").textContent');
+    const savedA = await call("GET", `/api/apps/${counterA.id}/state`, undefined, { cookie });
+    result.tabProgressSaved = JSON.parse(savedA.body.toString()).state;
+    result.tabProgressCopyRemoved = await progressWin.webContents.executeJavaScript(`sessionStorage.getItem("homestead:progress:${counterA.id}") === null`);
+    progressWin.destroy();
+
+    const accountWin = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "tab-account" } });
+    await signInFromGame(accountWin, counterB.id, "tab-account");
+    const accountFrame = await waitCounter(accountWin, counterB.id, "5");
+    result.accountWinsCount = await accountFrame.executeJavaScript('document.getElementById("count").textContent');
+    const savedB = await call("GET", `/api/apps/${counterB.id}/state`, undefined, { cookie });
+    result.accountWinsSaved = JSON.parse(savedB.body.toString()).state;
+    accountWin.destroy();
+
     const anon = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "anon" } });
     await anon.loadURL(`${SITE_ORIGIN}/a/${connectInfo.id}`);
     await waitFor("anonymous preflight", () => anon.webContents.executeJavaScript('Boolean(Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Allow for this visit"))'));
