@@ -126,6 +126,9 @@ export class Homestead {
     ipcMain.handle("homestead:export-app", (event, id: string) =>
       this.exportApp(BrowserWindow.fromWebContents(event.sender), id),
     );
+    ipcMain.handle("homestead:publish-app", (event, id: string, username: unknown, password: unknown) =>
+      this.publishApp(event.sender, id, username, password),
+    );
     ipcMain.handle("homestead:import-app", (event) => this.importApp(BrowserWindow.fromWebContents(event.sender)));
     ipcMain.handle("homestead:archive-app", (_event, id: string, archived: boolean) => this.archiveApp(id, archived));
     ipcMain.handle("homestead:open-app", (_event, id: string) => this.openApp(id));
@@ -527,6 +530,57 @@ export class Homestead {
     this.broadcastAppsChanged();
     return record;
   }
+
+  // d~start(+publish_app_host, :server.publish)
+  async publishApp(sender: WebContents, id: string, username: unknown, password: unknown): Promise<{ url: string; embedUrl: string }> {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can publish an application.");
+    if (typeof id !== "string" || !storeGetApp(id)) throw new Error("Unknown application.");
+    if (typeof username !== "string" || typeof password !== "string" || !username || !password) {
+      throw new Error("Enter your site username and password.");
+    }
+    const site = String(process.env.HOMESTEAD_SITE_URL || "https://geekandrobot.com").replace(/\/$/, "");
+    const login = await fetch(`${site}/api/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    if (!login.ok) throw new Error("Could not sign in to the site. Check your username and password.");
+    const loginData = (await login.json()) as { token?: unknown };
+    if (typeof loginData.token !== "string") throw new Error("The site did not return a session.");
+    const token = loginData.token;
+    const egg = storeExportApp(rootDir(), id);
+    const mapFile = path.join(electronApp.getPath("userData"), "published.json");
+    let published: Record<string, string> = {};
+    try {
+      const raw = JSON.parse(fs.readFileSync(mapFile, "utf-8"));
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) published = raw as Record<string, string>;
+    } catch {
+      published = {};
+    }
+    const auth = { Authorization: `Bearer ${token}` };
+    const remote = published[id];
+    if (typeof remote === "string" && /^[a-z0-9][a-z0-9-]*$/.test(remote)) {
+      const put = await fetch(`${site}/api/apps/${remote}`, { method: "PUT", headers: { ...auth, "content-type": "application/octet-stream" }, body: egg });
+      if (put.ok) {
+        const result = (await put.json()) as { url: string; embedUrl: string };
+        return { url: result.url, embedUrl: result.embedUrl };
+      }
+      if (put.status === 403) throw new Error("That published app belongs to another account.");
+      if (put.status !== 404) throw new Error(`The site rejected the update (${put.status}).`);
+      delete published[id];
+    }
+    const post = await fetch(`${site}/api/apps`, { method: "POST", headers: { ...auth, "content-type": "application/octet-stream" }, body: egg });
+    if (!post.ok) {
+      const data = (await post.json().catch(() => ({}))) as { error?: string };
+      throw new Error(data.error || `The site rejected the upload (${post.status}).`);
+    }
+    const result = (await post.json()) as { id: string; url: string; embedUrl: string };
+    published[id] = result.id;
+    fs.mkdirSync(path.dirname(mapFile), { recursive: true });
+    fs.writeFileSync(mapFile, `${JSON.stringify(published, null, 2)}\n`);
+    return { url: result.url, embedUrl: result.embedUrl };
+  }
+  // d~end(+publish_app_host)
 
   async exportApp(win: BrowserWindow | null, id: string): Promise<{ canceled: boolean; filePath?: string }> {
     const record = storeGetApp(id);

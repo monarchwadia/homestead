@@ -17,7 +17,10 @@ valid session is rejected. The egg must unpack, carry a `manifest.json` with a
 name, and carry `app/homestead.json`; invalid eggs are rejected without writing.
 The server stores only the files under `app/` (the manifest, `data/`, and any
 other top-level entries are discarded), assigns a unique id, keeps a valid card
-from the manifest, and returns the app's URL and embed URL.
+from the manifest, and returns the app's URL and embed URL. The owner can replace the app's contents with
+`PUT /api/apps/<id>`; a non-owner is rejected with 403, an absent app with 404,
+and an unauthenticated request with 401. The id and URL stay the same, and a
+rejected egg leaves the existing app and listing unchanged.
 
 ## serving
 

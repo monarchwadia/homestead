@@ -157,13 +157,9 @@ function parseCookies(header: string | undefined): Record<string, string> {
 }
 
 // d~start(+server_publish, :server.publish)
-function publishApp(
-  appsRoot: string,
-  appsFile: string,
-  metadata: Record<string, AppMeta>,
-  owner: string,
-  egg: Buffer,
-): { id: string; name: string } {
+type EggContents = { name: string; card?: AppCard; appEntries: ReturnType<typeof unpackArchive> };
+
+function unpackEgg(egg: Buffer): EggContents {
   const entries = unpackArchive(egg);
   const manifestEntry = entries.find((entry) => entry.path === "manifest.json" && entry.type === "file");
   if (!manifestEntry) throw new Error("That egg has no manifest.json.");
@@ -176,6 +172,7 @@ function publishApp(
   if (!manifest || typeof manifest.name !== "string" || manifest.name.trim().length === 0) {
     throw new Error("That egg's manifest.json has no name.");
   }
+  const name = manifest.name.trim();
   let card: AppCard | undefined;
   if (manifest.card !== undefined) {
     if (typeof manifest.card !== "object" || manifest.card === null || Array.isArray(manifest.card)) {
@@ -183,14 +180,14 @@ function publishApp(
     }
     const normalized = normalizeCardPatch(manifest.card as Partial<AppCard>);
     if (normalized.error) throw new Error(`That egg's card is invalid: ${normalized.error}`);
-    card = resolveCard({ name: manifest.name.trim(), card: normalized.card });
+    card = resolveCard({ name, card: normalized.card });
   }
   const contract = entries.find((entry) => entry.path === "app/homestead.json" && entry.type === "file");
   if (!contract) throw new Error("That egg has no app/homestead.json.");
+  return { name, ...(card ? { card } : {}), appEntries: entries.filter((entry) => entry.path.startsWith("app/")) };
+}
 
-  const appEntries = entries.filter((entry) => entry.path.startsWith("app/"));
-  const id = uniqueId(appsRoot, slugify(manifest.name.trim()));
-  const base = path.join(appsRoot, id, "app");
+function writeAppEntries(base: string, appEntries: EggContents["appEntries"]): void {
   fs.mkdirSync(base, { recursive: true });
   for (const entry of appEntries) {
     const relative = entry.path.slice(4);
@@ -203,9 +200,63 @@ function publishApp(
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, entry.data);
   }
-  metadata[id] = { id, name: manifest.name.trim(), owner, createdAt: new Date().toISOString(), ...(card ? { card } : {}) };
+}
+
+function replaceAppDir(appDirBase: string, appEntries: EggContents["appEntries"]): void {
+  const temp = `${appDirBase}.tmp-${process.pid}-${Date.now()}`;
+  fs.rmSync(temp, { recursive: true, force: true });
+  try {
+    writeAppEntries(temp, appEntries);
+    fs.rmSync(appDirBase, { recursive: true, force: true });
+    fs.renameSync(temp, appDirBase);
+  } catch (error) {
+    fs.rmSync(temp, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+function publishApp(
+  appsRoot: string,
+  appsFile: string,
+  metadata: Record<string, AppMeta>,
+  owner: string,
+  egg: Buffer,
+): { id: string; name: string } {
+  const contents = unpackEgg(egg);
+  const id = uniqueId(appsRoot, slugify(contents.name));
+  const base = path.join(appsRoot, id, "app");
+  replaceAppDir(base, contents.appEntries);
+  metadata[id] = {
+    id,
+    name: contents.name,
+    owner,
+    createdAt: new Date().toISOString(),
+    ...(contents.card ? { card: contents.card } : {}),
+  };
   writeJson(appsFile, metadata);
-  return { id, name: manifest.name.trim() };
+  return { id, name: contents.name };
+}
+
+function updateApp(
+  appsRoot: string,
+  appsFile: string,
+  metadata: Record<string, AppMeta>,
+  owner: string,
+  id: string,
+  egg: Buffer,
+): { id: string; name: string } {
+  const existing = metadata[id];
+  if (!existing) throw new Error("Unknown application.");
+  if (existing.owner !== owner) throw new Error("Only the owner can update this application.");
+  const contents = unpackEgg(egg);
+  replaceAppDir(path.join(appsRoot, id, "app"), contents.appEntries);
+  metadata[id] = {
+    ...existing,
+    name: contents.name,
+    ...(contents.card ? { card: contents.card } : {}),
+  };
+  writeJson(appsFile, metadata);
+  return { id, name: contents.name };
 }
 // d~end(+server_publish)
 
@@ -442,6 +493,26 @@ export function createServer(options: ServerOptions): http.Server {
       }
 
       const metadata = readJson<Record<string, AppMeta>>(appsFile, {});
+      const updateMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)$/.exec(url.pathname);
+      if (method === "PUT" && updateMatch) {
+        const user = session(req);
+        if (!user) return sendJson(res, 401, { error: "Sign in first." });
+        const id = updateMatch[1];
+        if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
+        if (metadata[id].owner !== user.username) return sendJson(res, 403, { error: "Only the owner can update this application." });
+        const egg = await readBody(req);
+        try {
+          const updated = updateApp(appsRoot, appsFile, metadata, user.username, id, egg);
+          return sendJson(res, 200, {
+            id: updated.id,
+            name: updated.name,
+            url: `${siteOrigin}/a/${id}`,
+            embedUrl: `${siteOrigin}/embed/${id}`,
+          });
+        } catch (error) {
+          return sendJson(res, 400, { error: String((error as { message?: string })?.message || error) });
+        }
+      }
       const capMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)\/capabilities$/.exec(url.pathname);
       if ((method === "GET" || method === "POST") && capMatch) {
         const user = session(req);

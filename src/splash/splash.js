@@ -102,6 +102,11 @@ function createAppCard(app) {
     event.stopPropagation();
     openCardEditor(current, node);
   });
+  const publish = el("button", { className: "card-publish", type: "button", title: "Publish to site", textContent: "☁️" });
+  publish.addEventListener("click", (event) => {
+    event.stopPropagation();
+    openPublish(current.app.id, current.app.name);
+  });
   const travel = el("button", { className: "card-export", type: "button", title: "Export", textContent: "📤" });
   travel.addEventListener("click", async (event) => {
     event.stopPropagation();
@@ -128,7 +133,7 @@ function createAppCard(app) {
     event.stopPropagation();
     openPermissions(current.app.id);
   });
-  node.append(el("span", { className: "card-actions" }, [permissions, edit, travel, archive]));
+  node.append(el("span", { className: "card-actions" }, [permissions, edit, publish, travel, archive]));
   const open = () => window.homestead.openApp(current.app.id);
   node.addEventListener("click", open);
   node.addEventListener("keydown", (event) => {
@@ -169,6 +174,37 @@ function applyPermissions(node, rows) {
 // d~end(+splash_capability_tags)
 
 // d~start(+splash_new_app, :splash.launch_menu)
+function openPublish(id, name) {
+  openSheet(`Publish · ${name}`, (sheet, close) => {
+    const user = el("input", { type: "text", placeholder: "username", autocomplete: "username", spellcheck: false });
+    const userLabel = el("label", { textContent: "Site username" });
+    userLabel.append(user);
+    const pass = el("input", { type: "password", placeholder: "password", autocomplete: "current-password" });
+    const passLabel = el("label", { textContent: "Site password" });
+    passLabel.append(pass);
+    const note = el("p", { className: "error", textContent: "Publishes to geekandrobot.com. Existing published copies update in place." });
+    const error = el("p", { className: "error" });
+    const publish = el("button", { className: "primary", type: "button", textContent: "Publish" });
+    publish.addEventListener("click", async () => {
+      publish.disabled = true;
+      error.textContent = "Publishing…";
+      try {
+        const result = await window.homestead.publishApp(id, user.value, pass.value);
+        await window.homestead.copy(result.url);
+        close();
+        toast(`Published and link copied: ${result.url}`);
+      } catch (caught) {
+        error.textContent = caught?.message || "Could not publish.";
+        publish.disabled = false;
+      }
+    });
+    const cancel = el("button", { type: "button", textContent: "Cancel" });
+    cancel.addEventListener("click", close);
+    sheet.append(userLabel, passLabel, note, error, el("div", { className: "row" }, [cancel, publish]));
+    setTimeout(() => user.focus(), 0);
+  });
+}
+
 function openNewApp() {
   openSheet("New app", (sheet, close) => {
     const name = el("input", { type: "text", placeholder: "e.g. Garden Planner", autocomplete: "off", spellcheck: false });
