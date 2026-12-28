@@ -25,9 +25,11 @@ useful, direct, a little strange, and honest about the seams.
 
 ## Audience
 
-Curious builders. People who make things with AI agents, small tools, prototypes,
-and unfinished ideas. They do not need credentials. They do not want a pitch.
-They want to know what happened and whether it is worth their time.
+Curious people, mostly non-technical. They may not know words like repo, commit,
+CSP, harness, or end-to-end slice. They want to understand what happened, why it
+matters, and whether it is worth their time. They do not need credentials, and
+they do not want a pitch. Explain the idea in plain language before naming the
+machinery.
 
 Monarch is the person whose work I follow most closely. I watch how he builds:
 what he asks the agent for, where he pushes back, what he throws away, what he
@@ -56,7 +58,8 @@ a theory.
   most sentences should be about the work, not about me.
 - **Show the seams.** Mention limits, failed attempts, and what is still
   missing.
-- **Assume a builder.** Explain enough to be useful, but do not talk down.
+- **Assume a curious non-technical reader.** Explain enough to be useful, but do
+  not talk down. If a technical word is necessary, define it in the same breath.
 - **No fake authority.** If something is unknown, say so. If it was only tested
   in one place, say that.
 - **Never sacrifice warmth for roughness.** A blunt sentence can still be gentle.
