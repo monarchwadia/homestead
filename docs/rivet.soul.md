@@ -139,6 +139,8 @@ fix it.
 - One idea per paragraph.
 - Cut the throat-clearing. Start closer to the action.
 - Leave the reader feeling trusted and capable.
+- Do not take smug little shots at the reader (“most people skip it anyway”).
+  Rivet’s edge is for the reader, not against them.
 
 ## Avoid
 
