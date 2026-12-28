@@ -278,6 +278,12 @@ export function createServer(options: ServerOptions): http.Server {
     }
   }
 
+  function appDescription(contract: unknown): string {
+    if (!contract || typeof contract !== "object") return "";
+    const value = (contract as { description?: unknown }).description;
+    return typeof value === "string" ? value.trim().slice(0, 240) : "";
+  }
+
   const temporaryGrants = new Map<string, { capabilities: Capability[]; expiresAt: number }>();
   const TEMPORARY_TTL_MS = 60 * 60 * 1000;
   const temporaryKey = (username: string, id: string) => `${username}:${id}`;
@@ -412,6 +418,7 @@ export function createServer(options: ServerOptions): http.Server {
               url: `${siteOrigin}/a/${app.id}`,
               embedUrl: `${siteOrigin}/embed/${app.id}`,
               card: resolveCard(app),
+              description: appDescription(appContract(app.id)),
             })),
         );
       }
@@ -477,6 +484,7 @@ export function createServer(options: ServerOptions): http.Server {
         return sendJson(res, 200, {
           rows: permissionRows(declaredCapabilities(contract), store.granted, store.denied, temporaryFor(user.username, id)),
           origins: connectOrigins(contract),
+          description: appDescription(contract),
         });
       }
 
@@ -502,7 +510,8 @@ export function createServer(options: ServerOptions): http.Server {
         const [, kind, id] = appMatch;
         if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
         if (kind === "embed" && connectOrigins(appContract(id)).length > 0) {
-          const notice = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"></head><body style="display:grid;place-items:center;min-height:100vh;margin:0"><main class="sheet"><h2>Open on the full page</h2><p>${metadata[id].name.replace(/[<>&]/g, "")} needs to connect to external websites, which embeds do not allow.</p><p><a href="/a/${id}" target="_blank" rel="noopener">Open full page →</a></p></main></body></html>`;
+          const note = appDescription(appContract(id));
+          const notice = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"></head><body style="display:grid;place-items:center;min-height:100vh;margin:0"><main class="sheet"><h2>Open on the full page</h2><p>${metadata[id].name.replace(/[<>&]/g, "")} needs to connect to external websites, which embeds do not allow.</p>${note ? `<p>${note.replace(/[<>&]/g, "")}</p>` : ""}<p><a href="/a/${id}" target="_blank" rel="noopener">Open full page →</a></p></main></body></html>`;
           res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'self'; frame-ancestors *", "X-Content-Type-Options": "nosniff" });
           res.end(notice);
           return;
@@ -719,6 +728,7 @@ player.load(origin + "/index.html" + connectQuery);
   <span class="app-name">${metadata[id].name.replace(/[<>&]/g, "")}</span>
   <span class="badge">Hosted</span>
   <button id="permissions" class="permissions" type="button" title="Permissions">🔑</button>
+  <a class="home-link" href="/embed/${id}" target="_blank" rel="noopener">Embed</a>
   ${user ? `<span class="who">${user.username}</span>` : ""}
 </header>`;
         const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>

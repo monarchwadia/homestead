@@ -64,6 +64,11 @@ page lists a Permissions control per app that opens a dialog with each row's
 label, consequence, icon, declared state, and switch, matching the desktop
 surface.
 
+An app may include a bounded plain-text `description` in `homestead.json`; the
+homepage, permissions dialog, and embed fallback show it as context, never as
+the security warning itself. The homepage app card offers Copy embed, and the
+app bar links to the embed preview.
+
 The app page asks for the capability in the shared host with the capability's
 label, description, and for `connect`, the declared origins. The prompt offers
 allow once, always allow, deny once, and never allow; the app reloads after a

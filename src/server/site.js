@@ -23,6 +23,12 @@ async function openCapabilities(app) {
   const render = async () => {
     const data = await api(`/api/apps/${encodeURIComponent(app.id)}/capabilities`);
     list.replaceChildren();
+    if (data.description) {
+      const intro = document.createElement("p");
+      intro.className = "app-description";
+      intro.textContent = data.description;
+      list.append(intro);
+    }
     if (!data.rows.length) {
       const empty = document.createElement("p");
       empty.textContent = "This app has not asked for any permissions.";
@@ -107,13 +113,23 @@ async function refresh() {
       const play = document.createElement("a");
       play.href = app.url;
       play.textContent = card.title || app.name;
+      const description = document.createElement("p");
+      description.className = "app-description";
+      description.textContent = app.description || "";
       const permissions = document.createElement("button");
       permissions.type = "button";
       permissions.textContent = "Permissions";
       permissions.addEventListener("click", () => openCapabilities(app));
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.textContent = "Copy embed";
+      copy.addEventListener("click", async () => {
+        try { await globalThis.navigator.clipboard.writeText(`<iframe src="${app.embedUrl}"></iframe>`); show("Embed code copied."); }
+        catch { show(app.embedUrl); }
+      });
       const embed = document.createElement("code");
       embed.textContent = `<iframe src="${app.embedUrl}"></iframe>`;
-      row.append(emoji, play, permissions, embed);
+      row.append(emoji, play, description, permissions, copy, embed);
       $("apps").append(row);
     }
   } catch {
