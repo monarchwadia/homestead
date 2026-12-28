@@ -224,7 +224,7 @@ test("web capabilities are per-user, grant connect, and add origins only with a 
     const deniedApp = await call(port, appHost, "GET", "/index.html");
     assert.doesNotMatch(String(deniedApp.headers["content-security-policy"]), /fonts\.googleapis\.com/);
     const embed = await call(port, site, "GET", `/embed/${id}`);
-    assert.doesNotMatch(embed.body.toString(), /connectQuery/);
+    assert.match(embed.body.toString(), /Open on the full page/);
 
     const otherSignup = await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "bob", password: "password123" }), { "content-type": "application/json" });
     const otherCookie = String(otherSignup.headers["set-cookie"] ?? "").split(";")[0];

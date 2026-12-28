@@ -34,14 +34,12 @@ path that escapes the app folder is rejected with 404. An HTML file that loads
 
 ## embed_save_policy
 
-Embed hosts have no save ability. App state is kept in memory per page. A
-`state:set` from an app is accepted in memory only and is not persisted, and
-file saves are rejected. Capability requests show the same four-choice prompt
-(allow once, always allow, deny once, never allow); allow once lasts for the
-page, always/never choices are stored in the viewer's browser, and connect is
-prompted before the app loads. An embed never receives a signed connect token
-unless the viewer grants connect; the embed token endpoint requires a
-same-origin embed request with the embed header and rejects other callers.
+Embed hosts are play-only and have no save ability. App state is kept in memory
+per page. A `state:set` from an app is accepted in memory only and is not
+persisted; file saves and capability requests are rejected. Embeds never grant
+connect or any other capability, and never receive a signed connect token. If an
+app declares connect, the embed page shows a message linking to the full app
+page instead of loading the app.
 
 ## homepage_state
 
@@ -67,9 +65,10 @@ label, consequence, icon, declared state, and switch, matching the desktop
 surface.
 
 The app page asks for the capability in the shared host with the capability's
-label, description, and for `connect`, the declared origins. An allow records a
-grant and a deny records a denial, then the app reloads. Embed pages have no
-capability grants and always reject capability requests.
+label, description, and for `connect`, the declared origins. The prompt offers
+allow once, always allow, deny once, and never allow; the app reloads after a
+persistent or temporary grant records. Embed pages are play-only and always
+reject capability requests.
 
 `connect` is enforced on the app origin: the app page passes a signed token
 carrying the granted origins in the app URL, and the app origin adds those

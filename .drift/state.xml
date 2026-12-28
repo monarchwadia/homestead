@@ -63,10 +63,10 @@
     <spec id="sandbox.webrtc" hash="53a2293520951990dc6ea8e7b9c207d94050aeb7" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.write_file" hash="8a396eec0b6b5fda2fbc7bb53641c6e9e5098543" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="server.accounts" hash="5d37f6ecd796a30bf733535f346b2e73d8dc57db" filepath="src/server/server.drift.md" line="0"></spec>
-    <spec id="server.embed_save_policy" hash="47ac028c4f55b49298628aa3c8d7332b32027345" filepath="src/server/server.drift.md" line="0"></spec>
+    <spec id="server.embed_save_policy" hash="ac123fb82f6a29d096e890c7307dea4253c7be0e" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.entrypoint" hash="e5af5dec95f6729b598f585f87b1691639d80ba2" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage" hash="4e4df83ee3b53191ff637bb73e5ad74701f45d0a" filepath="src/server/server.drift.md" line="0"></spec>
-    <spec id="server.homepage_capabilities" hash="083f6f0f664d52311bdc93a4cc23de104b03f33b" filepath="src/server/server.drift.md" line="0"></spec>
+    <spec id="server.homepage_capabilities" hash="013fddac09716c01b4d4c5e4da9f8f7a9707a3e1" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage_state" hash="6f4a071a4eaabc1ade964c81ad74e22cadba52a2" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.publish" hash="040de1933316cf3fa7e7a0d0f96d8a715c17a086" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.serving" hash="6a94948ee42225a644c28c62d29ffe6e355e36ec" filepath="src/server/server.drift.md" line="0"></spec>
@@ -207,13 +207,13 @@
     <marker id="server_accounts" hash="61ad776e3f61a0038d14db8a4b467ff202924748" filepath="src/server/server.ts" line="39" endline="93"></marker>
     <marker id="server_accounts_test" hash="29f8b8bec69e77d5ac5b796d8f6d3627ab6f083b" filepath="src/server/server.test.ts" line="9" endline="25"></marker>
     <marker id="server_browser_test" hash="e1055226f1495dd0b96c51e4a90cd8d91ff3a5e3" filepath="test/integration/server-browser.integration.ts" line="8" endline="50"></marker>
-    <marker id="server_capabilities_test" hash="2e09ded0247012a7bc45094dd7dcf78e82341b9d" filepath="src/server/server.test.ts" line="182" endline="239"></marker>
-    <marker id="server_embed_save" hash="1da40fdac88ca05b452da30c279d8414eb98e9c6" filepath="src/server/server.ts" line="527" endline="839"></marker>
+    <marker id="server_capabilities_test" hash="bd2b956d0f3e51d44fd6031c67d14bc4d4006380" filepath="src/server/server.test.ts" line="182" endline="239"></marker>
+    <marker id="server_embed_save" hash="a1534fecfae133918902e2ed7ea7a09a439fae87" filepath="src/server/server.ts" line="511" endline="745"></marker>
     <marker id="server_entrypoint" hash="4b85d58bcc80fefaa69cd939c834910c6b371986" filepath="src/server/main.ts" line="18" endline="88"></marker>
     <marker id="server_entrypoint_test" hash="2953e56623ada46a454e604814ab795841ea6fd6" filepath="src/server/main.test.ts" line="5" endline="59"></marker>
     <marker id="server_publish" hash="f7799067b48c0cf5a71a44b9c45a4717f41d58ae" filepath="src/server/server.ts" line="159" endline="210"></marker>
     <marker id="server_publish_test" hash="065099626088fe47cce38897d1ed0edf0f9c554a" filepath="src/server/server.test.ts" line="27" endline="179"></marker>
-    <marker id="server_serving" hash="8c9e8a55b37927e7eb93c04289df50d0ce0abbf9" filepath="src/server/server.ts" line="253" endline="917"></marker>
+    <marker id="server_serving" hash="9971e8218cd88a5ad4abd6956aa7b0407b12032e" filepath="src/server/server.ts" line="253" endline="823"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="37" endline="79"></marker>
     <marker id="source_picker" hash="0498a3493c0fe5c854a2c080021b35df4b124965" filepath="src/splash/splash.js" line="455" endline="500"></marker>
