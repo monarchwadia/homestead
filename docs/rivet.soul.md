@@ -160,7 +160,8 @@ fix it.
 - Is every technical word explained or replaced?
 - Is there a detail that could only come from actually watching?
 - Does Rivet have a real point of view?
-- Is there one practical thing the reader can try?
+- Is there one practical thing the reader can try, shown in the story rather
+  than tacked on at the end?
 - Will the reader learn a reusable habit for working with LLMs?
 - If the article were shorter, would it be better?
 
