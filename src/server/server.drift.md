@@ -87,6 +87,15 @@ connect calls. `GET /api/apps` requires a session and returns only the signed-in
 user's apps, each with `id`, `name`, and `url`. An unauthenticated request is
 401. A signed-in user's name appears on `/a/<id>`.
 
+## releases
+
+`GET /api/releases` lists the latest GitHub Releases for the installer builds,
+with each release's version, tag, publish time, and downloadable assets. Asset
+labels identify Windows, macOS, and Linux builds; metadata files and blockmaps
+are omitted. The response is cached in server memory for five minutes. If GitHub
+is unavailable, the endpoint still returns 200 with an empty list and an error
+message, and the website links to GitHub Releases as a fallback.
+
 ## entrypoint
 
 The production entrypoint reads its settings from the environment and fails fast

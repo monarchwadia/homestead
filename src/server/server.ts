@@ -18,6 +18,9 @@ import type { Capability } from "../sandbox/capability.ts";
 const USERNAME = /^[a-zA-Z0-9_-]{3,32}$/;
 const PASSWORD_MIN = 8;
 const MAX_BODY = 300 * 1024 * 1024;
+const RELEASES_REPO = "monarchwadia/homestead";
+const RELEASES_URL = `https://api.github.com/repos/${RELEASES_REPO}/releases?per_page=10`;
+let releasesCache: { at: number; data: unknown } | null = null;
 const WEB_APP_CSP =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; worker-src 'none'; frame-src 'none'";
 
@@ -260,6 +263,45 @@ function updateApp(
 }
 // d~end(+server_publish)
 
+type Release = { version: string; tag: string; publishedAt: string; assets: Array<{ name: string; label: string; url: string }> };
+
+export function mapReleases(raw: unknown): Release[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+    .map((item) => {
+      const tag = typeof item.tag_name === "string" ? item.tag_name : "";
+      const version = tag.replace(/^v/, "");
+      const assets = Array.isArray(item.assets)
+        ? item.assets
+            .filter((asset): asset is Record<string, unknown> => Boolean(asset && typeof asset === "object"))
+            .flatMap((asset) => {
+              const name = typeof asset.name === "string" ? asset.name : "";
+              const url = typeof asset.browser_download_url === "string" ? asset.browser_download_url : "";
+              if (!name || !url || /\.(blockmap|yml|yaml)$/i.test(name)) return [];
+              const label = name.endsWith(".exe") ? "Windows installer" : name.endsWith(".dmg") ? "macOS" : name.endsWith(".AppImage") ? "Linux AppImage" : name;
+              return [{ name, label, url }];
+            })
+        : [];
+      return {
+        version,
+        tag,
+        publishedAt: typeof item.published_at === "string" ? item.published_at : "",
+        assets,
+      };
+    })
+    .filter((release) => release.version && release.assets.length > 0);
+}
+
+async function fetchReleases(): Promise<Release[]> {
+  if (releasesCache && Date.now() - releasesCache.at < 5 * 60 * 1000) return releasesCache.data as Release[];
+  const response = await fetch(RELEASES_URL, { headers: { accept: "application/vnd.github+json", "user-agent": "homestead-server" }, signal: AbortSignal.timeout(5000) });
+  if (!response.ok) throw new Error(`GitHub releases returned ${response.status}.`);
+  const data = mapReleases(await response.json());
+  releasesCache = { at: Date.now(), data };
+  return data;
+}
+
 function appCsp(html: string | undefined, origins: string[] = []): string {
   const base = cspWithInlineScripts(cspWithOrigins(WEB_APP_CSP, origins), html ?? "");
   return base;
@@ -421,6 +463,14 @@ export function createServer(options: ServerOptions): http.Server {
 
       const cookieHeader = (token: string) =>
         `sid=${token}; HttpOnly; SameSite=Lax; Path=/${secure ? "; Secure" : ""}`;
+
+      if (method === "GET" && url.pathname === "/api/releases") {
+        try {
+          return sendJson(res, 200, { releases: await fetchReleases() });
+        } catch (error) {
+          return sendJson(res, 200, { releases: [], error: String((error as { message?: string })?.message || error) });
+        }
+      }
 
       if (method === "POST" && url.pathname === "/api/signup") {
         const body = JSON.parse((await readBody(req)).toString("utf-8") || "{}") as { username?: unknown; password?: unknown };
@@ -879,6 +929,12 @@ iframe{display:block}
   <img class="mark" src="/icon.png" alt="" aria-hidden="true" />
   <div class="tray-title"><h1>Homestead</h1><p class="version">geekandrobot.com</p></div>
 </header>
+<section id="download">
+  <h2>Download Homestead</h2>
+  <p>Install the desktop app from GitHub Releases.</p>
+  <ul id="releases"></ul>
+  <p><a href="https://github.com/monarchwadia/homestead/releases" target="_blank" rel="noopener">All versions on GitHub →</a></p>
+</section>
 <section id="signed-out">
   <form id="signup-form" class="sheet"><h2>Create account</h2>
     <input id="signup-username" placeholder="username" autocomplete="username" />

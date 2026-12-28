@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { packArchive } from "../store/archive.ts";
-import { createServer, hashPassword, signToken, verifyPassword, verifyToken } from "./server.ts";
+import { createServer, hashPassword, mapReleases, signToken, verifyPassword, verifyToken } from "./server.ts";
 // d~start(+server_accounts_test, :server.accounts)
 
 test("a password hash verifies the right password and rejects another", () => {
@@ -230,3 +230,30 @@ test("web capabilities are per-user, grant connect, and add origins only with a 
 });
 
 // d~end(+server_capabilities_test)
+
+// d~start(+server_releases_test, :server.releases)
+
+test("github releases map to version download links and drop metadata", () => {
+  const mapped = mapReleases([
+    {
+      tag_name: "v1.2.3",
+      published_at: "2026-01-01T00:00:00Z",
+      assets: [
+        { name: "Homestead-Setup.exe", browser_download_url: "https://example.test/win" },
+        { name: "Homestead-arm64.dmg", browser_download_url: "https://example.test/mac" },
+        { name: "Homestead.AppImage", browser_download_url: "https://example.test/linux" },
+        { name: "latest.yml", browser_download_url: "https://example.test/meta" },
+        { name: "Homestead-Setup.exe.blockmap", browser_download_url: "https://example.test/block" },
+      ],
+    },
+    { tag_name: "v1.2.2", assets: [] },
+    null,
+  ]);
+  assert.equal(mapped.length, 1);
+  assert.equal(mapped[0].version, "1.2.3");
+  assert.deepEqual(mapped[0].assets.map((asset) => asset.label), ["Windows installer", "macOS", "Linux AppImage"]);
+  assert.deepEqual(mapReleases(null), []);
+  assert.deepEqual(mapReleases({}), []);
+});
+
+// d~end(+server_releases_test)

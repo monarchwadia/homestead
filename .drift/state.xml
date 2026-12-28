@@ -68,6 +68,7 @@
     <spec id="server.homepage_capabilities" hash="dac02bba88e8f3066740d5920f67fe1858c8018f" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage_state" hash="6f4a071a4eaabc1ade964c81ad74e22cadba52a2" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.publish" hash="ab93c5ce0d34b23fecd231b63f686d20be23d0e8" filepath="src/server/server.drift.md" line="0"></spec>
+    <spec id="server.releases" hash="edb12e4228a2dbe91b9319914b8707f8494cdfc3" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.serving" hash="6cd8a380805c51db5e9fa14e48a119687d59f791" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="splash.archives" hash="2e3c1fc2a66f6c9a46e749e9dc9b376e1e67ce13" filepath="src/splash/splash.drift.md" line="0"></spec>
     <spec id="splash.capability_tags" hash="0e670f608fa1d99f3c7fa987cc7b669b66d2eff1" filepath="src/splash/splash.drift.md" line="0"></spec>
@@ -207,16 +208,17 @@
     <marker id="recording_indicator" hash="6b776c7cfa6db05e03f97429d8be42a3139bbe61" filepath="src/shell/shell.js" line="135" endline="140"></marker>
     <marker id="reload_app_host" hash="9006ec9b976a956e6d6fda3b6e321de7cab14bbb" filepath="src/app/app.ts" line="104" endline="109"></marker>
     <marker id="screenshot_app_host" hash="ac47cfb511af2f6a3fc359cc19a7e9f51f0a7002" filepath="src/app/app.ts" line="223" endline="242"></marker>
-    <marker id="server_accounts" hash="61ad776e3f61a0038d14db8a4b467ff202924748" filepath="src/server/server.ts" line="39" endline="93"></marker>
+    <marker id="server_accounts" hash="61ad776e3f61a0038d14db8a4b467ff202924748" filepath="src/server/server.ts" line="42" endline="96"></marker>
     <marker id="server_accounts_test" hash="29f8b8bec69e77d5ac5b796d8f6d3627ab6f083b" filepath="src/server/server.test.ts" line="9" endline="25"></marker>
-    <marker id="server_app_page" hash="47ef7e652494bd725577e45198ea024d2654060d" filepath="src/server/server.ts" line="590" endline="850"></marker>
+    <marker id="server_app_page" hash="47ef7e652494bd725577e45198ea024d2654060d" filepath="src/server/server.ts" line="640" endline="900"></marker>
     <marker id="server_browser_test" hash="9fdf6b09705516c85c06bd313deaa7bf6b9fde61" filepath="test/integration/server-browser.integration.ts" line="8" endline="56"></marker>
     <marker id="server_capabilities_test" hash="c22e27a06126dd1db8e34b4eea469622b7d4ca01" filepath="src/server/server.test.ts" line="176" endline="232"></marker>
     <marker id="server_entrypoint" hash="4b85d58bcc80fefaa69cd939c834910c6b371986" filepath="src/server/main.ts" line="18" endline="88"></marker>
     <marker id="server_entrypoint_test" hash="2953e56623ada46a454e604814ab795841ea6fd6" filepath="src/server/main.test.ts" line="5" endline="59"></marker>
-    <marker id="server_publish" hash="ff5bcd2ee4ef9bedd7187dc21f8bd776b5cdd486" filepath="src/server/server.ts" line="159" endline="261"></marker>
+    <marker id="server_publish" hash="ff5bcd2ee4ef9bedd7187dc21f8bd776b5cdd486" filepath="src/server/server.ts" line="162" endline="264"></marker>
     <marker id="server_publish_test" hash="ea59e66f3ddca1d932209d4c1c04aa41087607a2" filepath="src/server/server.test.ts" line="27" endline="173"></marker>
-    <marker id="server_serving" hash="1e5a233bc10c2202c64981387c0e5f8496787651" filepath="src/server/server.ts" line="304" endline="928"></marker>
+    <marker id="server_releases_test" hash="83b2fb1452148be49a2625d0c0d137875a26f80f" filepath="src/server/server.test.ts" line="234" endline="259"></marker>
+    <marker id="server_serving" hash="2de8172d234e1d0f4db877d944b42294479f46b1" filepath="src/server/server.ts" line="346" endline="984"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="37" endline="79"></marker>
     <marker id="source_picker" hash="0498a3493c0fe5c854a2c080021b35df4b124965" filepath="src/splash/splash.js" line="490" endline="535"></marker>
@@ -391,6 +393,7 @@
     <edge from="server_publish" to="server.publish"></edge>
     <edge from="server_publish_test" to="server.publish"></edge>
     <edge from="server_publish_test" to="server.serving"></edge>
+    <edge from="server_releases_test" to="server.releases"></edge>
     <edge from="server_serving" to="server.homepage"></edge>
     <edge from="server_serving" to="server.serving"></edge>
     <edge from="set_app_card_host" to="store.app_card"></edge>

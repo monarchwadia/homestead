@@ -139,6 +139,40 @@ $("signup-form").addEventListener("submit", async (event) => {
     show("Account created.");
     await $("capabilities-close").addEventListener("click", () => $("capabilities-dialog").close());
 
+async function loadReleases() {
+  const list = $("releases");
+  if (!list) return;
+  try {
+    const data = await api("/api/releases");
+    list.replaceChildren();
+    if (!data.releases || !data.releases.length) {
+      const item = document.createElement("li");
+      item.textContent = "No downloads listed yet. Check GitHub Releases.";
+      list.append(item);
+      return;
+    }
+    for (const release of data.releases.slice(0, 5)) {
+      const item = document.createElement("li");
+      const heading = document.createElement("strong");
+      heading.textContent = release.version;
+      item.append(heading);
+      for (const asset of release.assets) {
+        const link = document.createElement("a");
+        link.href = asset.url;
+        link.textContent = asset.label;
+        item.append(" · ", link);
+      }
+      list.append(item);
+    }
+  } catch {
+    list.replaceChildren();
+    const item = document.createElement("li");
+    item.textContent = "Could not load downloads from GitHub.";
+    list.append(item);
+  }
+}
+
+loadReleases();
 refresh();
   } catch (error) {
     show(error.message);
@@ -155,6 +189,40 @@ $("login-form").addEventListener("submit", async (event) => {
     show("Signed in.");
     await $("capabilities-close").addEventListener("click", () => $("capabilities-dialog").close());
 
+async function loadReleases() {
+  const list = $("releases");
+  if (!list) return;
+  try {
+    const data = await api("/api/releases");
+    list.replaceChildren();
+    if (!data.releases || !data.releases.length) {
+      const item = document.createElement("li");
+      item.textContent = "No downloads listed yet. Check GitHub Releases.";
+      list.append(item);
+      return;
+    }
+    for (const release of data.releases.slice(0, 5)) {
+      const item = document.createElement("li");
+      const heading = document.createElement("strong");
+      heading.textContent = release.version;
+      item.append(heading);
+      for (const asset of release.assets) {
+        const link = document.createElement("a");
+        link.href = asset.url;
+        link.textContent = asset.label;
+        item.append(" · ", link);
+      }
+      list.append(item);
+    }
+  } catch {
+    list.replaceChildren();
+    const item = document.createElement("li");
+    item.textContent = "Could not load downloads from GitHub.";
+    list.append(item);
+  }
+}
+
+loadReleases();
 refresh();
   } catch (error) {
     show(error.message);
@@ -172,6 +240,40 @@ $("publish-form").addEventListener("submit", async (event) => {
     show("Published: " + data.url);
     await $("capabilities-close").addEventListener("click", () => $("capabilities-dialog").close());
 
+async function loadReleases() {
+  const list = $("releases");
+  if (!list) return;
+  try {
+    const data = await api("/api/releases");
+    list.replaceChildren();
+    if (!data.releases || !data.releases.length) {
+      const item = document.createElement("li");
+      item.textContent = "No downloads listed yet. Check GitHub Releases.";
+      list.append(item);
+      return;
+    }
+    for (const release of data.releases.slice(0, 5)) {
+      const item = document.createElement("li");
+      const heading = document.createElement("strong");
+      heading.textContent = release.version;
+      item.append(heading);
+      for (const asset of release.assets) {
+        const link = document.createElement("a");
+        link.href = asset.url;
+        link.textContent = asset.label;
+        item.append(" · ", link);
+      }
+      list.append(item);
+    }
+  } catch {
+    list.replaceChildren();
+    const item = document.createElement("li");
+    item.textContent = "Could not load downloads from GitHub.";
+    list.append(item);
+  }
+}
+
+loadReleases();
 refresh();
   } catch (error) {
     show(error.message);
@@ -180,4 +282,38 @@ refresh();
 
 $("capabilities-close").addEventListener("click", () => $("capabilities-dialog").close());
 
+async function loadReleases() {
+  const list = $("releases");
+  if (!list) return;
+  try {
+    const data = await api("/api/releases");
+    list.replaceChildren();
+    if (!data.releases || !data.releases.length) {
+      const item = document.createElement("li");
+      item.textContent = "No downloads listed yet. Check GitHub Releases.";
+      list.append(item);
+      return;
+    }
+    for (const release of data.releases.slice(0, 5)) {
+      const item = document.createElement("li");
+      const heading = document.createElement("strong");
+      heading.textContent = release.version;
+      item.append(heading);
+      for (const asset of release.assets) {
+        const link = document.createElement("a");
+        link.href = asset.url;
+        link.textContent = asset.label;
+        item.append(" · ", link);
+      }
+      list.append(item);
+    }
+  } catch {
+    list.replaceChildren();
+    const item = document.createElement("li");
+    item.textContent = "Could not load downloads from GitHub.";
+    list.append(item);
+  }
+}
+
+loadReleases();
 refresh();
