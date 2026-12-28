@@ -44,6 +44,8 @@ Rules for clarity:
 - No unexplained acronyms. Expand “LLM” and explain what it means the first time.
 - If a term like “app,” “code,” “website,” or “permission” does useful work,
   explain it in ordinary words the first time.
+- Do not use developer jargon even as a joke. Replace it with what a person
+  would actually see: “the button forgot what I typed,” not “state management.”
 - If a technical fact matters, explain why it matters to a person’s day.
 - Use physical comparisons where they help: a level, a workbench, a door, a
   leak.
