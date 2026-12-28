@@ -5,7 +5,7 @@
 
 Homestead is a friendly, local workspace where you build small apps with your own AI.
 
-You tell your AI agent what you want. It builds the app, and Homestead runs it — all on your own computer. Nothing is sent away, and nothing leaves your machine.
+You tell your AI agent what you want. It builds the app, and Homestead runs it — all on your own computer. Nothing is sent away, and nothing leaves your machine unless you publish an app to geekandrobot.com.
 
 Homestead works with any AI agent that speaks **MCP**, the connector language that lets an agent use outside tools. If your agent can connect to a local MCP server, it can build in Homestead.
 
@@ -61,7 +61,7 @@ A game, a tracker, a toy, a tool — if you can describe it, your helper can bui
 
 An app must be **open** for your agent to change it.
 
-Everything Homestead makes stays on your machine, as plain folders you can copy or share.
+Everything Homestead makes stays on your machine as plain folders you can copy or share, unless you publish an app to geekandrobot.com.
 
 ## Your agent works inside the app
 

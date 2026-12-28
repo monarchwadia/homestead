@@ -570,35 +570,13 @@ export class Homestead {
     if (typeof loginData.token !== "string") throw new Error("The site did not return a session.");
     const token = loginData.token;
     const egg = storeExportApp(rootDir(), id);
-    const mapFile = path.join(electronApp.getPath("userData"), "published.json");
-    let published: Record<string, string> = {};
-    try {
-      const raw = JSON.parse(fs.readFileSync(mapFile, "utf-8"));
-      if (raw && typeof raw === "object" && !Array.isArray(raw)) published = raw as Record<string, string>;
-    } catch {
-      published = {};
-    }
     const auth = { Authorization: `Bearer ${token}` };
-    const remote = published[id];
-    if (typeof remote === "string" && /^[a-z0-9][a-z0-9-]*$/.test(remote)) {
-      const put = await fetch(`${site}/api/apps/${remote}`, { method: "PUT", headers: { ...auth, "content-type": "application/octet-stream" }, body: egg });
-      if (put.ok) {
-        const result = (await put.json()) as { url: string };
-        return { url: result.url };
-      }
-      if (put.status === 403) throw new Error("That published app belongs to another account.");
-      if (put.status !== 404) throw new Error(`The site rejected the update (${put.status}).`);
-      delete published[id];
-    }
     const post = await fetch(`${site}/api/apps`, { method: "POST", headers: { ...auth, "content-type": "application/octet-stream" }, body: egg });
     if (!post.ok) {
       const data = (await post.json().catch(() => ({}))) as { error?: string };
       throw new Error(data.error || `The site rejected the upload (${post.status}).`);
     }
-    const result = (await post.json()) as { id: string; url: string };
-    published[id] = result.id;
-    fs.mkdirSync(path.dirname(mapFile), { recursive: true });
-    fs.writeFileSync(mapFile, `${JSON.stringify(published, null, 2)}\n`);
+    const result = (await post.json()) as { url: string };
     return { url: result.url };
   }
   // d~end(+publish_app_host)

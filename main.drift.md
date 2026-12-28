@@ -17,7 +17,8 @@
 
 Homestead is a local creative space for tinkerers to build and run their own
 applications. Each application is a self-contained microfrontend. Everything
-runs and stays on the user's own machine; nothing leaves it.
+runs and stays on the user's own machine unless the user publishes an app to
+geekandrobot.com; nothing leaves it otherwise.
 
 The primary audience is LLM enthusiasts who are not developers; developers are
 a secondary audience. The default experience assumes the user does not write or
@@ -30,7 +31,8 @@ explains, in plain words: what Homestead is (a local place to build small apps
 with your own AI); that it works with any agent that speaks MCP; the steps
 (install, connect an agent, make an app, tell the agent what to build); that an
 app must be open for the agent to change it; that everything stays on the user's
-machine; and where to find install instructions. It explains any technical word
+machine unless they publish an app to geekandrobot.com; and where to find
+install instructions. It explains any technical word
 it uses, and assumes no developer background.
 
 ## human_control

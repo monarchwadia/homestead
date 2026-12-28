@@ -72,6 +72,7 @@ export default tseslint.config(
       globals: {
         document: "readonly",
         window: "readonly",
+        navigator: "readonly",
         fetch: "readonly",
         confirm: "readonly",
       },

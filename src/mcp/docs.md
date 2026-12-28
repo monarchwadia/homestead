@@ -28,7 +28,7 @@ Spec: `sandbox.drift.md#recording_indicator`, `#capture_iframe`.
 
 ## Website
 
-geekandrobot.com is a public blog; `/homestead` is the Homestead account and
+geekandrobot.com is a public blog; `/make` is the Homestead making and publishing
 publish page. `/a/<id>` is the full web app page. Signed-in viewers get the same permission
 rows and four choices as desktop; signed-out viewers get visit-only choices with
 a warning that they are not saved. Every declared capability is resolved in a

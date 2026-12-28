@@ -55,6 +55,17 @@ app.whenReady().then(async () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ username: "alice", password: "password123" }),
     });
+    const loginResponse = await fetch(`http://127.0.0.1:${PORT}/api/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username: "alice", password: "password123" }),
+    });
+    const { token } = (await loginResponse.json()) as { token: string };
+    const internalId = async () => {
+      const response = await fetch(`http://127.0.0.1:${PORT}/api/apps`, { headers: { authorization: `Bearer ${token}` } });
+      const list = (await response.json()) as Array<{ id: string; url: string }>;
+      return list[0].id;
+    };
     process.env.HOMESTEAD_SITE_URL = `http://127.0.0.1:${PORT}`;
     const homestead = createHomestead();
     homestead.registerIpc();
@@ -65,7 +76,8 @@ app.whenReady().then(async () => {
     fs.writeFileSync(indexFile, "<h1>Publish v1</h1>");
     const first = await homestead.publishApp(splash.webContents, record.id, "alice", "password123");
     out.firstUrl = first.url;
-    const remoteId = new URL(first.url).pathname.split("/").pop() as string;
+    out.firstAddress = new URL(first.url).pathname;
+    const remoteId = await internalId();
     const appHost = `${remoteId}.uprising.localhost`;
     const v1 = await fetchApp(appHost, "/index.html");
     out.v1 = v1.includes("Publish v1");

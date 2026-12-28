@@ -108,14 +108,33 @@ dialog h2 { margin: 0 0 1rem; font-size: 1.1rem; }
 h1 { font-size: 1.5rem; margin: 0 0 .25rem; line-height: 1.2; }
 .section-head { margin-bottom: .75rem; }
 .arcade { margin-bottom: 2rem; }
-#public-apps { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
-#public-apps .app-card { padding: 0; border: 2px solid var(--border); border-radius: var(--radius); }
-#public-apps .app-card-link { display: flex; flex-direction: column; gap: .45rem; min-height: 150px; padding: 1rem; color: inherit; text-decoration: none; border-radius: calc(var(--radius) - 2px); }
-#public-apps .app-card-link:hover, #public-apps .app-card-link:focus-visible { box-shadow: 0 0 0 2px var(--accent); outline: none; }
-#public-apps .app-emoji { font-size: 1.7rem; line-height: 1; margin-bottom: auto; }
-#public-apps .app-card strong { font-weight: 600; font-size: 1rem; }
-#public-apps .app-description { color: var(--muted); font-size: .82rem; margin: 0; }
-#public-apps .app-description:empty { display: none; }
+.app-grid, #public-apps, #apps { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+.app-grid .app-card { display: flex; flex-direction: column; padding: 0; border: 2px solid var(--border); border-radius: var(--radius); }
+.app-grid .app-card-link { display: flex; flex-direction: column; flex: 1; gap: .45rem; min-height: 150px; padding: 1rem; color: inherit; text-decoration: none; border-radius: calc(var(--radius) - 2px); }
+.app-grid .app-card-link:hover, .app-grid .app-card-link:focus-visible { box-shadow: 0 0 0 2px var(--accent); outline: none; }
+.app-grid .app-emoji { font-size: 1.7rem; line-height: 1; margin-bottom: auto; }
+.app-grid .app-card strong { font-weight: 600; font-size: 1rem; }
+.app-grid .app-description { color: var(--muted); font-size: .82rem; margin: 0; }
+.app-grid .app-description:empty { display: none; }
+.app-by { padding: 0 1rem .9rem; color: var(--muted); font-size: .8rem; text-decoration: none; }
+.app-by:hover { color: var(--accent); }
+.invite-card { border-style: dashed; }
+.invite-card .app-card-link { justify-content: center; }
+.visibility { color: var(--dim); font-size: .78rem; }
+.claps { color: var(--muted); font-size: .82rem; }
+.publish-result { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1rem 0; padding: 1rem; background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius); }
+.publish-result[hidden] { display: none; }
+.publish-result h3 { margin: 0; width: 100%; font-size: 1rem; }
+.publish-result button { padding: .5rem .9rem; background: var(--surface-2); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.publish-result button:hover { border-color: var(--accent); }
+.make-steps { padding-left: 1.25rem; line-height: 1.6; }
+.make-steps li { margin: .35rem 0; }
+.phone-note { display: none; color: #f0b72f; font-size: .9rem; }
+#download { margin: 1.5rem 0 2rem; padding: 1rem 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+#download h2 { margin: 0 0 .25rem; font-size: 1rem; }
+#releases { margin: .75rem 0 0; padding-left: 1.25rem; }
+#releases li { margin: .35rem 0; }
+.maker-page .app-card { min-height: 150px; }
 .play-label { align-self: flex-start; margin-top: .25rem; padding: .2rem .65rem; border: 1px solid currentColor; border-radius: 999px; font-size: .78rem; font-weight: 600; }
 .blog-preview { display: grid; gap: 1rem; }
 .blog-preview h2 { margin: 0; font-size: 1.1rem; }
@@ -128,7 +147,17 @@ h1 { font-size: 1.5rem; margin: 0 0 .25rem; line-height: 1.2; }
 @media (max-width: 720px) {
   .tray-head { flex-wrap: wrap; }
   .site-nav { margin-left: 0; width: 100%; }
-  #public-apps { grid-template-columns: 1fr; }
+  .app-grid, #public-apps, #apps { grid-template-columns: 1fr; }
+  .phone-note { display: block; }
   .post { padding: 1rem; }
   .post-page { margin: 1rem auto; }
 }
+
+.post-app-card { display: flex; align-items: center; gap: .75rem; margin: 1.5rem 0 1rem; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--ink); text-decoration: none; }
+.post-app-card:hover, .post-app-card:focus-visible { border-color: var(--accent); outline: none; }
+.post-app-card .app-emoji { font-size: 1.7rem; line-height: 1; }
+.post-app-meta { display: flex; flex-direction: column; gap: .15rem; flex: 1; }
+.post-app-meta .app-description { margin: 0; }
+.post-app-card .play-label { margin-top: 0; }
+.back-arcade { margin-top: 2rem; font-size: .9rem; }
+.posts-index .post { max-width: none; }

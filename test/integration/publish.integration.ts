@@ -26,12 +26,14 @@ test("desktop publish: signs in, publishes, and updates the same URL", { timeout
       v1?: boolean;
       v2?: boolean;
       sameUrl?: boolean;
+      firstAddress?: string;
       wrongPasswordRejected?: boolean;
     };
     assert.equal(result.error, undefined);
     assert.equal(result.v1, true);
     assert.equal(result.v2, true);
     assert.equal(result.sameUrl, true);
+    assert.equal(result.firstAddress, "/alice/publish-probe");
     assert.equal(result.wrongPasswordRejected, true);
   } finally {
     fs.rmSync(testRoot, { recursive: true, force: true });

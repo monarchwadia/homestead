@@ -68,17 +68,17 @@ function call(port: number, host: string, method: string, route: string, body?: 
   });
 }
 
-function egg(): Buffer {
+function egg(manifestId = "demo", name = "Demo"): Buffer {
   return packArchive([
     {
       path: "manifest.json",
       type: "file",
-      data: Buffer.from(JSON.stringify({ id: "demo", name: "Demo" })),
+      data: Buffer.from(JSON.stringify({ id: manifestId, name })),
     },
     {
       path: "app/homestead.json",
       type: "file",
-      data: Buffer.from(JSON.stringify({ id: "demo", name: "Demo" })),
+      data: Buffer.from(JSON.stringify({ id: manifestId, name })),
     },
     { path: "app/index.html", type: "file", data: Buffer.from('<h1>demo</h1><script src="homestead://sdk/sdk.js"></script>') },
     { path: "data/secret.json", type: "file", data: Buffer.from("{\"secret\":true}") },
@@ -100,7 +100,7 @@ test("signup, login, and me use a session", async () => {
     assert.match(String(signup.headers["set-cookie"]), /HttpOnly/i);
     assert.equal((await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" })).status, 409);
     assert.equal((await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "x", password: "password123" }), { "content-type": "application/json" })).status, 400);
-    for (const bad of ["Alice", "bob-smith", "bob smith", "bob.smith"]) {
+    for (const bad of ["Alice", "bob-smith", "bob smith", "bob.smith", "posts", "by", "api"]) {
       const rejected = await call(port, site, "POST", "/api/signup", JSON.stringify({ username: bad, password: "password123" }), { "content-type": "application/json" });
       assert.equal(rejected.status, 400, bad);
       assert.match(JSON.parse(rejected.body.toString()).error, /lowercase letters, digits, or _/);
@@ -135,7 +135,7 @@ test("publish requires a session, strips data, and serves the app on its origin"
     const published = await call(port, site, "POST", "/api/apps", egg(), { cookie });
     assert.equal(published.status, 201);
     const info = JSON.parse(published.body.toString());
-    assert.match(info.url, /\/a\//);
+    assert.match(info.url, /\/alice\/demo$/);
     const appHost = `${info.id}.uprising.localhost`;
     const app = await call(port, appHost, "GET", "/index.html");
     assert.equal(app.status, 200);
@@ -148,7 +148,7 @@ test("publish requires a session, strips data, and serves the app on its origin"
     assert.doesNotMatch(String(app.headers["content-security-policy"] ?? ""), /frame-ancestors/);
     assert.match(String(app.headers["content-security-policy"]), /worker-src 'none'/);
     assert.equal((await call(port, appHost, "GET", "/../data/secret.json")).status, 404);
-    const home = await call(port, site, "GET", `/a/${info.id}`, undefined, { cookie });
+    const home = await call(port, site, "GET", "/alice/demo", undefined, { cookie });
     assert.equal(home.status, 200);
     assert.match(String(home.headers["content-security-policy"]), /frame-src http:\/\/[a-z0-9-]+\.uprising\.localhost/);
     assert.match(String(home.headers["content-security-policy"]), /frame-ancestors 'self'/);
@@ -156,7 +156,7 @@ test("publish requires a session, strips data, and serves the app on its origin"
     const root = await call(port, site, "GET", "/");
     assert.equal(root.status, 200);
     assert.match(root.body.toString(), /Documenting the renaissance/);
-    assert.match(root.body.toString(), /href="\/homestead"/);
+    assert.match(root.body.toString(), /href="\/make"/);
     assert.match(root.body.toString(), /id="public-apps"/);
     assert.match(String(root.headers["content-security-policy"]), /frame-ancestors 'self'/);
     assert.equal((await call(port, site, "GET", `/api/apps/${info.id}/state`)).status, 401);
@@ -178,13 +178,25 @@ test("publish requires a session, strips data, and serves the app on its origin"
     const listed = JSON.parse(list.body.toString());
     assert.equal(listed.length, 1);
     assert.equal(listed[0].id, info.id);
-    assert.match(listed[0].url, /\/a\//);
+    assert.match(listed[0].url, /\/alice\/demo$/);
     const otherList = await call(port, site, "GET", "/api/apps", undefined, { cookie: otherCookie });
     assert.deepEqual(JSON.parse(otherList.body.toString()), []);
-    const rootPage = await call(port, site, "GET", "/homestead");
-    assert.match(rootPage.body.toString(), /id="signup-form"/);
-    assert.match(rootPage.body.toString(), /id="publish-form"/);
-    assert.match(rootPage.body.toString(), /src="\/site.js"/);
+    const moved = await call(port, site, "GET", "/homestead");
+    assert.equal(moved.status, 302);
+    assert.equal(moved.headers.location, "/make");
+    const makePage = await call(port, site, "GET", "/make");
+    assert.equal(makePage.status, 200);
+    assert.match(makePage.body.toString(), /Make an app/);
+    assert.match(makePage.body.toString(), /id="releases"/);
+    assert.match(makePage.body.toString(), /href="\/signin\?next=\/make"/);
+    assert.doesNotMatch(makePage.body.toString(), /id="publish-form"/);
+    assert.doesNotMatch(makePage.body.toString(), /id="signup-form"/);
+    assert.match(makePage.body.toString(), /src="\/site.js"/);
+    const signedInMake = await call(port, site, "GET", "/make", undefined, { cookie });
+    assert.match(signedInMake.body.toString(), /id="publish-form"/);
+    assert.match(signedInMake.body.toString(), /id="apps"/);
+    const signinPage = await call(port, site, "GET", "/signin");
+    assert.match(signinPage.body.toString(), /id="signup-form"/);
     assert.equal((await call(port, site, "GET", "/site.js")).status, 200);
     assert.equal((await call(port, site, "GET", "/site.css")).status, 200);
     assert.match(home.body.toString(), /alice/);
@@ -196,7 +208,7 @@ test("publish requires a session, strips data, and serves the app on its origin"
 });
 // d~end(+server_publish_test)
 
-// d~start(+server_site_test, :server.site_chrome, :server.signin, :server.homepage, :server.serving, :server.posts)
+// d~start(+server_site_test, :server.site_chrome, :server.signin, :server.homepage, :server.serving, :server.posts, :server.make, :server.makers)
 test("home is an arcade first with a shared header, blog below, and friendly missing pages", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
   const { server, port } = await start(dir);
@@ -225,7 +237,7 @@ test("home is an arcade first with a shared header, blog below, and friendly mis
     assert.ok(home.indexOf("Play something") < home.indexOf('id="public-apps"'));
     assert.match(home, /site-head/);
     assert.match(home, /href="\/signin"/);
-    assert.match(home, /href="\/homestead"/);
+    assert.match(home, /href="\/make"/);
 
     const explore = JSON.parse((await call(port, site, "GET", "/api/explore")).body.toString()) as Array<{ id: string }>;
     assert.deepEqual(explore.map((app) => app.id), [second.id, first.id]);
@@ -255,16 +267,26 @@ test("home is an arcade first with a shared header, blog below, and friendly mis
     assert.equal(unsafe.status, 302);
     assert.equal(unsafe.headers.location, "/");
 
-    const appPage = await call(port, site, "GET", `/a/${first.id}`);
+    const appPage = await call(port, site, "GET", "/alice/first");
     assert.match(appPage.body.toString(), /<meta name="viewport"/);
     assert.match(appPage.body.toString(), />← Arcade</);
     assert.match(appPage.body.toString(), /href="\/"/);
     assert.doesNotMatch(appPage.body.toString(), /id="permissions"/);
 
-    const mic = JSON.parse((await call(port, site, "POST", "/api/apps", makeEgg("Mic", ["capture.mic"]), { cookie })).body.toString()) as { id: string };
-    const micPage = await call(port, site, "GET", `/a/${mic.id}`);
+    assert.equal((await call(port, site, "POST", "/api/apps", makeEgg("Mic", ["capture.mic"]), { cookie })).status, 201);
+    const micPage = await call(port, site, "GET", "/alice/mic");
     assert.match(micPage.body.toString(), /use your microphone/);
     assert.doesNotMatch(micPage.body.toString(), /wants to microphone/);
+
+    const maker = await call(port, site, "GET", "/by/alice");
+    assert.equal(maker.status, 200);
+    assert.match(maker.body.toString(), /Apps by alice/);
+    assert.match(maker.body.toString(), /\/alice\/first/);
+    assert.match(maker.body.toString(), /\/alice\/second/);
+    assert.equal((await call(port, site, "GET", "/by/nobody")).status, 404);
+    assert.match(appPage.body.toString(), /href="\/by\/alice"/);
+    const exploreWithOwner = JSON.parse((await call(port, site, "GET", "/api/explore")).body.toString()) as Array<{ url: string; owner: string }>;
+    assert.equal(exploreWithOwner.every((app) => app.owner === "alice" && app.url.includes("/alice/")), true);
   } finally {
     await closeServer(server);
     fs.rmSync(dir, { recursive: true, force: true });
@@ -288,12 +310,12 @@ test("the curator can hide an app without removing it for its owner", async () =
     const id = (JSON.parse(published.body.toString()) as { id: string }).id;
     const appHost = `${id}.uprising.localhost`;
 
-    const signedOutPage = await call(port, site, "GET", `/a/${id}`);
+    const signedOutPage = await call(port, site, "GET", "/alice/demo");
     assert.doesNotMatch(signedOutPage.body.toString(), /id="hide-app"/);
     assert.doesNotMatch(signedOutPage.body.toString(), /monarchwadia/);
-    const curatorPage = await call(port, site, "GET", `/a/${id}`, undefined, { cookie: curator });
+    const curatorPage = await call(port, site, "GET", "/alice/demo", undefined, { cookie: curator });
     assert.match(curatorPage.body.toString(), /id="hide-app"/);
-    const ownerPage = await call(port, site, "GET", `/a/${id}`, undefined, { cookie: alice });
+    const ownerPage = await call(port, site, "GET", "/alice/demo", undefined, { cookie: alice });
     assert.doesNotMatch(ownerPage.body.toString(), /id="hide-app"/);
 
     assert.equal((await call(port, site, "POST", `/api/apps/${id}/hide`)).status, 401);
@@ -306,36 +328,82 @@ test("the curator can hide an app without removing it for its owner", async () =
 
     const explore = JSON.parse((await call(port, site, "GET", "/api/explore")).body.toString()) as Array<{ id: string }>;
     assert.equal(explore.some((app) => app.id === id), false);
-    const hiddenVisitor = await call(port, site, "GET", `/a/${id}`);
+    const hiddenVisitor = await call(port, site, "GET", "/alice/demo");
     assert.equal(hiddenVisitor.status, 404);
     assert.match(hiddenVisitor.body.toString(), /Back to the arcade/);
     assert.equal((await call(port, appHost, "GET", "/index.html")).status, 404);
-    assert.equal((await call(port, site, "GET", `/a/${id}`, undefined, { cookie: curator })).status, 404);
+    assert.equal((await call(port, site, "GET", `/alice/demo`, undefined, { cookie: curator })).status, 404);
 
-    const ownerHidden = await call(port, site, "GET", `/a/${id}`, undefined, { cookie: alice });
+    const ownerHidden = await call(port, site, "GET", "/alice/demo", undefined, { cookie: alice });
     assert.equal(ownerHidden.status, 200);
     assert.match(ownerHidden.body.toString(), /hidden from the arcade/);
     const token = /__access=([^"&]+)/.exec(ownerHidden.body.toString());
     assert.ok(token, "the owner's page should carry an access token");
     assert.equal((await call(port, appHost, "GET", `/index.html?__access=${token[1]}`)).status, 200);
 
-    assert.equal((await call(port, site, "PUT", `/api/apps/${id}`, egg(), { cookie: alice })).status, 200);
-    assert.equal((await call(port, site, "GET", `/a/${id}`)).status, 404);
-    assert.equal((await call(port, site, "GET", `/a/${id}`, undefined, { cookie: alice })).status, 200);
+    assert.equal((await call(port, site, "POST", "/api/apps", egg(), { cookie: alice })).status, 200);
+    assert.equal((await call(port, site, "GET", "/alice/demo")).status, 404);
+    assert.equal((await call(port, site, "GET", "/alice/demo", undefined, { cookie: alice })).status, 200);
 
     const signin = await call(port, site, "GET", "/signin");
     assert.match(signin.body.toString(), /Usernames are public/);
     assert.match(signin.body.toString(), /lost password cannot be reset/);
     assert.match(signin.body.toString(), /do not publish spam, malware, or apps that collect data about visitors/);
-    const homestead = await call(port, site, "GET", "/homestead");
-    assert.match(homestead.body.toString(), /Usernames are public/);
-    assert.match(homestead.body.toString(), /Be kind\. Do not publish spam, malware, or apps that collect data about visitors\./);
+    const makePage = await call(port, site, "GET", "/make", undefined, { cookie: alice });
+    assert.match(makePage.body.toString(), /Publish an egg/);
+    assert.match(makePage.body.toString(), /An egg is your app's <code>\.egg<\/code> file/);
+    assert.match(makePage.body.toString(), /Be kind\. Do not publish spam, malware, or apps that collect data about visitors\./);
   } finally {
     await closeServer(server);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 // d~end(+server_moderation_test)
+
+// d~start(+server_claps_test, :server.claps, :server.delete, :server.database)
+test("a signed-in viewer claps once, can take it back, and the owner sees the count", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
+  const { server, port } = await start(dir);
+  try {
+    const site = "geekandrobot.localhost";
+    const signup = async (username: string) => {
+      const response = await call(port, site, "POST", "/api/signup", JSON.stringify({ username, password: "password123" }), { "content-type": "application/json" });
+      return String(response.headers["set-cookie"] ?? "").split(";")[0];
+    };
+    const alice = await signup("alice");
+    const bob = await signup("bob");
+    const published = await call(port, site, "POST", "/api/apps", egg(), { cookie: alice });
+    const id = (JSON.parse(published.body.toString()) as { id: string }).id;
+
+    assert.doesNotMatch((await call(port, site, "GET", "/alice/demo")).body.toString(), /id="clap"/);
+    assert.equal((await call(port, site, "POST", `/api/apps/${id}/clap`)).status, 401);
+    assert.equal((await call(port, site, "POST", "/api/apps/nope/clap", undefined, { cookie: bob })).status, 404);
+    const one = await call(port, site, "POST", `/api/apps/${id}/clap`, undefined, { cookie: bob });
+    assert.equal(one.status, 200);
+    assert.deepEqual(JSON.parse(one.body.toString()), { count: 1, clapped: true });
+    const bobPage = await call(port, site, "GET", "/alice/demo", undefined, { cookie: bob });
+    assert.match(bobPage.body.toString(), /id="clap"/);
+    assert.match(bobPage.body.toString(), /aria-pressed="true"/);
+    assert.match(bobPage.body.toString(), /id="clap-count">1</);
+    const off = await call(port, site, "POST", `/api/apps/${id}/clap`, undefined, { cookie: bob });
+    assert.deepEqual(JSON.parse(off.body.toString()), { count: 0, clapped: false });
+    assert.doesNotMatch((await call(port, site, "GET", "/alice/demo", undefined, { cookie: bob })).body.toString(), /id="clap-count"/);
+    await call(port, site, "POST", `/api/apps/${id}/clap`, undefined, { cookie: bob });
+    const two = await call(port, site, "POST", `/api/apps/${id}/clap`, undefined, { cookie: alice });
+    assert.deepEqual(JSON.parse(two.body.toString()), { count: 2, clapped: true });
+    assert.match((await call(port, site, "GET", "/alice/demo")).body.toString(), /id="clap-count">2</);
+    const ownerList = JSON.parse((await call(port, site, "GET", "/api/apps", undefined, { cookie: alice })).body.toString()) as Array<{ claps: number }>;
+    assert.equal(ownerList[0].claps, 2);
+    assert.equal((await call(port, site, "DELETE", `/api/apps/${id}`, undefined, { cookie: alice })).status, 200);
+    const db = new DatabaseSync(path.join(dir, "homestead.sqlite"));
+    assert.equal((db.prepare("SELECT COUNT(*) AS n FROM claps").get() as { n: number }).n, 0);
+    db.close();
+  } finally {
+    await closeServer(server);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+// d~end(+server_claps_test)
 
 
 // d~start(+server_capabilities_test, :server.homepage_capabilities)
@@ -373,7 +441,7 @@ test("web capabilities are per-user, grant connect, and add origins only with a 
     assert.equal(grant.status, 200);
     assert.equal(JSON.parse(grant.body.toString()).rows[0].granted, true);
 
-    const home = await call(port, site, "GET", `/a/${id}`, undefined, { cookie });
+    const home = await call(port, site, "GET", "/alice/cdn", undefined, { cookie });
     assert.equal(home.status, 200);
     const match = /__connect=([^"&]+)/.exec(home.body.toString());
     assert.ok(match, "the app page should carry a signed connect token");
@@ -441,7 +509,7 @@ test("only the owner can delete an app, and its files, state, and grants go with
     assert.equal((await call(port, site, "DELETE", `/api/apps/${id}`)).status, 401);
     assert.equal((await call(port, site, "DELETE", `/api/apps/${id}`, undefined, { cookie: bob })).status, 404);
     assert.equal((await call(port, site, "DELETE", `/api/apps/nope`, undefined, { cookie: alice })).status, 404);
-    assert.equal((await call(port, site, "GET", `/a/${id}`)).status, 200);
+    assert.equal((await call(port, site, "GET", "/alice/demo")).status, 200);
     await call(port, site, "PUT", `/api/apps/${id}/state`, JSON.stringify({ state: { n: 1 } }), { cookie: alice, "content-type": "application/json" });
     await call(port, site, "PUT", `/api/apps/${id}/state`, JSON.stringify({ state: { n: 2 } }), { cookie: bob, "content-type": "application/json" });
     await call(port, site, "POST", `/api/apps/${id}/capabilities`, JSON.stringify({ capability: "storage.persist", action: "grant" }), { cookie: alice, "content-type": "application/json" });
@@ -450,7 +518,7 @@ test("only the owner can delete an app, and its files, state, and grants go with
     assert.equal(deleted.status, 200);
     assert.deepEqual(JSON.parse(deleted.body.toString()), { ok: true });
     assert.equal((await call(port, site, "DELETE", `/api/apps/${id}`, undefined, { cookie: alice })).status, 404);
-    assert.equal((await call(port, site, "GET", `/a/${id}`)).status, 404);
+    assert.equal((await call(port, site, "GET", "/alice/demo")).status, 404);
     assert.equal((await call(port, `${id}.uprising.localhost`, "GET", "/index.html")).status, 404);
     const explore = JSON.parse((await call(port, site, "GET", "/api/explore")).body.toString()) as Array<{ id: string }>;
     assert.equal(explore.some((app) => app.id === id), false);
@@ -466,7 +534,7 @@ test("only the owner can delete an app, and its files, state, and grants go with
     fs.writeFileSync(path.join(dir, "apps", "orphan", "app", "index.html"), "<h1>orphan</h1>");
     assert.equal((await call(port, `orphan.uprising.localhost`, "GET", "/index.html")).status, 404);
     assert.equal((await call(port, site, "GET", "/api/apps", undefined, { cookie: alice })).body.toString(), "[]");
-    assert.equal((await call(port, site, "GET", `/a/${other.id}`)).status, 200);
+    assert.equal((await call(port, site, "GET", "/bob/demo")).status, 200);
   } finally {
     await closeServer(server);
     fs.rmSync(dir, { recursive: true, force: true });
@@ -486,15 +554,15 @@ test("publish takes public, link, or private visibility and gates private apps",
     };
     const alice = await signUp("alice");
     const bob = await signUp("bob");
-    const publish = async (visibility?: string) => {
+    const publish = async (manifestId: string, visibility?: string) => {
       const query = visibility === undefined ? "" : `?visibility=${visibility}`;
-      const response = await call(port, site, "POST", `/api/apps${query}`, egg(), { cookie: alice });
+      const response = await call(port, site, "POST", `/api/apps${query}`, egg(manifestId), { cookie: alice });
       return { status: response.status, body: JSON.parse(response.body.toString()) as { id?: string } };
     };
-    assert.equal((await publish("secret")).status, 400);
-    const pub = await publish("public");
-    const link = await publish("link");
-    const priv = await publish("private");
+    assert.equal((await publish("secret-app", "secret")).status, 400);
+    const pub = await publish("demo-public", "public");
+    const link = await publish("demo-link", "link");
+    const priv = await publish("demo-private", "private");
     assert.equal(pub.status, 201);
     assert.equal(link.status, 201);
     assert.equal(priv.status, 201);
@@ -508,21 +576,22 @@ test("publish takes public, link, or private visibility and gates private apps",
       [link.body.id!]: "link",
       [priv.body.id!]: "private",
     });
-    assert.equal((await call(port, site, "GET", `/a/${link.body.id}`)).status, 200);
+    assert.equal((await call(port, site, "GET", "/alice/demo-link")).status, 200);
     assert.equal((await call(port, `${link.body.id}.uprising.localhost`, "GET", "/index.html")).status, 200);
-    assert.equal((await call(port, site, "GET", `/a/${priv.body.id}`)).status, 404);
-    assert.equal((await call(port, site, "GET", `/a/${priv.body.id}`, undefined, { cookie: bob })).status, 404);
+    assert.equal((await call(port, site, "GET", "/alice/demo-private")).status, 404);
+    assert.equal((await call(port, site, "GET", "/alice/demo-private", undefined, { cookie: bob })).status, 404);
     assert.equal((await call(port, `${priv.body.id}.uprising.localhost`, "GET", "/index.html")).status, 404);
-    const ownerPage = await call(port, site, "GET", `/a/${priv.body.id}`, undefined, { cookie: alice });
+    const ownerPage = await call(port, site, "GET", "/alice/demo-private", undefined, { cookie: alice });
     assert.equal(ownerPage.status, 200);
     const access = /__access=([^&"']+)/.exec(ownerPage.body.toString())?.[1];
     assert.ok(access, "owner page should give the frame an access token");
     assert.equal((await call(port, `${priv.body.id}.uprising.localhost`, "GET", "/index.html")).status, 404);
     assert.equal((await call(port, `${priv.body.id}.uprising.localhost`, "GET", `/index.html?__access=${access}`)).status, 200);
     assert.equal((await call(port, `${priv.body.id}.uprising.localhost`, "GET", "/index.html?__access=bad")).status, 404);
-    await call(port, site, "PUT", `/api/apps/${priv.body.id}`, egg(), { cookie: alice });
-    assert.equal((await call(port, site, "GET", `/a/${priv.body.id}`)).status, 404);
-    assert.equal((await call(port, site, "GET", `/a/${priv.body.id}`, undefined, { cookie: alice })).status, 200);
+    assert.equal((await call(port, site, "POST", "/api/apps", egg("demo-private"), { cookie: alice })).status, 200);
+    assert.equal((await call(port, site, "GET", "/alice/demo-private")).status, 404);
+    assert.equal((await call(port, site, "GET", "/alice/demo-private", undefined, { cookie: alice })).status, 200);
+
   } finally {
     await closeServer(server);
     fs.rmSync(dir, { recursive: true, force: true });
@@ -579,7 +648,10 @@ test("the first start imports legacy JSON and data survives a restart", async ()
       const cookie2 = String(again.headers["set-cookie"] ?? "").split(";")[0];
       const list = JSON.parse((await call(second.port, site, "GET", "/api/apps", undefined, { cookie: cookie2 })).body.toString()) as Array<{ id: string }>;
       assert.ok(list.some((app) => app.id === published.id));
-      assert.equal((await call(second.port, site, "GET", `/a/${published.id}`)).status, 200);
+      assert.equal((await call(second.port, site, "GET", "/alice/demo")).status, 200);
+      const moved = await call(second.port, site, "GET", `/a/${published.id}`);
+      assert.equal(moved.status, 302);
+      assert.equal(moved.headers.location, "/alice/demo");
       assert.equal((await call(second.port, site, "POST", "/api/login", JSON.stringify({ username: "mallory", password: "password123" }), { "content-type": "application/json" })).status, 401);
       const explore2 = JSON.parse((await call(second.port, site, "GET", "/api/explore")).body.toString()) as Array<{ id: string }>;
       assert.equal(explore2.some((app) => app.id === "late-app"), false);

@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 
 // d~start(+server_browser_test, :server.homepage_state, :server.homepage_capabilities,
-// d~      :server.homepage, :server.delete, :server.visibility)
+// d~      :server.homepage, :server.delete, :server.visibility, :server.make, :server.makers)
 test("server: a published app saves on the homepage and resolves permissions", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-it-"));
   try {
@@ -59,6 +59,15 @@ test("server: a published app saves on the homepage and resolves permissions", {
       signinHeaderName?: string;
       signinUnsafePath?: string;
       preflightWording?: boolean;
+      frontByHref?: string;
+      frontInviteHref?: string;
+      phoneNoteVisible?: boolean;
+      privatePublishHeading?: string;
+      publicPublishHeading?: string;
+      publicPublishPlayHref?: string;
+      publicPublishHasCopy?: boolean;
+      clapCountAfterClick?: string;
+      clapCountAfterRemove?: string;
       keepProgressLink?: string;
       tabProgressAfterSignin?: string;
       tabProgressSaved?: Record<string, unknown>;
@@ -94,10 +103,11 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.equal(result.anonymousExplanation, true);
     assert.equal(result.anonymousConnectLoaded, true);
     assert.deepEqual(result.siteErrors, []);
-    assert.equal(result.frontEmpty, "No apps published yet.");
+    assert.match(result.frontEmpty ?? "", /No apps published yet\./);
+    assert.match(result.frontEmpty ?? "", /Put your app here/);
     assert.match(result.frontFailed ?? "", /Could not load the apps/);
     assert.match(result.frontApps ?? "", /Probe/);
-    assert.match(result.frontAppHref ?? "", /\/a\//);
+    assert.match(result.frontAppHref ?? "", /\/(alice|bob)\/[a-z0-9-]+$/);
     assert.equal(result.frontReleases, "");
     assert.equal(result.frontHeading, "Play something");
     assert.equal(result.frontOrder, true);
@@ -111,6 +121,15 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.equal(result.signinHeaderName, "bob");
     assert.equal(result.signinUnsafePath, "/");
     assert.equal(result.preflightWording, true);
+    assert.match(result.frontByHref ?? "", /^\/by\//);
+    assert.equal(result.frontInviteHref, "/make");
+    assert.equal(result.phoneNoteVisible, true);
+    assert.equal(result.privatePublishHeading, "Your app is private. Only you can open it.");
+    assert.equal(result.publicPublishHeading, "Your app is in the arcade!");
+    assert.match(result.publicPublishPlayHref ?? "", /\/bob\/arcade-thing$/);
+    assert.equal(result.publicPublishHasCopy, true);
+    assert.equal(result.clapCountAfterClick, "1");
+    assert.equal(result.clapCountAfterRemove, "false");
     assert.equal(result.keepProgressLink, "Sign in to keep your progress");
     assert.equal(result.tabProgressAfterSignin, "1");
     assert.deepEqual(result.tabProgressSaved, { count: 1 });
@@ -125,7 +144,6 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.match(result.visitorHiddenPageText ?? "", /Back to the arcade/);
     assert.match(result.signupError ?? "", /at least 8 characters/);
     assert.equal(result.signupName, "bob");
-    assert.equal(result.signupMessage, "Account created.");
     assert.match(result.formPublishedApps ?? "", /Probe/);
     assert.deepEqual(result.publishModes, ["public", "link", "private"]);
     assert.equal(result.privateHidden, true);

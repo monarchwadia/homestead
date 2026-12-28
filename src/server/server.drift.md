@@ -3,7 +3,8 @@
 ## accounts
 
 The server keeps accounts with a username and password hash. A username is 3
-to 32 characters of lowercase letters, digits, or `_`, and is unique. A password
+to 32 characters of lowercase letters, digits, or `_`, is not `a`, `api`, `by`,
+or `posts`, and is unique. A password
 is at least 8 characters. Login accepts any stored username, so accounts created
 before this rule still sign in. Passwords are stored as a salted scrypt hash; the plain
 password is never stored or returned. Signup returns a JWT session and sets an
@@ -18,21 +19,31 @@ visitors.
 
 A signed-in human publishes an egg with `POST /api/apps`. The request without a
 valid session is rejected. The egg must unpack, carry a `manifest.json` with a
-name, and carry `app/homestead.json`; invalid eggs are rejected without writing.
-The server stores only the files under `app/` (the manifest, `data/`, and any
-other top-level entries are discarded), assigns a unique id, keeps a valid card
-from the manifest, and returns the app's URL. The owner can replace the app's contents with
-`PUT /api/apps/<id>`; a non-owner receives the same 404 as an absent app, and an
-unauthenticated request is 401. The id and URL stay the same, and a
-rejected egg leaves the existing app and listing unchanged. The publish form
-shows: Be kind. Do not publish spam, malware, or apps that collect data about
-visitors.
+name and an id, and carry `app/homestead.json`; invalid eggs are rejected without
+writing. The manifest id is lowercase letters, digits, and hyphens, starting
+with a letter or digit, up to 48 characters. The server stores only the files
+under `app/` (the manifest, `data/`, and any other top-level entries are
+discarded), keeps a valid card from the manifest, and returns the app's URL.
+
+An app is named by its owner and the manifest id: `/<username>/<manifest id>`.
+Publishing an egg whose manifest id already exists for the same signed-in owner
+replaces that app's files in place. Its internal key, address, visibility,
+hidden state, saved state, permissions, and owner stay the same; its name and
+card come from the new egg. A first publish answers 201 with `id`, `name`,
+`url`, and `visibility`; an in-place update answers 200 with the same fields
+and `updated: true`. Publishing under another account with the same manifest id
+is a different app. `PUT /api/apps/<id>` does not exist.
+
+The publish form shows: Be kind. Do not publish spam, malware, or apps that
+collect data about visitors.
 
 ## serving
 
-On the site origin, `/a/<id>` serves the app page. The page has a viewport and a
-bar with `← Arcade` linking to `/`, the app name, the Hosted badge, and a
-Permissions control only when the viewer is signed in. Every site page sends
+On the site origin, `/<username>/<manifest id>` serves the app page. The page
+has a viewport and a bar with `← Arcade` linking to `/`, the app name, the
+Hosted badge, and a Permissions control only when the viewer is signed in. The
+legacy address `/a/<internal id>` redirects to the maker address when the app
+exists and the viewer may see it, and answers 404 otherwise. Every site page sends
 `frame-ancestors 'self'`. The app page sets `frame-src` to the app origin and
 plays the app through the shared player. On `<id>.<app-domain>`, the server
 serves the app's files from its own storage only when the app exists in the app
@@ -113,7 +124,10 @@ written through the API is still there after the server restarts. Deleting an
 app removes its database rows along with its files. A migration that throws
 rolls back its partial changes and leaves the recorded version unchanged, so the
 next start retries it. The legacy import runs only while migrating to the first
-version; later starts never read the legacy JSON files again.
+version; later starts never read the legacy JSON files again. A later migration gives every stored app a manifest id from its
+`app/homestead.json`, falling back to its internal id when that id is missing
+or invalid; within one owner, the oldest app keeps a repeated id and the others
+get a numeric suffix.
 
 ## visibility
 
@@ -128,7 +142,7 @@ the app origin files are also 404 unless the request carries a valid signed
 access token, which the owner's app page supplies, or the cookie that token
 sets. Replacing an app's contents with `PUT /api/apps/<id>` keeps its visibility.
 The signed-in owner's list from `GET /api/apps` includes the app's `visibility`.
-The publish form on `/homestead` has a Visibility selector offering Public,
+The publish form on `/make` has a Visibility selector offering Public,
 Private link, and Private only, defaulting to Public, and sends the chosen mode.
 
 ## delete
@@ -136,11 +150,11 @@ Private link, and Private only, defaulting to Public, and sends the chosen mode.
 The owner of an app can delete it with `DELETE /api/apps/<id>`. A request
 without a session is 401. A non-owner or an unknown id is 404, as if the app did
 not exist, and changes nothing. Deleting removes the app's stored files, its
-entry in the app list, the saved state of every user of that app, and the saved
+entry in the app list, the saved state of every user of that app, its claps, and the saved
 permissions of every user of that app, including temporary grants. The response
 is 200 with `{"ok": true}`. Afterwards the app is absent from `/api/explore`, and
 its page on `/a/<id>` and its files on the app origin are 404. Other apps are
-untouched. On `/homestead`, each app in the owner's list has a Delete button
+untouched. On `/make`, each app in the owner's list has a Delete button
 that asks for confirmation before calling the endpoint. The confirmation says
 the app, its saved data, and its permissions are removed for everyone and cannot
 be brought back. Cancelling changes nothing, and the page reports a failed
@@ -151,8 +165,8 @@ delete instead of removing the row.
 Every site page declares a viewport so a phone lays the site out at device
 width. Every site page except a game page shares one header: a brand link to
 `/` with the site icon, and navigation to the pages that exist. The navigation
-holds Arcade (`/`), Homestead (`/homestead`), and either Sign in (`/signin`) when
-signed out or the signed-in username.
+holds Arcade (`/`), Blog (`/posts`), Put your app here (`/make`), and either Sign
+in (`/signin`) when signed out or the signed-in username linked to `/make`.
 
 ## signin
 
@@ -172,40 +186,78 @@ asks for confirmation, calls `POST /api/apps/<id>/hide`, and returns to the
 arcade. The hide endpoint requires a session and returns 401 without one, 403 to
 any account other than the curator, 404 for an unknown app, and 200 with
 `{"ok": true, "hidden": true}` otherwise; hiding an already hidden app is
-accepted. A hidden app leaves `/api/explore`, and on `/a/<id>` and its app
-origin it answers 404 as if absent to everyone except its owner, who sees a
+accepted. A hidden app leaves `/api/explore`, and on its maker address and its
+app origin it answers 404 as if absent to everyone except its owner, who sees a
 notice that the app is hidden from the arcade and can still play it. Replacing
 the app's contents keeps it hidden.
+
+## claps
+
+"👏 Nice" lets a signed-in visitor clap once for an app and take it back.
+`POST /api/apps/<id>/clap` requires a session (401 otherwise), answers 404 for an
+unknown app or one the viewer cannot see, and toggles the viewer's clap,
+answering `{"count": n, "clapped": true|false}`. Each person counts at most
+once per app. A game page shows the clap control only to a signed-in viewer and
+shows a count only when it is above zero. The owner's app list on `/make` shows
+an app's clap count when above zero, and deleting an app removes its claps.
 
 ## homepage
 
 `GET /` serves the public arcade: the shared header, the slogan "Documenting
 the renaissance", a "Play something" section first, and "From the blog" below.
-The public app list is newest first. Each app card is one link holding the
-app's emoji, title, description when set, and a Play label, in the app's card
-colors. "From the blog" lists the three newest posts, newest first. The page
-links to `/homestead` and GitHub; `GET /api/explore` lists published apps
-publicly, newest first. The app list says so when no apps are published or when
-the list cannot load. `GET /homestead` serves the Homestead page with the shared
-header, the signup and login forms, the publish form, the user's app list, and
-the download links. The pages use `/site.js` plus `/site.css`. Each page's
-script runs without errors for a signed-in and a signed-out visitor, and touches
-only the parts that page has. The page sends `frame-ancestors 'self'` and a CSP
-allowing only its own scripts, styles and connect calls. `GET /api/apps`
-requires a session and returns only the signed-in user's apps, each with `id`,
-`name`, and `url`. An unauthenticated request is 401. A signed-in user's name
-appears on `/a/<id>`.
+The public app list is newest first. Each app card holds the app's emoji, title,
+description when set, and a Play label as a link to the game, in the app's card
+colors, plus a "by <maker>" link to the maker's page. The last card is "Put your
+app here", linking to `/make`. "From the blog" lists the three newest posts,
+newest first. The page links to `/make` and GitHub; `GET /api/explore` lists
+published apps publicly, newest first, with each app's maker and its maker
+address. The app list says so when no apps are published or when the list
+cannot load. The pages use `/site.js` plus `/site.css`. Each page's script runs
+without errors for a signed-in and a signed-out visitor, and touches only the
+parts that page has. The page sends `frame-ancestors 'self'` and a CSP allowing
+only its own scripts, styles and connect calls. `GET /api/apps` requires a
+session and returns only the signed-in user's apps, each with `id`, `name`,
+`url`, `visibility`, and `claps`. An unauthenticated request is 401. A signed-in user's
+name appears on the game page.
+
+## makers
+
+`GET /by/<username>` serves a public maker page with the shared header, the
+maker's name, and their public non-hidden apps as cards linking to each game.
+Only public non-hidden apps appear; link-only and private apps never do. An
+unknown username is 404. A known maker with no public apps sees "No public apps
+yet." Public app cards and the game bar show "by <username>" linking to the
+maker page.
+
+## make
+
+`GET /make` serves the making page with the shared header: three steps (get
+Homestead, build with your AI, publish an egg — your app's `.egg` file, exported
+from Homestead), the latest release's three download links, and a note visible
+on a phone that Homestead needs a computer. Signed out, it links to
+`/signin?next=/make` and shows no forms. Signed in, it shows the upload form
+with the visibility selector and notice, the maker's own apps with a visibility
+label and Permissions and Delete controls, and the publish result. Publishing a
+public app shows "Your app is in the arcade!" with a Play link and a Copy link
+button; link-only and private publishes get wording that fits them. `GET
+/homestead` redirects to `/make`.
 
 ## posts
 
 A post is a dated article kept in the source tree, with a slug, a title, a
-publish date, and plain-text paragraphs. `GET /posts/<slug>` serves one post to
-anyone, as a page with its title, byline, date, and every paragraph, and a link
-back to `/`. Post text is escaped, so it cannot add markup to the page. The page
-uses the shared header and runs no scripts: its CSP allows only the site's own
-styles and images and sends `frame-ancestors 'self'`. An unknown slug is 404.
-"From the blog" on `/` lists the three newest posts, newest first, with each
-post's date, title linked to its page, and first paragraph.
+publish date, plain-text paragraphs, and optionally the maker address of an app
+it is about. `GET /posts` serves the blog index with the shared header and every
+post newest first, each with its date, linked title, and first paragraph.
+`GET /posts/<slug>` serves one post to anyone, as a page with its title, byline,
+date, and every paragraph, ending with a link back to `/`. When the post names
+an app, the post shows a card linking to that app's game if the app exists and is
+public and not hidden; otherwise the card is left out. Post text is escaped, so
+it cannot add markup to the page. The pages use the shared header and run no
+scripts: their CSP allows only the site's own styles and images and sends
+`frame-ancestors 'self'`. An unknown slug is 404. "From the blog" on `/` lists
+the three newest posts, newest first, with each post's date, title linked to its
+page, and first paragraph. A game whose app is named by a post shows "Rivet wrote
+about this" linking to that post.
 
 ## releases
 

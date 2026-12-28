@@ -15,7 +15,7 @@ const ROOT = process.env.HOMESTEAD_TEST_DIR || fs.mkdtempSync(path.join(os.tmpdi
 const DATA = path.join(ROOT, "server");
 fs.mkdirSync(DATA, { recursive: true });
 
-function egg(): Buffer {
+function egg(manifestId = "probe", name = "Probe"): Buffer {
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>probe app</title></head><body>
 <h1 id="title">probe app</h1>
 <script src="homestead://sdk/sdk.js"></script>
@@ -24,8 +24,8 @@ homestead.action("ping", () => "pong");
 homestead.action("set_state", () => { homestead.state.set("count", 9); return "set"; });
 </script></body></html>`;
   return packArchive([
-    { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: "probe", name: "Probe" })) },
-    { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: "probe", name: "Probe", capabilities: ["capture.mic"] })) },
+    { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: manifestId, name })) },
+    { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: manifestId, name, capabilities: ["capture.mic"] })) },
     { path: "app/index.html", type: "file", data: Buffer.from(html) },
   ]);
 }
@@ -109,6 +109,8 @@ async function sitePages(result: Record<string, unknown>): Promise<void> {
   result.frontOrder = await front.webContents.executeJavaScript('document.body.innerText.indexOf("Play something") < document.body.innerText.indexOf("From the blog")');
   result.frontWholeCard = await front.webContents.executeJavaScript('document.querySelector("#public-apps .app-card > a.app-card-link")?.textContent ?? ""');
   result.frontViewport = await front.webContents.executeJavaScript('Boolean(document.querySelector("meta[name=viewport]"))');
+  result.frontByHref = await front.webContents.executeJavaScript('document.querySelector("#public-apps .app-by")?.getAttribute("href") ?? ""');
+  result.frontInviteHref = await front.webContents.executeJavaScript('document.querySelector("#public-apps .invite-card a")?.getAttribute("href") ?? ""');
   front.destroy();
 
   const phone = new BrowserWindow({ show: false, width: 390, height: 700, webPreferences: { partition: "phone-front" } });
@@ -117,14 +119,18 @@ async function sitePages(result: Record<string, unknown>): Promise<void> {
   result.phoneWidth = await phone.webContents.executeJavaScript("window.innerWidth");
   result.phoneOverflow = await phone.webContents.executeJavaScript("document.documentElement.scrollWidth > window.innerWidth + 1");
   result.phoneOrder = await phone.webContents.executeJavaScript('document.getElementById("public-apps").getBoundingClientRect().top < document.querySelector(".blog-preview").getBoundingClientRect().top');
+  const makePhone = new BrowserWindow({ show: false, width: 390, height: 700, webPreferences: { partition: "phone-make" } });
+  await makePhone.loadURL(`${SITE_ORIGIN}/make`);
+  result.phoneNoteVisible = await makePhone.webContents.executeJavaScript('getComputedStyle(document.querySelector(".phone-note")).display !== "none"');
+  makePhone.destroy();
   phone.destroy();
 
-  const signup = await open("signup", "/homestead");
-  result.homesteadReleases = await settled(signup, "releases");
+  const signup = await open("signup", "/signin?next=/make");
   await submitForm(signup, "signup", "bob", "short");
   result.signupError = await settled(signup, "message");
   await submitForm(signup, "signup", "bob", "password123");
   result.signupName = await settled(signup, "who");
+  result.homesteadReleases = await settled(signup, "releases");
   result.signupMessage = await text(signup, "message");
   result.publishModes = await signup.webContents.executeJavaScript(`Array.from(document.getElementById("publish-mode").options).map((o) => o.value)`);
   await signup.webContents.executeJavaScript(`document.getElementById("publish-mode").value = "private"; true`);
@@ -137,9 +143,9 @@ async function sitePages(result: Record<string, unknown>): Promise<void> {
   } true`);
   for (let i = 0; i < 40 && !(await text(signup, "apps")).includes("Probe"); i += 1) await sleep(150);
   result.formPublishedApps = await text(signup, "apps");
-  const publishedMessage = await text(signup, "message");
-  const publishedId = publishedMessage.split("/").pop();
-  result.privateHidden = await signup.webContents.executeJavaScript(`fetch("/api/explore").then((r) => r.json()).then((a) => !a.some((x) => x.id === ${JSON.stringify(publishedId)}))`);
+  result.privatePublishHeading = await signup.webContents.executeJavaScript('document.querySelector("#publish-result h3")?.textContent ?? ""');
+  const publishedUrl = await signup.webContents.executeJavaScript('document.querySelector("#publish-result a.button")?.getAttribute("href") ?? ""');
+  result.privateHidden = await signup.webContents.executeJavaScript(`fetch("/api/explore").then((r) => r.json()).then((a) => !a.some((x) => x.url === ${JSON.stringify(publishedUrl)}))`);
   const deleteButton = `Array.from(document.querySelectorAll("#apps li button")).find((b) => b.textContent === "Delete")`;
   await signup.webContents.executeJavaScript(`window.confirm = () => false; ${deleteButton}.click(); true`);
   await sleep(400);
@@ -148,11 +154,23 @@ async function sitePages(result: Record<string, unknown>): Promise<void> {
   for (let i = 0; i < 40 && (await text(signup, "apps")).includes("Probe"); i += 1) await sleep(150);
   result.deleteMessage = await text(signup, "message");
   result.deleteList = await text(signup, "apps");
-  const probeStillPublic = await signup.webContents.executeJavaScript(`fetch("/api/explore").then((r) => r.json()).then((a) => a.some((x) => x.id === ${JSON.stringify(publishedId)}))`);
+  const probeStillPublic = await signup.webContents.executeJavaScript(`fetch("/api/explore").then((r) => r.json()).then((a) => a.some((x) => x.url === ${JSON.stringify(publishedUrl)}))`);
   result.deleteFromExplore = probeStillPublic;
+  await signup.webContents.executeJavaScript(`document.getElementById("publish-mode").value = "public"; true`);
+  await signup.webContents.executeJavaScript(`{
+    const bytes = Uint8Array.from(atob(${JSON.stringify(egg("arcade-thing", "Arcade Thing").toString("base64"))}), (c) => c.charCodeAt(0));
+    const files = new DataTransfer();
+    files.items.add(new File([bytes], "arcade-thing.egg"));
+    document.getElementById("publish-file").files = files.files;
+    document.getElementById("publish-form").requestSubmit();
+  } true`);
+  for (let i = 0; i < 40 && !(await text(signup, "publish-result")).includes("Your app is in the arcade!"); i += 1) await sleep(150);
+  result.publicPublishHeading = await signup.webContents.executeJavaScript('document.querySelector("#publish-result h3")?.textContent ?? ""');
+  result.publicPublishPlayHref = await signup.webContents.executeJavaScript('document.querySelector("#publish-result a.button")?.getAttribute("href") ?? ""');
+  result.publicPublishHasCopy = await signup.webContents.executeJavaScript('Array.from(document.querySelectorAll("#publish-result button")).some((b) => b.textContent === "Copy link")');
   signup.destroy();
 
-  const login = await open("login", "/homestead");
+  const login = await open("login", "/signin?next=/make");
   await submitForm(login, "login", "bob", "password123");
   result.loginName = await settled(login, "who");
   login.destroy();
@@ -231,12 +249,12 @@ homestead.onReady(async () => {
     await session.defaultSession.cookies.set({ url: SITE_ORIGIN, name: "sid", value: sid, httpOnly: true });
     const cookie = `sid=${sid}`;
     const published = await call("POST", "/api/apps", egg(), { cookie });
-    const info = JSON.parse(published.body.toString());
+    const info = JSON.parse(published.body.toString()) as { id: string; url: string };
     const appOrigin = `http://${info.id}.uprising.localhost:${PORT}`;
     result.published = published.status === 201;
 
     const home = new BrowserWindow({ show: false, width: 900, height: 700 });
-    await home.loadURL(`${SITE_ORIGIN}/a/${info.id}`);
+    await home.loadURL(info.url);
     await waitFor("preflight dialog", () => home.webContents.executeJavaScript('Boolean(Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Deny once"))'));
     result.preflightWording = await home.webContents.executeJavaScript('document.body.innerText.includes("wants to use your microphone")');
     await home.webContents.executeJavaScript('Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Deny once").click(); true');
@@ -281,11 +299,19 @@ homestead.onReady(async () => {
     await sleep(300);
     // app page permissions button opens the same sheet
     const appPage = new BrowserWindow({ show: false, width: 900, height: 700 });
-    await appPage.loadURL(`${SITE_ORIGIN}/a/${info.id}`);
+    await appPage.loadURL(info.url);
     await waitFor("app page permissions button", () => appPage.webContents.executeJavaScript('Boolean(document.getElementById("permissions"))'));
     await appPage.webContents.executeJavaScript('document.getElementById("permissions").click(); true');
     await waitFor("app permissions sheet", () => appPage.webContents.executeJavaScript('document.body.textContent.includes("Permissions —")'));
     result.appPermissionSheet = true;
+    await appPage.webContents.executeJavaScript('document.getElementById("capabilities-close")?.click(); true');
+    await waitFor("clap control", () => appPage.webContents.executeJavaScript('Boolean(document.getElementById("clap"))'));
+    await appPage.webContents.executeJavaScript('document.getElementById("clap").click(); true');
+    await waitFor("clap count", () => appPage.webContents.executeJavaScript('document.getElementById("clap-count")?.textContent === "1" ? true : document.body.dataset.hideError || false'));
+    result.clapCountAfterClick = await appPage.webContents.executeJavaScript('document.getElementById("clap-count")?.textContent ?? ""');
+    await appPage.webContents.executeJavaScript('document.getElementById("clap").click(); true');
+    await waitFor("clap removed", () => appPage.webContents.executeJavaScript('document.getElementById("clap-count") === null'));
+    result.clapCountAfterRemove = await appPage.webContents.executeJavaScript('document.getElementById("clap")?.getAttribute("aria-pressed") ?? ""');
     appPage.destroy();
     const connectEgg = packArchive([
       { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: "anon-connect", name: "Anon Connect" })) },
@@ -293,8 +319,8 @@ homestead.onReady(async () => {
       { path: "app/index.html", type: "file", data: Buffer.from("<h1>anon connect</h1>") },
     ]);
     const connectPub = await call("POST", "/api/apps", connectEgg, { cookie });
-    const connectInfo = JSON.parse(connectPub.body.toString());
-    const counterEgg = (name: string) => {
+    const connectInfo = JSON.parse(connectPub.body.toString()) as { id: string; url: string };
+    const counterEgg = (name: string, manifestId: string) => {
       const html = `<!doctype html><html><head><meta charset="utf-8"><title>${name}</title></head><body>
 <div id="count"></div><button id="bump" type="button">bump</button>
 <script src="homestead://sdk/sdk.js"></script>
@@ -306,13 +332,13 @@ homestead.onReady(() => {
 });
 </script></body></html>`;
       return packArchive([
-        { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: name, name })) },
-        { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: name, name })) },
+        { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: manifestId, name })) },
+        { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: manifestId, name })) },
         { path: "app/index.html", type: "file", data: Buffer.from(html) },
       ]);
     };
-    const counterA = JSON.parse((await call("POST", "/api/apps", counterEgg("Counter A"), { cookie })).body.toString()) as { id: string };
-    const counterB = JSON.parse((await call("POST", "/api/apps", counterEgg("Counter B"), { cookie })).body.toString()) as { id: string };
+    const counterA = JSON.parse((await call("POST", "/api/apps", counterEgg("Counter A", "counter-a"), { cookie })).body.toString()) as { id: string; url: string };
+    const counterB = JSON.parse((await call("POST", "/api/apps", counterEgg("Counter B", "counter-b"), { cookie })).body.toString()) as { id: string; url: string };
     await call("PUT", `/api/apps/${counterB.id}/state`, JSON.stringify({ state: { count: 5 } }), { cookie, "content-type": "application/json" });
     const waitCounter = async (win: BrowserWindow, appId: string, expected: string) => {
       const origin = `http://${appId}.uprising.localhost:${PORT}`;
@@ -326,8 +352,9 @@ homestead.onReady(() => {
       });
       return frame;
     };
-    const signInFromGame = async (win: BrowserWindow, appId: string, partitionName: string) => {
-      await win.loadURL(`${SITE_ORIGIN}/a/${appId}`);
+    const signInFromGame = async (win: BrowserWindow, appId: string, appUrl: string) => {
+      await win.loadURL(appUrl);
+      const path = new URL(appUrl).pathname;
       const origin = `http://${appId}.uprising.localhost:${PORT}`;
       const frame = await waitFor("tab counter frame", () => {
         const candidate = frameOf(win, origin);
@@ -343,11 +370,10 @@ homestead.onReady(() => {
         document.getElementById("login-username").value = "alice";
         document.getElementById("login-password").value = "password123";
         document.getElementById("login-form").requestSubmit(); true`);
-      await waitFor("return to game", () => win.webContents.executeJavaScript(`location.pathname === "/a/${appId}"`));
-      return { partitionName };
+      await waitFor("return to game", () => win.webContents.executeJavaScript(`location.pathname === ${JSON.stringify(path)}`));
     };
     const progressWin = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "tab-progress" } });
-    await signInFromGame(progressWin, counterA.id, "tab-progress");
+    await signInFromGame(progressWin, counterA.id, counterA.url);
     const progressFrame = await waitCounter(progressWin, counterA.id, "1");
     result.tabProgressAfterSignin = await progressFrame.executeJavaScript('document.getElementById("count").textContent');
     const savedA = await call("GET", `/api/apps/${counterA.id}/state`, undefined, { cookie });
@@ -356,7 +382,7 @@ homestead.onReady(() => {
     progressWin.destroy();
 
     const accountWin = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "tab-account" } });
-    await signInFromGame(accountWin, counterB.id, "tab-account");
+    await signInFromGame(accountWin, counterB.id, counterB.url);
     const accountFrame = await waitCounter(accountWin, counterB.id, "5");
     result.accountWinsCount = await accountFrame.executeJavaScript('document.getElementById("count").textContent');
     const savedB = await call("GET", `/api/apps/${counterB.id}/state`, undefined, { cookie });
@@ -368,16 +394,16 @@ homestead.onReady(() => {
       { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: "hide-me", name: "Hide Me" })) },
       { path: "app/index.html", type: "file", data: Buffer.from("<h1 id=\"hide-me\">hide me</h1>") },
     ]);
-    const hideTarget = JSON.parse((await call("POST", "/api/apps", hideEgg, { cookie })).body.toString()) as { id: string };
+    const hideTarget = JSON.parse((await call("POST", "/api/apps", hideEgg, { cookie })).body.toString()) as { id: string; url: string };
     const visitorHide = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "hide-visitor" } });
-    await visitorHide.loadURL(`${SITE_ORIGIN}/a/${hideTarget.id}`);
+    await visitorHide.loadURL(hideTarget.url);
     result.hideButtonForVisitor = await visitorHide.webContents.executeJavaScript('Boolean(document.getElementById("hide-app"))');
     visitorHide.destroy();
     const curatorWin = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "curator" } });
     await curatorWin.loadURL(`${SITE_ORIGIN}/signin`);
     await submitForm(curatorWin, "signup", "monarchwadia", "password123");
     await waitFor("curator signup returns to arcade", () => curatorWin.webContents.executeJavaScript('location.pathname === "/"'));
-    await curatorWin.loadURL(`${SITE_ORIGIN}/a/${hideTarget.id}`);
+    await curatorWin.loadURL(hideTarget.url);
     await waitFor("curator hide control", () => curatorWin.webContents.executeJavaScript('Boolean(document.getElementById("hide-app"))'));
     result.hideButtonForCurator = await curatorWin.webContents.executeJavaScript('Boolean(document.getElementById("hide-app"))');
     await curatorWin.webContents.executeJavaScript('window.confirm = () => true; window.alert = (message) => { document.body.dataset.hideError = String(message); }; document.getElementById("hide-app").click(); true');
@@ -391,16 +417,16 @@ homestead.onReady(() => {
     await ownerHide.loadURL(`${SITE_ORIGIN}/signin`);
     await submitForm(ownerHide, "login", "alice", "password123");
     await waitFor("owner login returns to arcade", () => ownerHide.webContents.executeJavaScript('location.pathname === "/"'));
-    await ownerHide.loadURL(`${SITE_ORIGIN}/a/${hideTarget.id}`);
+    await ownerHide.loadURL(hideTarget.url);
     result.ownerSeesHiddenNotice = await ownerHide.webContents.executeJavaScript('document.body.innerText.includes("hidden from the arcade")');
     ownerHide.destroy();
     const hiddenVisitor = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "hide-after" } });
-    await hiddenVisitor.loadURL(`${SITE_ORIGIN}/a/${hideTarget.id}`);
+    await hiddenVisitor.loadURL(hideTarget.url);
     result.visitorHiddenPageText = await hiddenVisitor.webContents.executeJavaScript("document.body.innerText");
     hiddenVisitor.destroy();
 
     const anon = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "anon" } });
-    await anon.loadURL(`${SITE_ORIGIN}/a/${connectInfo.id}`);
+    await anon.loadURL(connectInfo.url);
     await waitFor("anonymous preflight", () => anon.webContents.executeJavaScript('Boolean(Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Allow for this visit"))'));
     result.anonymousExplanation = await anon.webContents.executeJavaScript("document.body.textContent.includes('You\\'re visiting without an account')");
     await anon.webContents.executeJavaScript('Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Allow for this visit").click(); true');
@@ -412,7 +438,7 @@ homestead.onReady(() => {
     anon.destroy();
     await sitePages(result);
     const legacy = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "legacy" } });
-    await legacy.loadURL(`${SITE_ORIGIN}/homestead`);
+    await legacy.loadURL(`${SITE_ORIGIN}/signin?next=/make`);
     await submitForm(legacy, "login", "legacy", "password123");
     result.legacyLoginName = await waitFor("legacy login", async () => {
       const name = await legacy.webContents.executeJavaScript('document.getElementById("who")?.textContent || ""');

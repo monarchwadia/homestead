@@ -14,6 +14,7 @@ export type AppMeta = {
   card?: AppCard;
   visibility?: Visibility;
   hidden?: boolean;
+  manifestId: string;
 };
 
 export type CapabilityRecord = { granted: string[]; denied: string[] };
@@ -23,9 +24,13 @@ export type Store = {
   putUser(username: string, hash: string): void;
   listApps(): AppMeta[];
   getApp(id: string): AppMeta | undefined;
+  getAppByAddress(owner: string, manifestId: string): AppMeta | undefined;
   putApp(meta: AppMeta): void;
   deleteApp(id: string): void;
   hideApp(id: string): void;
+  clapCount(id: string): number;
+  hasClapped(id: string, username: string): boolean;
+  toggleClap(id: string, username: string): { count: number; clapped: boolean };
   getState(username: string, id: string): Record<string, unknown>;
   putState(username: string, id: string, state: Record<string, unknown>): void;
   getCapabilities(username: string, id: string): CapabilityRecord;
@@ -139,6 +144,47 @@ const MIGRATIONS: Migration[] = [
   (db) => {
     db.exec("ALTER TABLE apps ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0");
   },
+  (db, dataDir) => {
+    db.exec("ALTER TABLE apps ADD COLUMN manifest_id TEXT");
+    const idPattern = /^[a-z0-9][a-z0-9-]{0,47}$/;
+    const rows = db.prepare("SELECT id, owner FROM apps ORDER BY created_at, id").all() as Array<{ id: string; owner: string }>;
+    const used = new Map<string, Set<string>>();
+    const set = db.prepare("UPDATE apps SET manifest_id = ? WHERE id = ?");
+    for (const row of rows) {
+      let manifestId = "";
+      try {
+        const contract = JSON.parse(fs.readFileSync(path.join(dataDir, "apps", row.id, "app", "homestead.json"), "utf-8")) as { id?: unknown };
+        if (typeof contract.id === "string" && idPattern.test(contract.id)) manifestId = contract.id;
+      } catch {
+        // An unreadable contract falls back to the internal id below.
+      }
+      if (!manifestId) {
+        const fallback = String(row.id).replace(/[^a-z0-9-]/g, "").replace(/^-+/, "").slice(0, 48);
+        manifestId = idPattern.test(fallback) ? fallback : "app";
+      }
+      const taken = used.get(row.owner) ?? new Set<string>();
+      used.set(row.owner, taken);
+      let candidate = manifestId;
+      let n = 2;
+      while (taken.has(candidate)) {
+        const suffix = `-${n}`;
+        candidate = `${manifestId.slice(0, 48 - suffix.length)}${suffix}`;
+        n += 1;
+      }
+      taken.add(candidate);
+      set.run(candidate, row.id);
+    }
+    db.exec("CREATE UNIQUE INDEX idx_apps_owner_manifest ON apps(owner, manifest_id)");
+  },
+  (db) => {
+    db.exec(`
+      CREATE TABLE claps (
+        app_id TEXT NOT NULL,
+        username TEXT NOT NULL,
+        PRIMARY KEY (app_id, username)
+      );
+    `);
+  },
 ];
 
 export function openDatabase(dataDir: string, migrations: Migration[] = MIGRATIONS): Store {
@@ -171,6 +217,7 @@ export function openDatabase(dataDir: string, migrations: Migration[] = MIGRATIO
     ...(typeof row.card_json === "string" ? { card: JSON.parse(row.card_json) as AppCard } : {}),
     ...(row.visibility === "link" || row.visibility === "private" ? { visibility: row.visibility } : {}),
     ...(row.hidden === 1 ? { hidden: true } : {}),
+    manifestId: typeof row.manifest_id === "string" ? row.manifest_id : String(row.id),
   });
 
   return {
@@ -188,18 +235,23 @@ export function openDatabase(dataDir: string, migrations: Migration[] = MIGRATIO
       const row = db.prepare("SELECT * FROM apps WHERE id = ?").get(id) as Record<string, unknown> | undefined;
       return row ? appFromRow(row) : undefined;
     },
+    getAppByAddress(owner, manifestId) {
+      const row = db.prepare("SELECT * FROM apps WHERE owner = ? AND manifest_id = ?").get(owner, manifestId) as Record<string, unknown> | undefined;
+      return row ? appFromRow(row) : undefined;
+    },
     putApp(meta) {
       db.prepare(
-        `INSERT INTO apps (id, name, owner, created_at, card_json, visibility, hidden) VALUES (?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO apps (id, name, owner, created_at, card_json, visibility, hidden, manifest_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET name = excluded.name, owner = excluded.owner, created_at = excluded.created_at,
-           card_json = excluded.card_json, visibility = excluded.visibility, hidden = excluded.hidden`,
-      ).run(meta.id, meta.name, meta.owner, meta.createdAt, meta.card ? JSON.stringify(meta.card) : null, meta.visibility ?? "public", meta.hidden ? 1 : 0);
+           card_json = excluded.card_json, visibility = excluded.visibility, hidden = excluded.hidden, manifest_id = excluded.manifest_id`,
+      ).run(meta.id, meta.name, meta.owner, meta.createdAt, meta.card ? JSON.stringify(meta.card) : null, meta.visibility ?? "public", meta.hidden ? 1 : 0, meta.manifestId);
     },
     deleteApp(id) {
       db.exec("BEGIN");
       try {
         db.prepare("DELETE FROM apps WHERE id = ?").run(id);
         db.prepare("DELETE FROM states WHERE app_id = ?").run(id);
+        db.prepare("DELETE FROM claps WHERE app_id = ?").run(id);
         db.prepare("DELETE FROM capabilities WHERE app_id = ?").run(id);
         db.exec("COMMIT");
       } catch (error) {
@@ -209,6 +261,17 @@ export function openDatabase(dataDir: string, migrations: Migration[] = MIGRATIO
     },
     hideApp(id) {
       db.prepare("UPDATE apps SET hidden = 1 WHERE id = ?").run(id);
+    },
+    clapCount(id) {
+      return (db.prepare("SELECT COUNT(*) AS n FROM claps WHERE app_id = ?").get(id) as { n: number }).n;
+    },
+    hasClapped(id, username) {
+      return Boolean(db.prepare("SELECT 1 AS one FROM claps WHERE app_id = ? AND username = ?").get(id, username));
+    },
+    toggleClap(id, username) {
+      if (this.hasClapped(id, username)) db.prepare("DELETE FROM claps WHERE app_id = ? AND username = ?").run(id, username);
+      else db.prepare("INSERT INTO claps (app_id, username) VALUES (?, ?)").run(id, username);
+      return { count: this.clapCount(id), clapped: this.hasClapped(id, username) };
     },
     getState(username, id) {
       const row = db.prepare("SELECT state_json FROM states WHERE username = ? AND app_id = ?").get(username, id) as { state_json?: string } | undefined;

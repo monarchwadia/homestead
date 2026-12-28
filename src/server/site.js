@@ -1,4 +1,4 @@
-// d~start(+site_script, :server.homepage)
+// d~start(+site_script, :server.homepage, :server.make)
 const $ = (id) => document.getElementById(id);
 
 async function api(path, options = {}) {
@@ -112,6 +112,29 @@ function publicCard(app) {
   play.textContent = "Play";
   link.append(emoji, title, description, play);
   row.append(link);
+  if (app.owner) {
+    const by = document.createElement("a");
+    by.className = "app-by";
+    by.href = `/by/${encodeURIComponent(app.owner)}`;
+    by.textContent = `by ${app.owner}`;
+    row.append(by);
+  }
+  return row;
+}
+
+function inviteCard() {
+  const row = document.createElement("li");
+  row.className = "app-card invite-card";
+  const link = document.createElement("a");
+  link.className = "app-card-link";
+  link.href = "/make";
+  const title = document.createElement("strong");
+  title.textContent = "Put your app here";
+  const note = document.createElement("p");
+  note.className = "app-description";
+  note.textContent = "Build one with Homestead and publish it.";
+  link.append(title, note);
+  row.append(link);
   return row;
 }
 
@@ -140,8 +163,8 @@ async function refresh() {
   if (!$("signed-in")) return;
   try {
     const me = await api("/api/me");
-    $("signed-out").hidden = true;
-    $("signed-in").hidden = false;
+    if ($("signed-out")) $("signed-out").hidden = true;
+    if ($("signed-in")) $("signed-in").hidden = false;
     $("who").textContent = me.username;
     const list = await api("/api/apps");
     $("apps").replaceChildren();
@@ -171,12 +194,20 @@ async function refresh() {
           show(`Could not delete ${title}: ${error.message}`);
         }
       });
-      row.append(...parts, permissions, remove);
+      const visibility = document.createElement("span");
+      visibility.className = "visibility";
+      visibility.textContent = app.hidden
+        ? "Hidden from the arcade"
+        : app.visibility === "link" ? "Private link" : app.visibility === "private" ? "Private only" : "Public";
+      const claps = document.createElement("span");
+      claps.className = "claps";
+      claps.textContent = app.claps > 0 ? `👏 ${app.claps}` : "";
+      row.append(...parts, visibility, claps, permissions, remove);
       $("apps").append(row);
     }
   } catch {
-    $("signed-out").hidden = false;
-    $("signed-in").hidden = true;
+    if ($("signed-out")) $("signed-out").hidden = false;
+    if ($("signed-in")) $("signed-in").hidden = true;
   }
 }
 
@@ -217,6 +248,35 @@ if ($("login-form")) $("login-form").addEventListener("submit", async (event) =>
   }
 });
 
+function showPublishResult(data) {
+  const box = $("publish-result");
+  if (!box) return;
+  box.hidden = false;
+  box.replaceChildren();
+  const heading = document.createElement("h3");
+  heading.textContent = data.visibility === "public"
+    ? "Your app is in the arcade!"
+    : data.visibility === "link"
+      ? "Your app is ready to share by link."
+      : "Your app is private. Only you can open it.";
+  const play = document.createElement("a");
+  play.className = "button";
+  play.href = data.url;
+  play.textContent = "Play";
+  const copy = document.createElement("button");
+  copy.type = "button";
+  copy.textContent = "Copy link";
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(data.url);
+      copy.textContent = "Copied!";
+    } catch {
+      copy.textContent = data.url;
+    }
+  });
+  box.append(heading, play, copy);
+}
+
 if ($("publish-form")) $("publish-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const file = $("publish-file").files[0];
@@ -225,7 +285,8 @@ if ($("publish-form")) $("publish-form").addEventListener("submit", async (event
     const response = await fetch(`/api/apps?visibility=${encodeURIComponent($("publish-mode")?.value || "public")}`, { method: "POST", body: await file.arrayBuffer() });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Publish failed.");
-    show("Published: " + data.url);
+    show("");
+    showPublishResult(data);
     await refresh();
   } catch (error) {
     show(error.message);
@@ -244,10 +305,16 @@ async function loadPublicApps() {
   };
   try {
     const apps = await api("/api/explore");
-    if (!apps.length) return note("No apps published yet.");
-    list.replaceChildren(...apps.map(publicCard));
+    if (!apps.length) {
+      const empty = document.createElement("li");
+      empty.textContent = "No apps published yet.";
+      list.replaceChildren(empty, inviteCard());
+      return;
+    }
+    list.replaceChildren(...apps.map(publicCard), inviteCard());
   } catch {
     note("Could not load the apps. Reload the page to try again.");
+    list.append(inviteCard());
   }
 }
 
@@ -264,26 +331,24 @@ async function loadReleases() {
       return;
     }
     const ordered = [...data.releases]
-      .sort((a, b) => String(a.publishedAt || "").localeCompare(String(b.publishedAt || "")))
-      .slice(-10);
-    for (const release of ordered) {
-      const item = document.createElement("li");
-      const heading = document.createElement("strong");
-      heading.textContent = release.version;
-      item.append(heading);
-      if (release.publishedAt) {
-        const date = document.createElement("small");
-        date.textContent = " · " + release.publishedAt.slice(0, 10);
-        item.append(date);
-      }
-      for (const asset of release.assets) {
-        const link = document.createElement("a");
-        link.href = asset.url;
-        link.textContent = asset.label;
-        item.append(" · ", link);
-      }
-      list.append(item);
+      .sort((a, b) => String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")));
+    const release = ordered[0];
+    const item = document.createElement("li");
+    const heading = document.createElement("strong");
+    heading.textContent = release.version;
+    item.append(heading);
+    if (release.publishedAt) {
+      const date = document.createElement("small");
+      date.textContent = " · " + release.publishedAt.slice(0, 10);
+      item.append(date);
     }
+    for (const asset of release.assets) {
+      const link = document.createElement("a");
+      link.href = asset.url;
+      link.textContent = asset.label;
+      item.append(" · ", link);
+    }
+    list.append(item);
   } catch {
     list.replaceChildren();
     const item = document.createElement("li");

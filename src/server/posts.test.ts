@@ -7,6 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createServer } from "./server.ts";
+import { packArchive } from "../store/archive.ts";
 import { POSTS, renderPost, renderPostList } from "./posts.ts";
 import type { Post } from "./posts.ts";
 
@@ -120,5 +121,47 @@ test("every post has a unique slug, a real date, and some text", () => {
     assert.equal(new Date(`${post.date}T00:00:00Z`).toISOString().slice(0, 10), post.date);
     assert.ok(post.paragraphs.length > 0 && post.paragraphs.every((text) => text.trim() !== ""));
   }
+});
+
+test("the blog index and an article link a public app and the game links back", async () => {
+  await withServer(async (port) => {
+    const base = `http://127.0.0.1:${port}`;
+    const signup = await fetch(`${base}/api/signup`, { method: "POST", body: JSON.stringify({ username: "monarchwadia", password: "password123" }) });
+    const cookie = String(signup.headers.get("set-cookie") ?? "").split(";")[0];
+    const egg = packArchive([
+      { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: "space-opera-simulator", name: "Space Opera Simulator" })) },
+      { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: "space-opera-simulator", name: "Space Opera Simulator", description: "A galaxy to poke." })) },
+      { path: "app/index.html", type: "file", data: Buffer.from("<h1>space</h1>") },
+    ]);
+    const published = await fetch(`${base}/api/apps`, { method: "POST", headers: { cookie }, body: egg });
+    assert.equal(published.status, 201);
+
+    const index = await get(port, "/posts");
+    assert.equal(index.status, 200);
+    assert.match(index.body, /From the blog/);
+    assert.match(index.body, /href="\/posts\/the-man-who-broke-the-code"/);
+    assert.match(index.body, /href="\/posts"/);
+    assert.doesNotMatch(String(index.headers["content-security-policy"]), /script-src/);
+
+    const article = await get(port, "/posts/the-man-who-broke-the-code");
+    assert.match(article.body, /class="post-app-card"/);
+    assert.match(article.body, /href="\/monarchwadia\/space-opera-simulator"/);
+    assert.match(article.body, /A galaxy to poke\./);
+    assert.match(article.body, /Back to the arcade/);
+
+    const game = await get(port, "/monarchwadia/space-opera-simulator");
+    assert.equal(game.status, 200);
+    assert.match(game.body, /Rivet wrote about this/);
+    assert.match(game.body, /href="\/posts\/the-man-who-broke-the-code"/);
+
+    const home = await get(port, "/");
+    assert.match(home.body, /href="\/posts"/);
+
+    const list = await (await fetch(`${base}/api/apps`, { headers: { cookie } })).json() as Array<{ id: string }>;
+    const hide = await fetch(`${base}/api/apps/${list[0].id}/hide`, { method: "POST", headers: { cookie } });
+    assert.equal(hide.status, 200);
+    const afterHide = await get(port, "/posts/the-man-who-broke-the-code");
+    assert.doesNotMatch(afterHide.body, /class="post-app-card"/);
+  });
 });
 // d~end(+server_posts_test)

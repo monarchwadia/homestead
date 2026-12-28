@@ -43,9 +43,10 @@ const TYPES: Record<string, string> = {
 
 // d~start(+server_accounts, :server.accounts)
 const USERNAME = /^[a-z0-9_]{3,32}$/;
+export const RESERVED_USERNAMES = new Set(["a", "api", "by", "posts"]);
 
 export function isValidUsername(username: unknown): username is string {
-  return typeof username === "string" && USERNAME.test(username);
+  return typeof username === "string" && USERNAME.test(username) && !RESERVED_USERNAMES.has(username);
 }
 
 export function hashPassword(password: string): string {
@@ -154,6 +155,36 @@ if (hideButton) hideButton.addEventListener("click", async () => {
 }
 // d~end(+server_moderation)
 
+// d~start(+server_claps_helper, :server.claps)
+function clapControl(user: { username: string } | null, count: number, clapped: boolean): string {
+  const shown = count > 0 ? ` · <span id="clap-count">${count}</span>` : "";
+  if (!user) return count > 0 ? `<span class="clap-count">👏 <span id="clap-count">${count}</span></span>` : "";
+  return `<button id="clap" class="clap" type="button" aria-pressed="${clapped}">👏 Nice${shown}</button>`;
+}
+
+function clapScript(): string {
+  return `const clapButton = document.getElementById("clap");
+if (clapButton) clapButton.addEventListener("click", async () => {
+  try {
+    const response = await fetch("/api/apps/" + id + "/clap", { method: "POST" });
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "Could not record that clap.");
+    const data = await response.json();
+    clapButton.setAttribute("aria-pressed", String(Boolean(data.clapped)));
+    clapButton.replaceChildren(document.createTextNode("👏 Nice"));
+    if (data.count > 0) {
+      const count = document.createElement("span");
+      count.id = "clap-count";
+      count.textContent = String(data.count);
+      clapButton.append(" · ", count);
+    }
+  } catch (error) {
+    window.alert(String(error && error.message ? error.message : error));
+  }
+});
+`;
+}
+// d~end(+server_claps_helper)
+
 type ServerOptions = {
   dataDir: string;
   siteHost: string;
@@ -198,13 +229,14 @@ function parseCookies(header: string | undefined): Record<string, string> {
 }
 
 // d~start(+server_publish, :server.publish)
-type EggContents = { name: string; card?: AppCard; appEntries: ReturnType<typeof unpackArchive> };
+type EggContents = { name: string; manifestId: string; card?: AppCard; appEntries: ReturnType<typeof unpackArchive> };
+const MANIFEST_ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
 
 function unpackEgg(egg: Buffer): EggContents {
   const entries = unpackArchive(egg);
   const manifestEntry = entries.find((entry) => entry.path === "manifest.json" && entry.type === "file");
   if (!manifestEntry) throw new Error("That egg has no manifest.json.");
-  let manifest: { name?: unknown; card?: unknown };
+  let manifest: { id?: unknown; name?: unknown; card?: unknown };
   try {
     manifest = JSON.parse(manifestEntry.data.toString("utf-8"));
   } catch {
@@ -213,7 +245,11 @@ function unpackEgg(egg: Buffer): EggContents {
   if (!manifest || typeof manifest.name !== "string" || manifest.name.trim().length === 0) {
     throw new Error("That egg's manifest.json has no name.");
   }
+  if (typeof manifest.id !== "string" || !MANIFEST_ID.test(manifest.id)) {
+    throw new Error("That egg's manifest.json needs an id of lowercase letters, digits, and hyphens, up to 48 characters.");
+  }
   const name = manifest.name.trim();
+  const manifestId = manifest.id;
   let card: AppCard | undefined;
   if (manifest.card !== undefined) {
     if (typeof manifest.card !== "object" || manifest.card === null || Array.isArray(manifest.card)) {
@@ -225,7 +261,7 @@ function unpackEgg(egg: Buffer): EggContents {
   }
   const contract = entries.find((entry) => entry.path === "app/homestead.json" && entry.type === "file");
   if (!contract) throw new Error("That egg has no app/homestead.json.");
-  return { name, ...(card ? { card } : {}), appEntries: entries.filter((entry) => entry.path.startsWith("app/")) };
+  return { name, manifestId, ...(card ? { card } : {}), appEntries: entries.filter((entry) => entry.path.startsWith("app/")) };
 }
 
 function writeAppEntries(base: string, appEntries: EggContents["appEntries"]): void {
@@ -262,40 +298,31 @@ function publishApp(
   owner: string,
   egg: Buffer,
   visibility: Visibility = "public",
-): { id: string; name: string } {
+): { id: string; name: string; manifestId: string; updated: boolean; visibility: Visibility } {
   const contents = unpackEgg(egg);
-  const id = uniqueId(appsRoot, slugify(contents.name));
+  const existing = store.getAppByAddress(owner, contents.manifestId);
+  if (existing) {
+    replaceAppDir(path.join(appsRoot, existing.id, "app"), contents.appEntries);
+    store.putApp({
+      ...existing,
+      name: contents.name,
+      card: contents.card,
+    });
+    return { id: existing.id, name: contents.name, manifestId: contents.manifestId, updated: true, visibility: appVisibility(existing) };
+  }
+  const id = uniqueId(appsRoot, slugify(contents.manifestId));
   const base = path.join(appsRoot, id, "app");
   replaceAppDir(base, contents.appEntries);
   store.putApp({
     id,
     name: contents.name,
+    manifestId: contents.manifestId,
     owner,
     createdAt: new Date().toISOString(),
     visibility,
     ...(contents.card ? { card: contents.card } : {}),
   });
-  return { id, name: contents.name };
-}
-
-function updateApp(
-  appsRoot: string,
-  store: Store,
-  owner: string,
-  id: string,
-  egg: Buffer,
-): { id: string; name: string } {
-  const existing = store.getApp(id);
-  if (!existing) throw new Error("Unknown application.");
-  if (existing.owner !== owner) throw new Error("Only the owner can update this application.");
-  const contents = unpackEgg(egg);
-  replaceAppDir(path.join(appsRoot, id, "app"), contents.appEntries);
-  store.putApp({
-    ...existing,
-    name: contents.name,
-    ...(contents.card ? { card: contents.card } : {}),
-  });
-  return { id, name: contents.name };
+  return { id, name: contents.name, manifestId: contents.manifestId, updated: false, visibility };
 }
 // d~end(+server_publish)
 
@@ -536,7 +563,8 @@ export function createServer(options: ServerOptions): http.Server {
             .map((app) => ({
               id: app.id,
               name: app.name,
-              url: `${siteOrigin}/a/${app.id}`,
+              owner: app.owner,
+              url: `${siteOrigin}/${app.owner}/${app.manifestId}`,
               card: resolveCard(app),
               description: appDescription(appContract(app.id)),
             })),
@@ -554,7 +582,7 @@ export function createServer(options: ServerOptions): http.Server {
       if (method === "POST" && url.pathname === "/api/signup") {
         const body = JSON.parse((await readBody(req)).toString("utf-8") || "{}") as { username?: unknown; password?: unknown };
         if (!isValidUsername(body.username)) {
-          return sendJson(res, 400, { error: "Username must be 3-32 lowercase letters, digits, or _." });
+          return sendJson(res, 400, { error: "Username must be 3-32 lowercase letters, digits, or _, and not a reserved word." });
         }
         if (typeof body.password !== "string" || body.password.length < PASSWORD_MIN) {
           return sendJson(res, 400, { error: `Password must be at least ${PASSWORD_MIN} characters.` });
@@ -593,10 +621,12 @@ export function createServer(options: ServerOptions): http.Server {
             .map((app) => ({
               id: app.id,
               name: app.name,
-              url: `${siteOrigin}/a/${app.id}`,
+              url: `${siteOrigin}/${app.owner}/${app.manifestId}`,
               card: resolveCard(app),
               description: appDescription(appContract(app.id)),
               visibility: appVisibility(app),
+              claps: store.clapCount(app.id),
+              ...(app.hidden ? { hidden: true } : {}),
             })),
         );
       }
@@ -611,11 +641,12 @@ export function createServer(options: ServerOptions): http.Server {
         }
         try {
           const published = publishApp(appsRoot, store, user.username, egg, mode);
-          return sendJson(res, 201, {
+          return sendJson(res, published.updated ? 200 : 201, {
             id: published.id,
             name: published.name,
-            url: `${siteOrigin}/a/${published.id}`,
-            visibility: mode,
+            url: `${siteOrigin}/${user.username}/${published.manifestId}`,
+            visibility: published.visibility,
+            ...(published.updated ? { updated: true } : {}),
           });
         } catch (error) {
           return sendJson(res, 400, { error: String((error as { message?: string })?.message || error) });
@@ -623,24 +654,18 @@ export function createServer(options: ServerOptions): http.Server {
       }
 
       const updateMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)$/.exec(url.pathname);
-      if (method === "PUT" && updateMatch) {
+      // d~start(+server_claps_route, :server.claps)
+      const clapMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)\/clap$/.exec(url.pathname);
+      if (method === "POST" && clapMatch) {
         const user = session(req);
         if (!user) return sendJson(res, 401, { error: "Sign in first." });
-        const id = updateMatch[1];
-        const existing = store.getApp(id);
-        if (!existing || existing.owner !== user.username) return sendJson(res, 404, { error: "Unknown application." });
-        const egg = await readBody(req);
-        try {
-          const updated = updateApp(appsRoot, store, user.username, id, egg);
-          return sendJson(res, 200, {
-            id: updated.id,
-            name: updated.name,
-            url: `${siteOrigin}/a/${id}`,
-          });
-        } catch (error) {
-          return sendJson(res, 400, { error: String((error as { message?: string })?.message || error) });
-        }
+        const id = clapMatch[1];
+        const app = store.getApp(id);
+        if (!app || !canSeeApp(app, user)) return sendJson(res, 404, { error: "Unknown application." });
+        return sendJson(res, 200, store.toggleClap(id, user.username));
       }
+      // d~end(+server_claps_route)
+
       // d~start(+server_moderation_route, :server.moderation)
       const hideMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)\/hide$/.exec(url.pathname);
       if (method === "POST" && hideMatch) {
@@ -749,18 +774,26 @@ export function createServer(options: ServerOptions): http.Server {
         return sendJson(res, 200, { state });
       }
       const appMatch = /^\/a\/([a-z0-9][a-z0-9-]*)$/.exec(url.pathname);
-      if (method === "GET" && appMatch) {
-        const id = appMatch[1];
-        const appMeta = store.getApp(id);
-        if (!appMeta) return siteNotFound();
+      const addressMatch = /^\/([a-zA-Z0-9_-]{3,32})\/([a-z0-9][a-z0-9-]{0,47})$/.exec(url.pathname);
+      if (method === "GET" && (appMatch || (addressMatch && !RESERVED_USERNAMES.has(addressMatch[1])))) {
         const userForApp = session(req);
-        if (!canSeeApp(appMeta, userForApp)) {
-          return siteNotFound();
+        let appMeta: AppMeta | undefined;
+        if (appMatch) {
+          appMeta = store.getApp(appMatch[1]);
+          if (!appMeta || !canSeeApp(appMeta, userForApp)) return siteNotFound();
+          res.writeHead(302, { Location: `/${appMeta.owner}/${appMeta.manifestId}` });
+          res.end();
+          return;
         }
-        // d~start(+server_app_page, :server.homepage_state)
+        appMeta = store.getAppByAddress(addressMatch![1], addressMatch![2]);
+        if (!appMeta || !canSeeApp(appMeta, userForApp)) return siteNotFound();
+        const id = appMeta.id;
+        // d~start(+server_app_page, :server.homepage_state, :server.makers, :server.posts, :server.claps)
         const origin = appOrigin(id);
         const frame = `<iframe id="app" class="frame" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allowfullscreen allow="display-capture; microphone" style="flex:1;min-height:0;width:100%;border:0"></iframe>`;
         const accessQuery = needsAccessToken(appMeta) ? `?__access=${encodeURIComponent(signAccessToken(id, secret))}` : "";
+        const clapCount = store.clapCount(id);
+        const clapped = userForApp ? store.hasClapped(id, userForApp.username) : false;
         const rawCapabilities = userForApp ? store.getCapabilities(userForApp.username, id) : { granted: [], denied: [] };
         const capStore = {
           granted: [...new Set(rawCapabilities.granted.filter(isCapability))],
@@ -786,7 +819,7 @@ let connectQuery = ${JSON.stringify(connectQuery)};
 const accessQuery = ${JSON.stringify(accessQuery)};
 const connectOrigins = ${JSON.stringify(appOrigins)};
 const capabilityPhrases = {"capture.screen":"record your screen","capture.mic":"use your microphone","capture.audio.system":"hear your computer's audio","storage.persist":"keep saved files",connect:"use other websites"};
-let permissionQueue = Promise.resolve();
+${curatorHideScript()}${clapScript()}let permissionQueue = Promise.resolve();
 const tabKey = "homestead:progress:" + id;
 function readTabState() {
   try {
@@ -988,7 +1021,7 @@ const host = {
 };
 const permissionsButton = document.getElementById("permissions");
 if (permissionsButton) permissionsButton.addEventListener("click", openPermissions);
-${curatorHideScript()}async function start() {
+async function start() {
   const data = anonymous ? { rows: anonRows } : await fetch("/api/apps/" + id + "/capabilities").then((r) => r.json());
   const unresolved = (data.rows || []).filter((row) => row.declared && !row.granted && !row.denied);
   let changed = false;
@@ -1024,12 +1057,18 @@ start().catch((error) => console.error(String(error)));
 </script>`;
         const script = appScript;
         const user = userForApp;
+        const mentionedBy = POSTS.filter((candidate) => candidate.app === `${appMeta.owner}/${appMeta.manifestId}`);
+        const backlink = mentionedBy.length
+          ? `<p class="rivet-note">Rivet wrote about this: ${mentionedBy.map((candidate) => `<a href="/posts/${candidate.slug}">${escapeHtml(candidate.title)}</a>`).join(", ")}</p>`
+          : "";
         const bar = `<header class="bar">
   <a class="home-link" href="/">← Arcade</a>
   <span class="app-name">${appMeta.name.replace(/[<>&]/g, "")}</span>
   <span class="badge">Hosted</span>
+  <a class="app-by" href="/by/${escapeHtml(appMeta.owner)}">by ${escapeHtml(appMeta.owner)}</a>
   ${user ? `<button id="permissions" class="permissions" type="button" title="Permissions">🔑</button>` : ""}
   ${hideControl(user, Boolean(appMeta.hidden))}
+  ${clapControl(user, clapCount, clapped)}
   ${user ? `<span class="who">${user.username}</span>` : `<a class="keep-progress" href="/signin?next=${encodeURIComponent(`/a/${id}`)}">Sign in to keep your progress</a>`}
 </header>`;
         const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${appMeta.name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>
@@ -1040,9 +1079,15 @@ body{display:flex;flex-direction:column}
 .keep-progress{margin-left:auto;font-size:12px;color:var(--accent)}
 .hide-app{padding:2px 10px;font-family:inherit;font-size:12px;color:var(--muted);background:transparent;border:1px solid var(--border-soft);border-radius:8px;cursor:pointer}
 .hide-app:hover{color:var(--danger);border-color:var(--danger)}
+.clap,.clap-count{padding:2px 10px;font-family:inherit;font-size:12px;color:var(--muted);background:transparent;border:1px solid var(--border-soft);border-radius:999px}
+.clap{cursor:pointer}
+.clap:hover,.clap[aria-pressed="true"]{color:var(--ink);border-color:var(--accent)}
+.clap-count{border-color:transparent}
 .hidden-note{margin:0;padding:.6rem 14px;background:#2a1f0b;color:#f0b72f;font-size:.85rem;border-bottom:1px solid var(--border)}
+.rivet-note{margin:0;padding:.5rem 14px;background:#0d1f33;color:#9cc7ff;font-size:.82rem;border-bottom:1px solid var(--border)}
+.rivet-note a{color:#9cc7ff}
 iframe{display:block}
-</style></head><body>${bar}${hiddenNotice(Boolean(appMeta.hidden))}${frame}${script}</body></html>`;
+</style></head><body>${bar}${backlink}${hiddenNotice(Boolean(appMeta.hidden))}${frame}${script}</body></html>`;
         const htmlBody = html;
         const pageCsp = cspWithInlineScripts(
           `default-src 'none'; script-src 'self'; connect-src 'self'; frame-src ${origin}; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'`,
@@ -1075,14 +1120,39 @@ iframe{display:block}
       }
 
       // d~start(+server_post_page, :server.posts)
+      const postPageHeaders = {
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'self'",
+        "X-Content-Type-Options": "nosniff",
+      };
+      if (method === "GET" && url.pathname === "/posts") {
+        res.writeHead(200, postPageHeaders);
+        res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The blog — geekandrobot</title><link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/site.css"></head><body>
+${siteHeader(session(req))}
+<main class="post-page posts-index">
+  <h1>From the blog</h1>
+  ${renderPostList(POSTS)}
+</main>
+</body></html>`);
+        return;
+      }
       const post = POSTS.find((candidate) => url.pathname === `/posts/${candidate.slug}`);
       if (method === "GET" && post) {
-        res.writeHead(200, {
-          "Content-Type": "text/html; charset=utf-8",
-          "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'self'",
-          "X-Content-Type-Options": "nosniff",
-        });
-        res.end(renderPost(post, session(req)));
+        let appCard = "";
+        if (post.app) {
+          const slash = post.app.indexOf("/");
+          const owner = slash > 0 ? post.app.slice(0, slash) : "";
+          const manifestId = slash > 0 ? post.app.slice(slash + 1) : "";
+          const app = owner && manifestId ? store.getAppByAddress(owner, manifestId) : undefined;
+          if (app && isListed(app)) {
+            const card = resolveCard(app);
+            const description = appDescription(appContract(app.id));
+            appCard = `<a class="post-app-card" href="/${encodeURIComponent(owner)}/${encodeURIComponent(manifestId)}"><span class="app-emoji">${escapeHtml(card.emoji)}</span><span class="post-app-meta"><strong>${escapeHtml(card.title || app.name)}</strong>${description ? `<span class="app-description">${escapeHtml(description)}</span>` : ""}</span><span class="play-label">Play</span></a>`;
+          }
+        }
+        res.writeHead(200, postPageHeaders);
+        res.end(renderPost(post, session(req), appCard));
         return;
       }
       // d~end(+server_post_page)
@@ -1102,7 +1172,7 @@ ${siteHeader(session(req))}
     <h1>Play something</h1>
     <p class="post-meta">Built with Homestead</p>
   </div>
-  <ul id="public-apps"><li>Loading apps…</li></ul>
+  <ul id="public-apps" class="app-grid"><li>Loading apps…</li></ul>
 </main>
 <section class="blog-preview">
   <h2>From the blog</h2>
@@ -1153,61 +1223,102 @@ ${siteHeader(null)}
         return;
       }
 
+      // d~start(+server_make, :server.make)
       if (method === "GET" && url.pathname === "/homestead") {
+        res.writeHead(302, { Location: "/make" });
+        res.end();
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/make") {
+        const makeUser = session(req);
+        const signedOutSection = `<section id="signed-out">
+    <p><a class="button" href="/signin?next=/make">Sign in to publish</a></p>
+  </section>`;
+        const signedInSection = `<section id="signed-in">
+    <p>Signed in as <strong id="who"></strong></p>
+    <form id="publish-form" class="sheet"><h2>Publish an egg</h2>
+      <p class="form-note">An egg is your app's <code>.egg</code> file, exported from Homestead. Publishing the same app again updates it in place. Be kind. Do not publish spam, malware, or apps that collect data about visitors.</p>
+      <input id="publish-file" type="file" accept=".egg" />
+      <label for="publish-mode">Visibility</label>
+      <select id="publish-mode">
+        <option value="public">Public — listed on geekandrobot</option>
+        <option value="link">Private link — anyone with the link</option>
+        <option value="private">Private only — only you</option>
+      </select>
+      <button type="submit">Publish</button>
+    </form>
+    <div id="publish-result" class="publish-result" hidden></div>
+    <h2>Your apps</h2>
+    <ul id="apps"></ul>
+    <dialog id="capabilities-dialog">
+      <h2 id="capabilities-title">Permissions</h2>
+      <div id="capabilities-list"></div>
+      <button id="capabilities-close" type="button">Close</button>
+    </dialog>
+  </section>`;
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
           "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'self'",
           "X-Content-Type-Options": "nosniff",
         });
-        res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Homestead — geekandrobot</title><link rel="stylesheet" href="/theme.css">
+        res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Make an app — geekandrobot</title><link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/site.css"></head><body>
-${siteHeader(session(req))}
-<h1>Homestead</h1>
-<section id="download">
-  <h2>Download Homestead</h2>
-  <p>Install the desktop app from GitHub Releases.</p>
-  <ul id="releases"></ul>
-  <p><a href="https://github.com/monarchwadia/homestead/releases" target="_blank" rel="noopener">All versions on GitHub →</a></p>
-</section>
-<section id="signed-out">
-  <form id="signup-form" class="sheet"><h2>Create account</h2>
-    <p class="form-note">Usernames are public, and a lost password cannot be reset. Be kind, and do not publish spam, malware, or apps that collect data about visitors.</p>
-    <input id="signup-username" placeholder="username" autocomplete="username" />
-    <input id="signup-password" type="password" placeholder="password" autocomplete="new-password" />
-    <button type="submit">Sign up</button>
-  </form>
-  <form id="login-form" class="sheet"><h2>Sign in</h2>
-    <input id="login-username" placeholder="username" autocomplete="username" />
-    <input id="login-password" type="password" placeholder="password" autocomplete="current-password" />
-    <button type="submit">Sign in</button>
-  </form>
-</section>
-<section id="signed-in" hidden>
-  <p>Signed in as <strong id="who"></strong></p>
-  <form id="publish-form" class="sheet"><h2>Publish an egg</h2>
-    <p class="form-note">Be kind. Do not publish spam, malware, or apps that collect data about visitors.</p>
-    <input id="publish-file" type="file" accept=".egg" />
-    <label for="publish-mode">Visibility</label>
-    <select id="publish-mode">
-      <option value="public">Public — listed on geekandrobot</option>
-      <option value="link">Private link — anyone with the link</option>
-      <option value="private">Private only — only you</option>
-    </select>
-    <button type="submit">Publish</button>
-  </form>
-  <h2>Your apps</h2>
-  <ul id="apps"></ul>
-</section>
-<dialog id="capabilities-dialog">
-  <h2 id="capabilities-title">Permissions</h2>
-  <div id="capabilities-list"></div>
-  <button id="capabilities-close" type="button">Close</button>
-</dialog>
-<p id="message"></p>
+${siteHeader(makeUser)}
+<main class="make-page">
+  <h1>Make an app</h1>
+  <p class="tagline">Build a small app with your own AI, then put it here for people to play.</p>
+  <ol class="make-steps">
+    <li><strong>Get Homestead.</strong> Download the desktop app below and open it.</li>
+    <li><strong>Build with your AI.</strong> Click New app, open it, and tell your helper what to build.</li>
+    <li><strong>Publish your app.</strong> Export your app's <code>.egg</code> file from Homestead and upload it here.</li>
+  </ol>
+  <p class="phone-note">Homestead needs a computer to build and publish apps.</p>
+  <section id="download">
+    <h2>Download Homestead</h2>
+    <ul id="releases"><li>Loading releases…</li></ul>
+    <p><a href="https://github.com/monarchwadia/homestead/releases" target="_blank" rel="noopener">All versions on GitHub →</a></p>
+  </section>
+  ${makeUser ? signedInSection : signedOutSection}
+  <p id="message"></p>
+</main>
 <script src="/site.js"></script>
 </body></html>`);
         return;
       }
+
+      // d~end(+server_make)
+
+      // d~start(+server_makers, :server.makers)
+      const makerMatch = /^\/by\/([a-zA-Z0-9_-]{3,32})$/.exec(url.pathname);
+      if (method === "GET" && makerMatch) {
+        const owner = makerMatch[1];
+        if (!store.getUserHash(owner)) return siteNotFound();
+        const apps = store.listApps()
+          .filter((app) => app.owner === owner && isListed(app))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+        const cards = apps.map((app) => {
+          const card = resolveCard(app);
+          const description = appDescription(appContract(app.id));
+          return `<li class="app-card" style="color:${card.textColor};background:${card.bgColor};border-color:${card.borderColor}"><a class="app-card-link" href="/${encodeURIComponent(owner)}/${encodeURIComponent(app.manifestId)}"><span class="app-emoji">${escapeHtml(card.emoji)}</span><strong>${escapeHtml(card.title || app.name)}</strong>${description ? `<p class="app-description">${escapeHtml(description)}</p>` : ""}<span class="play-label">Play</span></a></li>`;
+        }).join("");
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; frame-ancestors 'self'",
+          "X-Content-Type-Options": "nosniff",
+        });
+        res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(owner)} — geekandrobot</title><link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/site.css"></head><body>
+${siteHeader(session(req))}
+<main class="post-page maker-page">
+  <h1>${escapeHtml(owner)}</h1>
+  <p class="post-meta">Apps by ${escapeHtml(owner)}</p>
+  ${apps.length ? `<ul class="app-grid">${cards}</ul>` : "<p>No public apps yet.</p>"}
+</main>
+</body></html>`);
+        return;
+      }
+      // d~end(+server_makers)
 
       if (method === "GET" && url.pathname === "/player.js") {
         const file = path.join(import.meta.dirname, "..", "player", "player.js");

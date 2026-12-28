@@ -102,7 +102,7 @@ async function main() {
     const published = await call("POST", "/api/apps", makeEgg(), { cookie });
     const info = JSON.parse(published.body.toString());
     const appOrigin = `http://${info.id}.uprising.localhost:${PORT}`;
-    output.webHome = await runPage(info.id, appOrigin, `/a/${info.id}`);
+    output.webHome = await runPage(info.id, appOrigin, new URL(info.url).pathname);
     const afterHome = await call("GET", `/api/apps/${info.id}/state`, undefined, { cookie });
     output.homeStatePersisted = JSON.parse(afterHome.body.toString()).state.count === 7;
   } catch (error) {
