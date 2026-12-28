@@ -50,10 +50,14 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function waitFor<T>(label: string, fn: () => Promise<T | undefined | false>, timeout = 10000): Promise<T> {
+async function waitFor<T>(label: string, fn: () => Promise<T | undefined | false>, timeout = 5000): Promise<T> {
   const start = Date.now();
   while (Date.now() - start < timeout) {
-    const value = await fn();
+    const remaining = timeout - (Date.now() - start);
+    const value = await Promise.race([
+      fn(),
+      sleep(remaining).then(() => { throw new Error(`Timed out waiting for ${label}`); }),
+    ]);
     if (value) return value;
     await sleep(150);
   }
@@ -358,6 +362,42 @@ homestead.onReady(() => {
     const savedB = await call("GET", `/api/apps/${counterB.id}/state`, undefined, { cookie });
     result.accountWinsSaved = JSON.parse(savedB.body.toString()).state;
     accountWin.destroy();
+
+    const hideEgg = packArchive([
+      { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: "hide-me", name: "Hide Me" })) },
+      { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: "hide-me", name: "Hide Me" })) },
+      { path: "app/index.html", type: "file", data: Buffer.from("<h1 id=\"hide-me\">hide me</h1>") },
+    ]);
+    const hideTarget = JSON.parse((await call("POST", "/api/apps", hideEgg, { cookie })).body.toString()) as { id: string };
+    const visitorHide = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "hide-visitor" } });
+    await visitorHide.loadURL(`${SITE_ORIGIN}/a/${hideTarget.id}`);
+    result.hideButtonForVisitor = await visitorHide.webContents.executeJavaScript('Boolean(document.getElementById("hide-app"))');
+    visitorHide.destroy();
+    const curatorWin = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "curator" } });
+    await curatorWin.loadURL(`${SITE_ORIGIN}/signin`);
+    await submitForm(curatorWin, "signup", "monarchwadia", "password123");
+    await waitFor("curator signup returns to arcade", () => curatorWin.webContents.executeJavaScript('location.pathname === "/"'));
+    await curatorWin.loadURL(`${SITE_ORIGIN}/a/${hideTarget.id}`);
+    await waitFor("curator hide control", () => curatorWin.webContents.executeJavaScript('Boolean(document.getElementById("hide-app"))'));
+    result.hideButtonForCurator = await curatorWin.webContents.executeJavaScript('Boolean(document.getElementById("hide-app"))');
+    await curatorWin.webContents.executeJavaScript('window.confirm = () => true; window.alert = (message) => { document.body.dataset.hideError = String(message); }; document.getElementById("hide-app").click(); true');
+    await waitFor("curator returns to arcade after hiding", () => curatorWin.webContents.executeJavaScript('location.pathname === "/" ? true : document.body.dataset.hideError ? Promise.reject(new Error("hide failed: " + document.body.dataset.hideError)) : false'), 10000);
+    await waitFor("hidden app leaves arcade", () => curatorWin.webContents.executeJavaScript('!document.getElementById("public-apps").textContent.includes("Hide Me")'));
+    result.curatorAfterHidePath = await curatorWin.webContents.executeJavaScript("location.pathname");
+    result.curatorHiddenFromArcade = await curatorWin.webContents.executeJavaScript('!document.getElementById("public-apps").textContent.includes("Hide Me")');
+    curatorWin.destroy();
+    const ownerHide = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "hide-owner" } });
+    session.fromPartition("hide-owner");
+    await ownerHide.loadURL(`${SITE_ORIGIN}/signin`);
+    await submitForm(ownerHide, "login", "alice", "password123");
+    await waitFor("owner login returns to arcade", () => ownerHide.webContents.executeJavaScript('location.pathname === "/"'));
+    await ownerHide.loadURL(`${SITE_ORIGIN}/a/${hideTarget.id}`);
+    result.ownerSeesHiddenNotice = await ownerHide.webContents.executeJavaScript('document.body.innerText.includes("hidden from the arcade")');
+    ownerHide.destroy();
+    const hiddenVisitor = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "hide-after" } });
+    await hiddenVisitor.loadURL(`${SITE_ORIGIN}/a/${hideTarget.id}`);
+    result.visitorHiddenPageText = await hiddenVisitor.webContents.executeJavaScript("document.body.innerText");
+    hiddenVisitor.destroy();
 
     const anon = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "anon" } });
     await anon.loadURL(`${SITE_ORIGIN}/a/${connectInfo.id}`);

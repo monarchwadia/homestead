@@ -65,6 +65,12 @@ test("server: a published app saves on the homepage and resolves permissions", {
       tabProgressCopyRemoved?: boolean;
       accountWinsCount?: string;
       accountWinsSaved?: Record<string, unknown>;
+      hideButtonForCurator?: boolean;
+      hideButtonForVisitor?: boolean;
+      curatorAfterHidePath?: string;
+      curatorHiddenFromArcade?: boolean;
+      ownerSeesHiddenNotice?: boolean;
+      visitorHiddenPageText?: string;
       signupError?: string;
       signupName?: string;
       signupMessage?: string;
@@ -111,6 +117,12 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.equal(result.tabProgressCopyRemoved, true);
     assert.equal(result.accountWinsCount, "5");
     assert.deepEqual(result.accountWinsSaved, { count: 5 });
+    assert.equal(result.hideButtonForCurator, true);
+    assert.equal(result.hideButtonForVisitor, false);
+    assert.equal(result.curatorAfterHidePath, "/");
+    assert.equal(result.curatorHiddenFromArcade, true);
+    assert.equal(result.ownerSeesHiddenNotice, true);
+    assert.match(result.visitorHiddenPageText ?? "", /Back to the arcade/);
     assert.match(result.signupError ?? "", /at least 8 characters/);
     assert.equal(result.signupName, "bob");
     assert.equal(result.signupMessage, "Account created.");

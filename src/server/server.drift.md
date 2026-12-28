@@ -9,7 +9,10 @@ before this rule still sign in. Passwords are stored as a salted scrypt hash; th
 password is never stored or returned. Signup returns a JWT session and sets an
 HttpOnly cookie scoped to the site origin. Login returns a token for a correct
 username and password and rejects a wrong one. A JWT is signed with HMAC-SHA256
-and the server rejects an invalid, expired, or tampered token.
+and the server rejects an invalid, expired, or tampered token. The signup form
+says usernames are public and a lost password cannot be reset, and shows: Be
+kind, and do not publish spam, malware, or apps that collect data about
+visitors.
 
 ## publish
 
@@ -21,7 +24,9 @@ other top-level entries are discarded), assigns a unique id, keeps a valid card
 from the manifest, and returns the app's URL. The owner can replace the app's contents with
 `PUT /api/apps/<id>`; a non-owner receives the same 404 as an absent app, and an
 unauthenticated request is 401. The id and URL stay the same, and a
-rejected egg leaves the existing app and listing unchanged.
+rejected egg leaves the existing app and listing unchanged. The publish form
+shows: Be kind. Do not publish spam, malware, or apps that collect data about
+visitors.
 
 ## serving
 
@@ -156,6 +161,21 @@ sign-in form, and the message area, using `/site.js`. An already signed-in
 visitor is redirected to the safe return address. The return address is the
 `next` query value when it is a path on this site, otherwise `/`. After a
 successful sign-up or sign-in from `/signin`, the page returns to that address.
+
+## moderation
+
+The curator is one account, `monarchwadia`, held as a constant in the server
+code. The server decides whether the signed-in viewer is the curator and renders
+the control; page scripts never compare the username. A game page shows a Hide
+control only to the curator, except when the app is already hidden. Pressing Hide
+asks for confirmation, calls `POST /api/apps/<id>/hide`, and returns to the
+arcade. The hide endpoint requires a session and returns 401 without one, 403 to
+any account other than the curator, 404 for an unknown app, and 200 with
+`{"ok": true, "hidden": true}` otherwise; hiding an already hidden app is
+accepted. A hidden app leaves `/api/explore`, and on `/a/<id>` and its app
+origin it answers 404 as if absent to everyone except its owner, who sees a
+notice that the app is hidden from the arcade and can still play it. Replacing
+the app's contents keeps it hidden.
 
 ## homepage
 

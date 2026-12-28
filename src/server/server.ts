@@ -107,6 +107,53 @@ function appVisibility(meta: AppMeta): Visibility {
   return meta.visibility === "link" || meta.visibility === "private" ? meta.visibility : "public";
 }
 
+// d~start(+server_moderation, :server.moderation)
+const CURATOR = "monarchwadia";
+
+export function isCurator(user: { username: string } | null): boolean {
+  return user?.username === CURATOR;
+}
+
+function isListed(app: AppMeta): boolean {
+  return Boolean(app.owner) && appVisibility(app) === "public" && !app.hidden;
+}
+
+function canSeeApp(app: AppMeta, user: { username: string } | null): boolean {
+  if (appVisibility(app) === "private" && user?.username !== app.owner) return false;
+  if (app.hidden && user?.username !== app.owner) return false;
+  return true;
+}
+
+function needsAccessToken(app: AppMeta): boolean {
+  return appVisibility(app) === "private" || Boolean(app.hidden);
+}
+
+function hideControl(user: { username: string } | null, hidden: boolean): string {
+  return isCurator(user) && !hidden
+    ? `<button id="hide-app" class="hide-app" type="button" title="Hide from the arcade">Hide</button>`
+    : "";
+}
+
+function hiddenNotice(hidden: boolean): string {
+  return hidden ? `<p class="hidden-note">This app is hidden from the arcade. Only you can see it.</p>` : "";
+}
+
+function curatorHideScript(): string {
+  return `const hideButton = document.getElementById("hide-app");
+if (hideButton) hideButton.addEventListener("click", async () => {
+  if (!window.confirm("Hide this app from the arcade? Its owner will still see it, and visitors will not.")) return;
+  try {
+    const response = await fetch("/api/apps/" + id + "/hide", { method: "POST" });
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "Could not hide this app.");
+    window.location.href = "/";
+  } catch (error) {
+    window.alert(String(error && error.message ? error.message : error));
+  }
+});
+`;
+}
+// d~end(+server_moderation)
+
 type ServerOptions = {
   dataDir: string;
   siteHost: string;
@@ -413,7 +460,7 @@ export function createServer(options: ServerOptions): http.Server {
         if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || method !== "GET") return sendJson(res, 404, { error: "Not found." });
         const originMeta = store.getApp(id);
         if (!originMeta) return sendJson(res, 404, { error: "Not found." });
-        const isPrivateOrigin = appVisibility(originMeta) === "private";
+        const isPrivateOrigin = needsAccessToken(originMeta);
         let privateCookie = "";
         if (isPrivateOrigin) {
           const supplied = url.searchParams.get("__access") ?? parseCookies(req.headers.cookie).__access ?? "";
@@ -484,7 +531,7 @@ export function createServer(options: ServerOptions): http.Server {
           res,
           200,
           list
-            .filter((app) => app.owner && appVisibility(app) === "public")
+            .filter(isListed)
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
             .map((app) => ({
               id: app.id,
@@ -594,6 +641,19 @@ export function createServer(options: ServerOptions): http.Server {
           return sendJson(res, 400, { error: String((error as { message?: string })?.message || error) });
         }
       }
+      // d~start(+server_moderation_route, :server.moderation)
+      const hideMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)\/hide$/.exec(url.pathname);
+      if (method === "POST" && hideMatch) {
+        const user = session(req);
+        if (!user) return sendJson(res, 401, { error: "Sign in first." });
+        if (!isCurator(user)) return sendJson(res, 403, { error: "Only the curator can hide apps." });
+        const id = hideMatch[1];
+        if (!store.getApp(id)) return sendJson(res, 404, { error: "Unknown application." });
+        store.hideApp(id);
+        return sendJson(res, 200, { ok: true, hidden: true });
+      }
+      // d~end(+server_moderation_route)
+
       // d~start(+server_delete, :server.delete)
       if (method === "DELETE" && updateMatch) {
         const user = session(req);
@@ -694,13 +754,13 @@ export function createServer(options: ServerOptions): http.Server {
         const appMeta = store.getApp(id);
         if (!appMeta) return siteNotFound();
         const userForApp = session(req);
-        if (appVisibility(appMeta) === "private" && userForApp?.username !== appMeta.owner) {
+        if (!canSeeApp(appMeta, userForApp)) {
           return siteNotFound();
         }
         // d~start(+server_app_page, :server.homepage_state)
         const origin = appOrigin(id);
         const frame = `<iframe id="app" class="frame" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allowfullscreen allow="display-capture; microphone" style="flex:1;min-height:0;width:100%;border:0"></iframe>`;
-        const accessQuery = appVisibility(appMeta) === "private" ? `?__access=${encodeURIComponent(signAccessToken(id, secret))}` : "";
+        const accessQuery = needsAccessToken(appMeta) ? `?__access=${encodeURIComponent(signAccessToken(id, secret))}` : "";
         const rawCapabilities = userForApp ? store.getCapabilities(userForApp.username, id) : { granted: [], denied: [] };
         const capStore = {
           granted: [...new Set(rawCapabilities.granted.filter(isCapability))],
@@ -928,7 +988,7 @@ const host = {
 };
 const permissionsButton = document.getElementById("permissions");
 if (permissionsButton) permissionsButton.addEventListener("click", openPermissions);
-async function start() {
+${curatorHideScript()}async function start() {
   const data = anonymous ? { rows: anonRows } : await fetch("/api/apps/" + id + "/capabilities").then((r) => r.json());
   const unresolved = (data.rows || []).filter((row) => row.declared && !row.granted && !row.denied);
   let changed = false;
@@ -969,6 +1029,7 @@ start().catch((error) => console.error(String(error)));
   <span class="app-name">${appMeta.name.replace(/[<>&]/g, "")}</span>
   <span class="badge">Hosted</span>
   ${user ? `<button id="permissions" class="permissions" type="button" title="Permissions">🔑</button>` : ""}
+  ${hideControl(user, Boolean(appMeta.hidden))}
   ${user ? `<span class="who">${user.username}</span>` : `<a class="keep-progress" href="/signin?next=${encodeURIComponent(`/a/${id}`)}">Sign in to keep your progress</a>`}
 </header>`;
         const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${appMeta.name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>
@@ -977,8 +1038,11 @@ body{display:flex;flex-direction:column}
 .app-name{font-weight:600}
 .who{margin-left:auto;font-size:12px;color:var(--muted)}
 .keep-progress{margin-left:auto;font-size:12px;color:var(--accent)}
+.hide-app{padding:2px 10px;font-family:inherit;font-size:12px;color:var(--muted);background:transparent;border:1px solid var(--border-soft);border-radius:8px;cursor:pointer}
+.hide-app:hover{color:var(--danger);border-color:var(--danger)}
+.hidden-note{margin:0;padding:.6rem 14px;background:#2a1f0b;color:#f0b72f;font-size:.85rem;border-bottom:1px solid var(--border)}
 iframe{display:block}
-</style></head><body>${bar}${frame}${script}</body></html>`;
+</style></head><body>${bar}${hiddenNotice(Boolean(appMeta.hidden))}${frame}${script}</body></html>`;
         const htmlBody = html;
         const pageCsp = cspWithInlineScripts(
           `default-src 'none'; script-src 'self'; connect-src 'self'; frame-src ${origin}; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'`,
@@ -1071,6 +1135,7 @@ ${siteHeader(null)}
   <p class="post-meta">Play and read without an account. Sign in to keep progress and publish apps.</p>
   <section id="signed-out">
     <form id="signup-form" class="sheet"><h2>Create account</h2>
+      <p class="form-note">Usernames are public, and a lost password cannot be reset. Be kind, and do not publish spam, malware, or apps that collect data about visitors.</p>
       <input id="signup-username" placeholder="username" autocomplete="username" />
       <input id="signup-password" type="password" placeholder="password" autocomplete="new-password" />
       <button type="submit">Sign up</button>
@@ -1106,6 +1171,7 @@ ${siteHeader(session(req))}
 </section>
 <section id="signed-out">
   <form id="signup-form" class="sheet"><h2>Create account</h2>
+    <p class="form-note">Usernames are public, and a lost password cannot be reset. Be kind, and do not publish spam, malware, or apps that collect data about visitors.</p>
     <input id="signup-username" placeholder="username" autocomplete="username" />
     <input id="signup-password" type="password" placeholder="password" autocomplete="new-password" />
     <button type="submit">Sign up</button>
@@ -1119,6 +1185,7 @@ ${siteHeader(session(req))}
 <section id="signed-in" hidden>
   <p>Signed in as <strong id="who"></strong></p>
   <form id="publish-form" class="sheet"><h2>Publish an egg</h2>
+    <p class="form-note">Be kind. Do not publish spam, malware, or apps that collect data about visitors.</p>
     <input id="publish-file" type="file" accept=".egg" />
     <label for="publish-mode">Visibility</label>
     <select id="publish-mode">

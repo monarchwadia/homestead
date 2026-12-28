@@ -62,15 +62,16 @@
     <spec id="sandbox.recording_indicator" hash="7c31f4b25b00d7309c0ec17027b42ebaa29cd930" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.webrtc" hash="53a2293520951990dc6ea8e7b9c207d94050aeb7" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.write_file" hash="8a396eec0b6b5fda2fbc7bb53641c6e9e5098543" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
-    <spec id="server.accounts" hash="47c72a0f5f1e6768a56f5c47fe6371e5515f11b2" filepath="src/server/server.drift.md" line="0"></spec>
+    <spec id="server.accounts" hash="eb9eed829367062476c8b34972bb8165e654ac51" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.database" hash="f0075d3c7b71dc416cb750dd5cf44a564199b2b1" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.delete" hash="9bceb7aee990ebc04e9e9e189c499ff0d843c73d" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.entrypoint" hash="e5af5dec95f6729b598f585f87b1691639d80ba2" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage" hash="1254cae28c012572d103a17d8902ed62e565ca2e" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage_capabilities" hash="dac02bba88e8f3066740d5920f67fe1858c8018f" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage_state" hash="89bdbe825a54eb612401fa500d705b63c6389012" filepath="src/server/server.drift.md" line="0"></spec>
+    <spec id="server.moderation" hash="baec2c0d2ad5885e0935a5b8f7b5a3e3da750fc9" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.posts" hash="9d4d6b1806626f1f9d717cd68413f9bd6fe506b4" filepath="src/server/server.drift.md" line="0"></spec>
-    <spec id="server.publish" hash="ab93c5ce0d34b23fecd231b63f686d20be23d0e8" filepath="src/server/server.drift.md" line="0"></spec>
+    <spec id="server.publish" hash="102fce1c63d79772f97f7e323dbb48f2f5c567af" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.releases" hash="edb12e4228a2dbe91b9319914b8707f8494cdfc3" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.serving" hash="6e947bc4aab4b3055c8158e5b5b83ec95fe71a7f" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.signin" hash="2eeb411ac2ac387f512b92cf6e20d56b97748a5a" filepath="src/server/server.drift.md" line="0"></spec>
@@ -217,25 +218,28 @@
     <marker id="screenshot_app_host" hash="ac47cfb511af2f6a3fc359cc19a7e9f51f0a7002" filepath="src/app/app.ts" line="223" endline="242"></marker>
     <marker id="server_accounts" hash="b18962b0fdd7b4ab77c2576f989f1f9fa9f63079" filepath="src/server/server.ts" line="44" endline="104"></marker>
     <marker id="server_accounts_test" hash="30d3b5f87624bac34708a4b759810d5c54d0f522" filepath="src/server/server.test.ts" line="15" endline="36"></marker>
-    <marker id="server_app_page" hash="35d64f1e7ad9598f5488851f30bb9c7b2c7f52d3" filepath="src/server/server.ts" line="700" endline="993"></marker>
-    <marker id="server_browser_test" hash="d78327b8a98fcd8be4f9107ddd8db7f55d577cce" filepath="test/integration/server-browser.integration.ts" line="9" endline="131"></marker>
-    <marker id="server_capabilities_test" hash="fe68232cd855ff1870950e0f4291ae0e2323c48f" filepath="src/server/server.test.ts" line="276" endline="332"></marker>
-    <marker id="server_database" hash="b6360bbb30b1498d831fab4db2c72098032e0f10" filepath="src/server/database.ts" line="1" endline="234"></marker>
+    <marker id="server_app_page" hash="f4344cb068a147fa39f6139890cda7c7bedc92b1" filepath="src/server/server.ts" line="760" endline="1057"></marker>
+    <marker id="server_browser_test" hash="214c252e5044522d0a4f52057d4d26292168d459" filepath="test/integration/server-browser.integration.ts" line="9" endline="143"></marker>
+    <marker id="server_capabilities_test" hash="fe68232cd855ff1870950e0f4291ae0e2323c48f" filepath="src/server/server.test.ts" line="341" endline="397"></marker>
+    <marker id="server_database" hash="82fed7dc8c8036085f32884ebe2b4b4c868ee877" filepath="src/server/database.ts" line="1" endline="243"></marker>
     <marker id="server_database_migrations_test" hash="ad10a400543a9996ac7d8c54873473df1e231958" filepath="src/server/database.test.ts" line="9" endline="46"></marker>
-    <marker id="server_database_test" hash="e6812960430c2cab476cb40aa5a5df59caf371fd" filepath="src/server/server.test.ts" line="468" endline="528"></marker>
-    <marker id="server_delete" hash="cff8883bdf10f865df3cae481718400fb466f7c5" filepath="src/server/server.ts" line="597" endline="613"></marker>
-    <marker id="server_delete_test" hash="e935f35cab614b381763f92818d76efb329d5780" filepath="src/server/server.test.ts" line="361" endline="410"></marker>
+    <marker id="server_database_test" hash="e6812960430c2cab476cb40aa5a5df59caf371fd" filepath="src/server/server.test.ts" line="533" endline="593"></marker>
+    <marker id="server_delete" hash="cff8883bdf10f865df3cae481718400fb466f7c5" filepath="src/server/server.ts" line="657" endline="673"></marker>
+    <marker id="server_delete_test" hash="e935f35cab614b381763f92818d76efb329d5780" filepath="src/server/server.test.ts" line="426" endline="475"></marker>
     <marker id="server_entrypoint" hash="4b85d58bcc80fefaa69cd939c834910c6b371986" filepath="src/server/main.ts" line="18" endline="88"></marker>
     <marker id="server_entrypoint_test" hash="2953e56623ada46a454e604814ab795841ea6fd6" filepath="src/server/main.test.ts" line="5" endline="59"></marker>
-    <marker id="server_post_page" hash="d9a925f05b3d64fc99d19408b12432bb178d8b3b" filepath="src/server/server.ts" line="1013" endline="1024"></marker>
+    <marker id="server_moderation" hash="b92cae22ba651928fdf45508ad737b47c70fa516" filepath="src/server/server.ts" line="110" endline="155"></marker>
+    <marker id="server_moderation_route" hash="0dde1aed6af0b6b7f442a8c1fc7575f92c4e65e9" filepath="src/server/server.ts" line="644" endline="655"></marker>
+    <marker id="server_moderation_test" hash="e70293186155e2f7605230fd28e699f906ae9b7b" filepath="src/server/server.test.ts" line="275" endline="338"></marker>
+    <marker id="server_post_page" hash="d9a925f05b3d64fc99d19408b12432bb178d8b3b" filepath="src/server/server.ts" line="1077" endline="1088"></marker>
     <marker id="server_posts" hash="6882192e0801f9425843b80084ac5c7b933977d4" filepath="src/server/posts.ts" line="3" endline="61"></marker>
     <marker id="server_posts_test" hash="996125f4c4e1a57892e3bbbf73c4987da92dd283" filepath="src/server/posts.test.ts" line="17" endline="124"></marker>
-    <marker id="server_publish" hash="2e4458292d38cada1ca60118dea8b2230d2c7cc8" filepath="src/server/server.ts" line="153" endline="253"></marker>
+    <marker id="server_publish" hash="2e4458292d38cada1ca60118dea8b2230d2c7cc8" filepath="src/server/server.ts" line="200" endline="300"></marker>
     <marker id="server_publish_test" hash="58224c860f8b22c2172837aa31f8e5a5883d8c46" filepath="src/server/server.test.ts" line="38" endline="197"></marker>
-    <marker id="server_releases_test" hash="83b2fb1452148be49a2625d0c0d137875a26f80f" filepath="src/server/server.test.ts" line="334" endline="359"></marker>
-    <marker id="server_serving" hash="00f9e0acb57968012b69c55ec4b25b511ae5fcd9" filepath="src/server/server.ts" line="341" endline="1161"></marker>
+    <marker id="server_releases_test" hash="83b2fb1452148be49a2625d0c0d137875a26f80f" filepath="src/server/server.test.ts" line="399" endline="424"></marker>
+    <marker id="server_serving" hash="884baf71a29817be631f2ad883a7738a048318da" filepath="src/server/server.ts" line="388" endline="1228"></marker>
     <marker id="server_site_test" hash="ade06e94f04452ddb8f47fe1f79b6ebb4d01792b" filepath="src/server/server.test.ts" line="199" endline="273"></marker>
-    <marker id="server_visibility_test" hash="6dd42463c274deff6c66c24747e695eb64ab60c8" filepath="src/server/server.test.ts" line="412" endline="466"></marker>
+    <marker id="server_visibility_test" hash="6dd42463c274deff6c66c24747e695eb64ab60c8" filepath="src/server/server.test.ts" line="477" endline="531"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="37" endline="79"></marker>
     <marker id="site_chrome" hash="0e61d1b987b1c8729288d37408fd1fb1101aa4d6" filepath="src/server/site.ts" line="1" endline="20"></marker>
@@ -419,6 +423,11 @@
     <edge from="server_delete_test" to="server.delete"></edge>
     <edge from="server_entrypoint" to="server.entrypoint"></edge>
     <edge from="server_entrypoint_test" to="server.entrypoint"></edge>
+    <edge from="server_moderation" to="server.moderation"></edge>
+    <edge from="server_moderation_route" to="server.moderation"></edge>
+    <edge from="server_moderation_test" to="server.accounts"></edge>
+    <edge from="server_moderation_test" to="server.moderation"></edge>
+    <edge from="server_moderation_test" to="server.publish"></edge>
     <edge from="server_post_page" to="server.posts"></edge>
     <edge from="server_posts" to="server.posts"></edge>
     <edge from="server_posts_test" to="server.posts"></edge>

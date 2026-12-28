@@ -13,6 +13,7 @@ export type AppMeta = {
   createdAt: string;
   card?: AppCard;
   visibility?: Visibility;
+  hidden?: boolean;
 };
 
 export type CapabilityRecord = { granted: string[]; denied: string[] };
@@ -24,6 +25,7 @@ export type Store = {
   getApp(id: string): AppMeta | undefined;
   putApp(meta: AppMeta): void;
   deleteApp(id: string): void;
+  hideApp(id: string): void;
   getState(username: string, id: string): Record<string, unknown>;
   putState(username: string, id: string, state: Record<string, unknown>): void;
   getCapabilities(username: string, id: string): CapabilityRecord;
@@ -134,6 +136,9 @@ const MIGRATIONS: Migration[] = [
     `);
     importLegacy(db, dataDir);
   },
+  (db) => {
+    db.exec("ALTER TABLE apps ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0");
+  },
 ];
 
 export function openDatabase(dataDir: string, migrations: Migration[] = MIGRATIONS): Store {
@@ -165,6 +170,7 @@ export function openDatabase(dataDir: string, migrations: Migration[] = MIGRATIO
     createdAt: String(row.created_at),
     ...(typeof row.card_json === "string" ? { card: JSON.parse(row.card_json) as AppCard } : {}),
     ...(row.visibility === "link" || row.visibility === "private" ? { visibility: row.visibility } : {}),
+    ...(row.hidden === 1 ? { hidden: true } : {}),
   });
 
   return {
@@ -184,10 +190,10 @@ export function openDatabase(dataDir: string, migrations: Migration[] = MIGRATIO
     },
     putApp(meta) {
       db.prepare(
-        `INSERT INTO apps (id, name, owner, created_at, card_json, visibility) VALUES (?, ?, ?, ?, ?, ?)
+        `INSERT INTO apps (id, name, owner, created_at, card_json, visibility, hidden) VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET name = excluded.name, owner = excluded.owner, created_at = excluded.created_at,
-           card_json = excluded.card_json, visibility = excluded.visibility`,
-      ).run(meta.id, meta.name, meta.owner, meta.createdAt, meta.card ? JSON.stringify(meta.card) : null, meta.visibility ?? "public");
+           card_json = excluded.card_json, visibility = excluded.visibility, hidden = excluded.hidden`,
+      ).run(meta.id, meta.name, meta.owner, meta.createdAt, meta.card ? JSON.stringify(meta.card) : null, meta.visibility ?? "public", meta.hidden ? 1 : 0);
     },
     deleteApp(id) {
       db.exec("BEGIN");
@@ -200,6 +206,9 @@ export function openDatabase(dataDir: string, migrations: Migration[] = MIGRATIO
         db.exec("ROLLBACK");
         throw error;
       }
+    },
+    hideApp(id) {
+      db.prepare("UPDATE apps SET hidden = 1 WHERE id = ?").run(id);
     },
     getState(username, id) {
       const row = db.prepare("SELECT state_json FROM states WHERE username = ? AND app_id = ?").get(username, id) as { state_json?: string } | undefined;

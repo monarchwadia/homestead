@@ -272,6 +272,71 @@ test("home is an arcade first with a shared header, blog below, and friendly mis
 });
 // d~end(+server_site_test)
 
+// d~start(+server_moderation_test, :server.moderation, :server.publish, :server.accounts)
+test("the curator can hide an app without removing it for its owner", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
+  const { server, port } = await start(dir);
+  try {
+    const site = "geekandrobot.localhost";
+    const signup = async (username: string) => {
+      const response = await call(port, site, "POST", "/api/signup", JSON.stringify({ username, password: "password123" }), { "content-type": "application/json" });
+      return String(response.headers["set-cookie"] ?? "").split(";")[0];
+    };
+    const alice = await signup("alice");
+    const curator = await signup("monarchwadia");
+    const published = await call(port, site, "POST", "/api/apps", egg(), { cookie: alice });
+    const id = (JSON.parse(published.body.toString()) as { id: string }).id;
+    const appHost = `${id}.uprising.localhost`;
+
+    const signedOutPage = await call(port, site, "GET", `/a/${id}`);
+    assert.doesNotMatch(signedOutPage.body.toString(), /id="hide-app"/);
+    assert.doesNotMatch(signedOutPage.body.toString(), /monarchwadia/);
+    const curatorPage = await call(port, site, "GET", `/a/${id}`, undefined, { cookie: curator });
+    assert.match(curatorPage.body.toString(), /id="hide-app"/);
+    const ownerPage = await call(port, site, "GET", `/a/${id}`, undefined, { cookie: alice });
+    assert.doesNotMatch(ownerPage.body.toString(), /id="hide-app"/);
+
+    assert.equal((await call(port, site, "POST", `/api/apps/${id}/hide`)).status, 401);
+    assert.equal((await call(port, site, "POST", `/api/apps/${id}/hide`, undefined, { cookie: alice })).status, 403);
+    assert.equal((await call(port, site, "POST", `/api/apps/nope/hide`, undefined, { cookie: curator })).status, 404);
+    const hidden = await call(port, site, "POST", `/api/apps/${id}/hide`, undefined, { cookie: curator });
+    assert.equal(hidden.status, 200);
+    assert.deepEqual(JSON.parse(hidden.body.toString()), { ok: true, hidden: true });
+    assert.equal((await call(port, site, "POST", `/api/apps/${id}/hide`, undefined, { cookie: curator })).status, 200);
+
+    const explore = JSON.parse((await call(port, site, "GET", "/api/explore")).body.toString()) as Array<{ id: string }>;
+    assert.equal(explore.some((app) => app.id === id), false);
+    const hiddenVisitor = await call(port, site, "GET", `/a/${id}`);
+    assert.equal(hiddenVisitor.status, 404);
+    assert.match(hiddenVisitor.body.toString(), /Back to the arcade/);
+    assert.equal((await call(port, appHost, "GET", "/index.html")).status, 404);
+    assert.equal((await call(port, site, "GET", `/a/${id}`, undefined, { cookie: curator })).status, 404);
+
+    const ownerHidden = await call(port, site, "GET", `/a/${id}`, undefined, { cookie: alice });
+    assert.equal(ownerHidden.status, 200);
+    assert.match(ownerHidden.body.toString(), /hidden from the arcade/);
+    const token = /__access=([^"&]+)/.exec(ownerHidden.body.toString());
+    assert.ok(token, "the owner's page should carry an access token");
+    assert.equal((await call(port, appHost, "GET", `/index.html?__access=${token[1]}`)).status, 200);
+
+    assert.equal((await call(port, site, "PUT", `/api/apps/${id}`, egg(), { cookie: alice })).status, 200);
+    assert.equal((await call(port, site, "GET", `/a/${id}`)).status, 404);
+    assert.equal((await call(port, site, "GET", `/a/${id}`, undefined, { cookie: alice })).status, 200);
+
+    const signin = await call(port, site, "GET", "/signin");
+    assert.match(signin.body.toString(), /Usernames are public/);
+    assert.match(signin.body.toString(), /lost password cannot be reset/);
+    assert.match(signin.body.toString(), /do not publish spam, malware, or apps that collect data about visitors/);
+    const homestead = await call(port, site, "GET", "/homestead");
+    assert.match(homestead.body.toString(), /Usernames are public/);
+    assert.match(homestead.body.toString(), /Be kind\. Do not publish spam, malware, or apps that collect data about visitors\./);
+  } finally {
+    await closeServer(server);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+// d~end(+server_moderation_test)
+
 
 // d~start(+server_capabilities_test, :server.homepage_capabilities)
 
