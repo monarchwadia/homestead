@@ -25,7 +25,9 @@ rejected egg leaves the existing app and listing unchanged.
 
 ## serving
 
-On the site origin, `/a/<id>` serves the app page. Every site page sends
+On the site origin, `/a/<id>` serves the app page. The page has a viewport and a
+bar with `← Arcade` linking to `/`, the app name, the Hosted badge, and a
+Permissions control only when the viewer is signed in. Every site page sends
 `frame-ancestors 'self'`. The app page sets `frame-src` to the app origin and
 plays the app through the shared player. On `<id>.<app-domain>`, the server
 serves the app's files from its own storage only when the app exists in the app
@@ -40,7 +42,10 @@ origins without an account. A signed-in app with any declared capability not yet
 or temporarily granted opens a preflight permissions sheet before the app
 loads; the app loads only after the viewer answers each unresolved capability. An HTML file that loads
 `homestead://sdk/sdk.js` has that address rewritten to the same-origin
-`/__sdk.js`, which serves the SDK.
+`/__sdk.js`, which serves the SDK. The permission sheet says what the app wants
+in plain words, such as “wants to use your microphone.” A missing app, unknown
+article, or unknown site address returns 404 as a friendly HTML page with the
+shared header and a link to `/`; `/api/` requests still return JSON.
 
 ## homepage_state
 
@@ -127,24 +132,40 @@ the app, its saved data, and its permissions are removed for everyone and cannot
 be brought back. Cancelling changes nothing, and the page reports a failed
 delete instead of removing the row.
 
+## site_chrome
+
+Every site page declares a viewport so a phone lays the site out at device
+width. Every site page except a game page shares one header: a brand link to
+`/` with the site icon, and navigation to the pages that exist. The navigation
+holds Arcade (`/`), Homestead (`/homestead`), and either Sign in (`/signin`) when
+signed out or the signed-in username.
+
+## signin
+
+`GET /signin` serves the sign-in page with the shared header, a sign-up form, a
+sign-in form, and the message area, using `/site.js`. An already signed-in
+visitor is redirected to the safe return address. The return address is the
+`next` query value when it is a path on this site, otherwise `/`. After a
+successful sign-up or sign-in from `/signin`, the page returns to that address.
+
 ## homepage
 
-`GET /` serves the public page: the geekandrobot name, the slogan "Documenting
-the renaissance", a public list of published apps as the main view, and a
-de-emphasized blog rail on the left containing static posts and the release
-list in chronological order. On narrow screens the blog rail moves above the app list and is further
-de-emphasized. The page links to `/homestead` and GitHub; `GET /api/explore`
-lists published apps publicly. The app list says so when no apps are published
-or when the list cannot load. Each page's script runs without errors for a
-signed-in and a signed-out visitor, and touches only the parts that page has.
-`GET /homestead` serves the Homestead page with the
-signup and login forms, the publish form, the user's app list, and the download
-links; `/a/<id>` links back to `/homestead`. The pages use `/site.js` plus
-`/site.css`. The page sends
-`frame-ancestors 'self'` and a CSP allowing only its own scripts, styles and
-connect calls. `GET /api/apps` requires a session and returns only the signed-in
-user's apps, each with `id`, `name`, and `url`. An unauthenticated request is
-401. A signed-in user's name appears on `/a/<id>`.
+`GET /` serves the public arcade: the shared header, the slogan "Documenting
+the renaissance", a "Play something" section first, and "From the blog" below.
+The public app list is newest first. Each app card is one link holding the
+app's emoji, title, description when set, and a Play label, in the app's card
+colors. "From the blog" lists the three newest posts, newest first. The page
+links to `/homestead` and GitHub; `GET /api/explore` lists published apps
+publicly, newest first. The app list says so when no apps are published or when
+the list cannot load. `GET /homestead` serves the Homestead page with the shared
+header, the signup and login forms, the publish form, the user's app list, and
+the download links. The pages use `/site.js` plus `/site.css`. Each page's
+script runs without errors for a signed-in and a signed-out visitor, and touches
+only the parts that page has. The page sends `frame-ancestors 'self'` and a CSP
+allowing only its own scripts, styles and connect calls. `GET /api/apps`
+requires a session and returns only the signed-in user's apps, each with `id`,
+`name`, and `url`. An unauthenticated request is 401. A signed-in user's name
+appears on `/a/<id>`.
 
 ## posts
 
@@ -152,10 +173,10 @@ A post is a dated article kept in the source tree, with a slug, a title, a
 publish date, and plain-text paragraphs. `GET /posts/<slug>` serves one post to
 anyone, as a page with its title, byline, date, and every paragraph, and a link
 back to `/`. Post text is escaped, so it cannot add markup to the page. The page
-runs no scripts: its CSP allows only the site's own styles and images and sends
-`frame-ancestors 'self'`. An unknown slug is 404. The blog rail on `/` lists
-every post, newest first, with its date, its title linked to its page, and its
-first paragraph.
+uses the shared header and runs no scripts: its CSP allows only the site's own
+styles and images and sends `frame-ancestors 'self'`. An unknown slug is 404.
+"From the blog" on `/` lists the three newest posts, newest first, with each
+post's date, title linked to its page, and first paragraph.
 
 ## releases
 

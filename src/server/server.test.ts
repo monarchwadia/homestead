@@ -196,6 +196,82 @@ test("publish requires a session, strips data, and serves the app on its origin"
 });
 // d~end(+server_publish_test)
 
+// d~start(+server_site_test, :server.site_chrome, :server.signin, :server.homepage, :server.serving, :server.posts)
+test("home is an arcade first with a shared header, blog below, and friendly missing pages", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
+  const { server, port } = await start(dir);
+  try {
+    const site = "geekandrobot.localhost";
+    const signup = await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" });
+    const cookie = String(signup.headers["set-cookie"] ?? "").split(";")[0];
+    const makeEgg = (name: string, capabilities: string[] = []) => packArchive([
+      { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: name.toLowerCase(), name })) },
+      { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: name.toLowerCase(), name, capabilities })) },
+      { path: "app/index.html", type: "file", data: Buffer.from("<h1>hi</h1>") },
+    ]);
+    const first = JSON.parse((await call(port, site, "POST", "/api/apps", makeEgg("First"), { cookie })).body.toString()) as { id: string };
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const second = JSON.parse((await call(port, site, "POST", "/api/apps", makeEgg("Second"), { cookie })).body.toString()) as { id: string };
+
+    const root = await call(port, site, "GET", "/");
+    const home = root.body.toString();
+    assert.equal(root.status, 200);
+    assert.match(home, /<meta name="viewport"/);
+    assert.match(home, /Play something/);
+    assert.match(home, /From the blog/);
+    assert.doesNotMatch(home, /Available apps/);
+    assert.doesNotMatch(home, /id="releases"/);
+    assert.ok(home.indexOf("Play something") < home.indexOf("From the blog"));
+    assert.ok(home.indexOf("Play something") < home.indexOf('id="public-apps"'));
+    assert.match(home, /site-head/);
+    assert.match(home, /href="\/signin"/);
+    assert.match(home, /href="\/homestead"/);
+
+    const explore = JSON.parse((await call(port, site, "GET", "/api/explore")).body.toString()) as Array<{ id: string }>;
+    assert.deepEqual(explore.map((app) => app.id), [second.id, first.id]);
+
+    for (const path of ["/nope", "/posts/nope", "/a/nope"]) {
+      const missing = await call(port, site, "GET", path);
+      assert.equal(missing.status, 404, path);
+      assert.match(String(missing.headers["content-type"]), /text\/html/, path);
+      assert.match(missing.body.toString(), /Back to the arcade/, path);
+      assert.match(missing.body.toString(), /site-head/, path);
+      assert.equal(JSON.parse(missing.body.toString().startsWith("{") ? missing.body.toString() : "null"), null, path);
+    }
+    assert.match(String((await call(port, site, "GET", "/api/nope")).headers["content-type"]), /json/);
+
+    const signin = await call(port, site, "GET", "/signin");
+    assert.equal(signin.status, 200);
+    assert.match(signin.body.toString(), /<meta name="viewport"/);
+    assert.match(signin.body.toString(), /id="signup-form"/);
+    assert.match(signin.body.toString(), /id="login-form"/);
+    assert.match(signin.body.toString(), /site-head/);
+    assert.equal((await call(port, site, "GET", "/signin?next=/a/first")).status, 200);
+
+    const signedIn = await call(port, site, "GET", "/signin?next=/a/first", undefined, { cookie });
+    assert.equal(signedIn.status, 302);
+    assert.equal(signedIn.headers.location, "/a/first");
+    const unsafe = await call(port, site, "GET", "/signin?next=%2F%2Fevil.example", undefined, { cookie });
+    assert.equal(unsafe.status, 302);
+    assert.equal(unsafe.headers.location, "/");
+
+    const appPage = await call(port, site, "GET", `/a/${first.id}`);
+    assert.match(appPage.body.toString(), /<meta name="viewport"/);
+    assert.match(appPage.body.toString(), />← Arcade</);
+    assert.match(appPage.body.toString(), /href="\/"/);
+    assert.doesNotMatch(appPage.body.toString(), /id="permissions"/);
+
+    const mic = JSON.parse((await call(port, site, "POST", "/api/apps", makeEgg("Mic", ["capture.mic"]), { cookie })).body.toString()) as { id: string };
+    const micPage = await call(port, site, "GET", `/a/${mic.id}`);
+    assert.match(micPage.body.toString(), /use your microphone/);
+    assert.doesNotMatch(micPage.body.toString(), /wants to microphone/);
+  } finally {
+    await closeServer(server);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+// d~end(+server_site_test)
+
 
 // d~start(+server_capabilities_test, :server.homepage_capabilities)
 

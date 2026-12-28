@@ -86,6 +86,35 @@ async function openCapabilities(app) {
   if (!dialog.open) dialog.showModal();
 }
 
+/** One link filling the whole arcade card, with an emoji, title, description, and Play label. */
+function publicCard(app) {
+  const row = document.createElement("li");
+  const card = app.card || {
+    title: app.name, emoji: "🏡", textColor: "#e6edf3", bgColor: "#161b22", borderColor: "#30363d",
+  };
+  row.className = "app-card";
+  row.style.color = card.textColor;
+  row.style.background = card.bgColor;
+  row.style.borderColor = card.borderColor;
+  const link = document.createElement("a");
+  link.className = "app-card-link";
+  link.href = app.url;
+  const emoji = document.createElement("span");
+  emoji.className = "app-emoji";
+  emoji.textContent = card.emoji;
+  const title = document.createElement("strong");
+  title.textContent = card.title || app.name;
+  const description = document.createElement("p");
+  description.className = "app-description";
+  description.textContent = app.description || "";
+  const play = document.createElement("span");
+  play.className = "play-label";
+  play.textContent = "Play";
+  link.append(emoji, title, description, play);
+  row.append(link);
+  return row;
+}
+
 /** The card every app list shows: emoji, linked title, and description, in the app's colors. */
 function appCard(app) {
   const row = document.createElement("li");
@@ -151,6 +180,13 @@ async function refresh() {
   }
 }
 
+const returnTo = document.body.dataset.return || "";
+function afterAuth() {
+  if (!returnTo) return false;
+  window.location.assign(returnTo);
+  return true;
+}
+
 if ($("signup-form")) $("signup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
@@ -159,6 +195,7 @@ if ($("signup-form")) $("signup-form").addEventListener("submit", async (event) 
       body: JSON.stringify({ username: $("signup-username").value, password: $("signup-password").value }),
     });
     show("Account created.");
+    if (afterAuth()) return;
     await refresh();
   } catch (error) {
     show(error.message);
@@ -173,6 +210,7 @@ if ($("login-form")) $("login-form").addEventListener("submit", async (event) =>
       body: JSON.stringify({ username: $("login-username").value, password: $("login-password").value }),
     });
     show("Signed in.");
+    if (afterAuth()) return;
     await refresh();
   } catch (error) {
     show(error.message);
@@ -207,12 +245,7 @@ async function loadPublicApps() {
   try {
     const apps = await api("/api/explore");
     if (!apps.length) return note("No apps published yet.");
-    list.replaceChildren(...apps.map((app) => {
-      const { row, parts } = appCard(app);
-      row.className = "app-card";
-      row.append(...parts);
-      return row;
-    }));
+    list.replaceChildren(...apps.map(publicCard));
   } catch {
     note("Could not load the apps. Reload the page to try again.");
   }

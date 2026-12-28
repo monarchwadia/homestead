@@ -1,3 +1,5 @@
+import { escapeHtml, siteHeader } from "./site.ts";
+
 // d~start(+server_posts, :server.posts)
 export interface Post {
   slug: string;
@@ -22,14 +24,6 @@ export const POSTS: Post[] = [
   },
 ];
 
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
 function dateHtml(date: string): string {
   const label = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
     year: "numeric",
@@ -40,14 +34,11 @@ function dateHtml(date: string): string {
   return `<time datetime="${escapeHtml(date)}">${label}</time>`;
 }
 
-export function renderPost(post: Post): string {
+export function renderPost(post: Post, user: { username: string } | null = null): string {
   const title = escapeHtml(post.title);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} — geekandrobot</title><link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/site.css"></head><body>
-<header class="tray-head">
-  <img class="mark" src="/icon.png" alt="" aria-hidden="true" />
-  <nav class="site-nav"><a href="/">← geekandrobot</a></nav>
-</header>
+${siteHeader(user)}
 <main class="post post-page">
   <h1>${title}</h1>
   <p class="post-meta">By Rivet, a robot · ${dateHtml(post.date)}</p>
@@ -56,9 +47,10 @@ export function renderPost(post: Post): string {
 </body></html>`;
 }
 
-export function renderPostList(posts: Post[]): string {
+export function renderPostList(posts: Post[], limit = posts.length): string {
   return [...posts]
     .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, limit)
     .map((post) => `<article class="post">
       <h2><a href="/posts/${escapeHtml(post.slug)}">${escapeHtml(post.title)}</a></h2>
       <p class="post-meta">By Rivet · ${dateHtml(post.date)}</p>

@@ -101,9 +101,22 @@ async function sitePages(result: Record<string, unknown>): Promise<void> {
   result.frontApps = await settled(front, "public-apps");
   result.frontAppHref = await front.webContents.executeJavaScript('document.querySelector("#public-apps a")?.getAttribute("href") ?? null');
   result.frontReleases = await settled(front, "releases");
+  result.frontHeading = await front.webContents.executeJavaScript('document.querySelector(".arcade h1")?.textContent ?? ""');
+  result.frontOrder = await front.webContents.executeJavaScript('document.body.innerText.indexOf("Play something") < document.body.innerText.indexOf("From the blog")');
+  result.frontWholeCard = await front.webContents.executeJavaScript('document.querySelector("#public-apps .app-card > a.app-card-link")?.textContent ?? ""');
+  result.frontViewport = await front.webContents.executeJavaScript('Boolean(document.querySelector("meta[name=viewport]"))');
   front.destroy();
 
+  const phone = new BrowserWindow({ show: false, width: 390, height: 700, webPreferences: { partition: "phone-front" } });
+  await phone.loadURL(`${SITE_ORIGIN}/`);
+  await phone.webContents.executeJavaScript(`new Promise((resolve) => { const list = document.getElementById("public-apps"); const done = () => !list.textContent.startsWith("Loading"); if (done()) resolve(true); else setTimeout(() => resolve(true), 1500); })`);
+  result.phoneWidth = await phone.webContents.executeJavaScript("window.innerWidth");
+  result.phoneOverflow = await phone.webContents.executeJavaScript("document.documentElement.scrollWidth > window.innerWidth + 1");
+  result.phoneOrder = await phone.webContents.executeJavaScript('document.getElementById("public-apps").getBoundingClientRect().top < document.querySelector(".blog-preview").getBoundingClientRect().top');
+  phone.destroy();
+
   const signup = await open("signup", "/homestead");
+  result.homesteadReleases = await settled(signup, "releases");
   await submitForm(signup, "signup", "bob", "short");
   result.signupError = await settled(signup, "message");
   await submitForm(signup, "signup", "bob", "password123");
@@ -139,6 +152,19 @@ async function sitePages(result: Record<string, unknown>): Promise<void> {
   await submitForm(login, "login", "bob", "password123");
   result.loginName = await settled(login, "who");
   login.destroy();
+
+  const signin = await open("signin-return", "/signin?next=/");
+  await submitForm(signin, "login", "bob", "password123");
+  await waitFor("signin return to the arcade", () => signin.webContents.executeJavaScript('location.pathname === "/"'));
+  result.signinPath = await signin.webContents.executeJavaScript("location.pathname");
+  result.signinHeaderName = await signin.webContents.executeJavaScript('document.querySelector(".site-head .who")?.textContent ?? ""');
+  signin.destroy();
+
+  const unsafe = await open("signin-unsafe", "/signin?next=//evil.example");
+  await submitForm(unsafe, "login", "bob", "password123");
+  await waitFor("unsafe return goes to the arcade", () => unsafe.webContents.executeJavaScript('location.pathname === "/"'));
+  result.signinUnsafePath = await unsafe.webContents.executeJavaScript("location.pathname");
+  unsafe.destroy();
   result.siteErrors = errors;
 }
 
@@ -208,6 +234,7 @@ homestead.onReady(async () => {
     const home = new BrowserWindow({ show: false, width: 900, height: 700 });
     await home.loadURL(`${SITE_ORIGIN}/a/${info.id}`);
     await waitFor("preflight dialog", () => home.webContents.executeJavaScript('Boolean(Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Deny once"))'));
+    result.preflightWording = await home.webContents.executeJavaScript('document.body.innerText.includes("wants to use your microphone")');
     await home.webContents.executeJavaScript('Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Deny once").click(); true');
     await home.webContents.executeJavaScript('window.confirm = () => true; true');
     const homeFrame = await waitFor("homepage app frame", async () => {

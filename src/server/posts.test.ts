@@ -55,6 +55,7 @@ test("a signed-out reader can open the first article and read all of it", async 
     assert.match(page.body, /<time datetime="2026-12-28">December 28, 2026<\/time>/);
     assert.match(page.body, /broke some code at work/);
     assert.match(page.body, /might even try it\./);
+    assert.match(page.body, /site-head/);
     assert.match(page.body, /href="\/"/);
   });
 });
@@ -70,28 +71,39 @@ test("a post page runs no scripts and cannot be framed by another site", async (
   });
 });
 
-test("an unknown, empty, or escaping slug is 404", async () => {
+test("an unknown, empty, or escaping slug is a friendly 404 page", async () => {
   await withServer(async (port) => {
     for (const slug of ["nope", "", "constructor", "..%2fserver.ts", "the-man-who-broke-the-code/extra"]) {
-      assert.equal((await get(port, `/posts/${slug}`)).status, 404, slug);
+      const missing = await get(port, `/posts/${slug}`);
+      assert.equal(missing.status, 404, slug);
+      assert.match(missing.body, /Back to the arcade/, slug);
     }
   });
 });
 
-test("the front page links every post", async () => {
+test("the front page shows the blog below the arcade and lists the three newest posts", async () => {
   await withServer(async (port) => {
     const home = await get(port, "/");
-    for (const post of POSTS) assert.ok(home.body.includes(`href="/posts/${post.slug}"`), post.slug);
+    assert.match(home.body, /<meta name="viewport"/);
+    assert.match(home.body, /Play something/);
+    assert.match(home.body, /From the blog/);
+    assert.ok(home.body.indexOf("Play something") < home.body.indexOf("From the blog"));
+    for (const post of POSTS.slice(0, 3)) assert.ok(home.body.includes(`href="/posts/${post.slug}"`), post.slug);
     assert.match(home.body, /The Man Who Broke the Code/);
   });
 });
 
-test("the post list runs newest first and shows only each first paragraph", () => {
+test("the post list runs newest first, shows only each first paragraph, and respects a limit", () => {
   const html = renderPostList([older, newer]);
   assert.ok(html.indexOf("/posts/newer") < html.indexOf("/posts/older"));
   assert.match(html, /First\./);
   assert.doesNotMatch(html, /Second\./);
   assert.equal(renderPostList([]), "");
+  const three = renderPostList([older, newer, { ...older, slug: "third", date: "2026-02-02", title: "Third" }, { ...older, slug: "fourth", date: "2026-04-02", title: "Fourth" }], 3);
+  assert.match(three, /\/posts\/fourth/);
+  assert.match(three, /\/posts\/newer/);
+  assert.match(three, /\/posts\/third/);
+  assert.doesNotMatch(three, /\/posts\/older/);
 });
 
 test("post text is escaped in the page and in the list", () => {

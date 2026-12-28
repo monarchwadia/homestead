@@ -15,6 +15,7 @@ import {
 } from "../sandbox/capability.ts";
 import type { Capability } from "../sandbox/capability.ts";
 import { POSTS, renderPost, renderPostList } from "./posts.ts";
+import { escapeHtml, safeNext, siteErrorPage, siteHeader } from "./site.ts";
 import { openDatabase, type AppMeta, type Store, type Visibility } from "./database.ts";
 
 const PASSWORD_MIN = 8;
@@ -397,6 +398,16 @@ export function createServer(options: ServerOptions): http.Server {
       const url = new URL(req.url ?? "/", `http://${host || "localhost"}`);
       const method = req.method ?? "GET";
 
+      const siteNotFound = () => {
+        res.writeHead(404, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'self'",
+          "X-Content-Type-Options": "nosniff",
+        });
+        res.end(siteErrorPage(session(req)));
+      };
+
+
       if (appDomain && host.endsWith(`.${appDomain}`)) {
         const id = host.slice(0, -(appDomain.length + 1));
         if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || method !== "GET") return sendJson(res, 404, { error: "Not found." });
@@ -474,6 +485,7 @@ export function createServer(options: ServerOptions): http.Server {
           200,
           list
             .filter((app) => app.owner && appVisibility(app) === "public")
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
             .map((app) => ({
               id: app.id,
               name: app.name,
@@ -680,10 +692,10 @@ export function createServer(options: ServerOptions): http.Server {
       if (method === "GET" && appMatch) {
         const id = appMatch[1];
         const appMeta = store.getApp(id);
-        if (!appMeta) return sendJson(res, 404, { error: "Unknown application." });
+        if (!appMeta) return siteNotFound();
         const userForApp = session(req);
         if (appVisibility(appMeta) === "private" && userForApp?.username !== appMeta.owner) {
-          return sendJson(res, 404, { error: "Unknown application." });
+          return siteNotFound();
         }
         // d~start(+server_app_page, :server.homepage_state)
         const origin = appOrigin(id);
@@ -713,6 +725,7 @@ const origin = ${JSON.stringify(origin)};
 let connectQuery = ${JSON.stringify(connectQuery)};
 const accessQuery = ${JSON.stringify(accessQuery)};
 const connectOrigins = ${JSON.stringify(appOrigins)};
+const capabilityPhrases = {"capture.screen":"record your screen","capture.mic":"use your microphone","capture.audio.system":"hear your computer's audio","storage.persist":"keep saved files",connect:"use other websites"};
 let permissionQueue = Promise.resolve();
 let state = {};
 try {
@@ -729,7 +742,7 @@ function askPermission(row, origins) {
     heading.textContent = "Allow this app?";
     heading.style.cssText = "margin:0 0 1rem;font-size:1.1rem";
     const line = document.createElement("p");
-    line.textContent = appName + " wants to " + row.label.toLowerCase() + ".";
+    line.textContent = appName + " wants to " + (capabilityPhrases[row.name] || row.label.toLowerCase()) + ".";
     line.style.cssText = "margin:0 0 .5rem;color:#9da7b3;font-size:.9rem";
     const detail = document.createElement("p");
     detail.textContent = row.description;
@@ -925,13 +938,13 @@ start().catch((error) => console.error(String(error)));
         const script = appScript;
         const user = userForApp;
         const bar = `<header class="bar">
-  <a class="home-link" href="/homestead">← Homestead</a>
+  <a class="home-link" href="/">← Arcade</a>
   <span class="app-name">${appMeta.name.replace(/[<>&]/g, "")}</span>
   <span class="badge">Hosted</span>
-  <button id="permissions" class="permissions" type="button" title="Permissions">🔑</button>
+  ${user ? `<button id="permissions" class="permissions" type="button" title="Permissions">🔑</button>` : ""}
   ${user ? `<span class="who">${user.username}</span>` : ""}
 </header>`;
-        const html = `<!doctype html><html><head><meta charset="utf-8"><title>${appMeta.name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>
+        const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${appMeta.name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>
 html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font-family:system-ui,sans-serif}
 body{display:flex;flex-direction:column}
 .app-name{font-weight:600}
@@ -977,7 +990,7 @@ iframe{display:block}
           "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'self'",
           "X-Content-Type-Options": "nosniff",
         });
-        res.end(renderPost(post));
+        res.end(renderPost(post, session(req)));
         return;
       }
       // d~end(+server_post_page)
@@ -988,36 +1001,60 @@ iframe{display:block}
           "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'self'",
           "X-Content-Type-Options": "nosniff",
         });
-        res.end(`<!doctype html><html><head><meta charset="utf-8"><title>geekandrobot — Documenting the renaissance</title><link rel="stylesheet" href="/theme.css">
+        res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>geekandrobot — Documenting the renaissance</title><link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/site.css"></head><body>
-<header class="tray-head">
-  <img class="mark" src="/icon.png" alt="" aria-hidden="true" />
-  <div class="tray-title"><h1>geekandrobot</h1><p class="version">Documenting the renaissance — a magazine and arcade for vibe coders</p></div>
-  <nav class="site-nav"><a href="/homestead">Homestead</a> · <a href="https://github.com/monarchwadia/homestead/releases" target="_blank" rel="noopener">GitHub</a></nav>
-</header>
-<div class="site-layout">
-  <aside class="blog-rail">
-    ${renderPostList(POSTS)}
-    <article class="post">
-      <h2>Documenting the renaissance</h2>
-      <p class="post-meta">Notes from the present</p>
-      <p>A magazine and arcade for vibe coders. This is a place to write down what is being built while it is being built: small tools, strange machines, and the people making them. The writing is done by robots. The reading should be easy.</p>
-      <p>Homestead is the first tool here. It lets a person build small apps with an AI agent, keep them on their own machine, and publish them when they are ready.</p>
-    </article>
-    <article class="post">
-      <h2>Versions</h2>
-      <p class="post-meta">Published as releases ship</p>
-      <ul id="releases"><li>Loading releases…</li></ul>
-      <p><a href="https://github.com/monarchwadia/homestead/releases" target="_blank" rel="noopener">All versions on GitHub →</a></p>
-    </article>
-  </aside>
-  <main class="app-directory">
-    <h2>Available apps</h2>
+${siteHeader(session(req))}
+<p class="tagline">Documenting the renaissance — a magazine and arcade for vibe coders</p>
+<main class="arcade">
+  <div class="section-head">
+    <h1>Play something</h1>
     <p class="post-meta">Built with Homestead</p>
-    <ul id="public-apps"><li>Loading apps…</li></ul>
-  </main>
-</div>
+  </div>
+  <ul id="public-apps"><li>Loading apps…</li></ul>
+</main>
+<section class="blog-preview">
+  <h2>From the blog</h2>
+  ${renderPostList(POSTS, 3)}
+</section>
+<footer class="site-foot"><a href="https://github.com/monarchwadia/homestead/releases" target="_blank" rel="noopener">Homestead on GitHub</a></footer>
 <p id="message"></p>
+<script src="/site.js"></script>
+</body></html>`);
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/signin") {
+        const next = safeNext(url.searchParams.get("next"));
+        if (session(req)) {
+          res.writeHead(302, { Location: next });
+          res.end();
+          return;
+        }
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'self'",
+          "X-Content-Type-Options": "nosniff",
+        });
+        res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in — geekandrobot</title><link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/site.css"></head><body data-return="${escapeHtml(next)}">
+${siteHeader(null)}
+<main class="signin-page">
+  <h1>Sign in</h1>
+  <p class="post-meta">Play and read without an account. Sign in to keep progress and publish apps.</p>
+  <section id="signed-out">
+    <form id="signup-form" class="sheet"><h2>Create account</h2>
+      <input id="signup-username" placeholder="username" autocomplete="username" />
+      <input id="signup-password" type="password" placeholder="password" autocomplete="new-password" />
+      <button type="submit">Sign up</button>
+    </form>
+    <form id="login-form" class="sheet"><h2>Sign in</h2>
+      <input id="login-username" placeholder="username" autocomplete="username" />
+      <input id="login-password" type="password" placeholder="password" autocomplete="current-password" />
+      <button type="submit">Sign in</button>
+    </form>
+  </section>
+  <p id="message"></p>
+</main>
 <script src="/site.js"></script>
 </body></html>`);
         return;
@@ -1029,12 +1066,10 @@ iframe{display:block}
           "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'self'",
           "X-Content-Type-Options": "nosniff",
         });
-        res.end(`<!doctype html><html><head><meta charset="utf-8"><title>Homestead — geekandrobot</title><link rel="stylesheet" href="/theme.css">
+        res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Homestead — geekandrobot</title><link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/site.css"></head><body>
-<header class="tray-head">
-  <img class="mark" src="/icon.png" alt="" aria-hidden="true" />
-  <div class="tray-title"><h1>Homestead</h1><p class="version"><a href="/">← geekandrobot</a></p></div>
-</header>
+${siteHeader(session(req))}
+<h1>Homestead</h1>
 <section id="download">
   <h2>Download Homestead</h2>
   <p>Install the desktop app from GitHub Releases.</p>
@@ -1086,6 +1121,7 @@ iframe{display:block}
         return;
       }
 
+      if (method === "GET" && !url.pathname.startsWith("/api/")) return siteNotFound();
       sendJson(res, 404, { error: "Not found." });
     } catch (error) {
       sendJson(res, 400, { error: String((error as { message?: string })?.message || error) });
