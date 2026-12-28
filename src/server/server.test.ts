@@ -128,7 +128,7 @@ test("publish requires a session, strips data, and serves the app on its origin"
     assert.match(String(app.headers["content-security-policy"]), /frame-ancestors http:\/\/geekandrobot\.localhost/);
     assert.match(String(app.headers["content-security-policy"]), /worker-src 'none'/);
     assert.equal((await call(port, appHost, "GET", "/../data/secret.json")).status, 404);
-    const home = await call(port, site, "GET", `/a/${info.id}`);
+    const home = await call(port, site, "GET", `/a/${info.id}`, undefined, { cookie });
     assert.equal(home.status, 200);
     assert.match(String(home.headers["content-security-policy"]), /frame-src http:\/\/[a-z0-9-]+\.uprising\.localhost/);
     assert.match(String(home.headers["content-security-policy"]), /frame-ancestors 'self'/);
@@ -152,6 +152,24 @@ test("publish requires a session, strips data, and serves the app on its origin"
     const other = await call(port, site, "GET", `/api/apps/${info.id}/state`, undefined, { cookie: otherCookie });
     assert.deepEqual(JSON.parse(other.body.toString()), { state: {} });
     assert.equal((await call(port, site, "GET", "/api/apps/nope/state", undefined, { cookie })).status, 404);
+    assert.equal((await call(port, site, "GET", "/api/apps")).status, 401);
+    const list = await call(port, site, "GET", "/api/apps", undefined, { cookie });
+    assert.equal(list.status, 200);
+    const listed = JSON.parse(list.body.toString());
+    assert.equal(listed.length, 1);
+    assert.equal(listed[0].id, info.id);
+    assert.match(listed[0].url, /\/a\//);
+    assert.match(listed[0].embedUrl, /\/embed\//);
+    const otherList = await call(port, site, "GET", "/api/apps", undefined, { cookie: otherCookie });
+    assert.deepEqual(JSON.parse(otherList.body.toString()), []);
+    const rootPage = await call(port, site, "GET", "/");
+    assert.match(rootPage.body.toString(), /id="signup-form"/);
+    assert.match(rootPage.body.toString(), /id="publish-form"/);
+    assert.match(rootPage.body.toString(), /src="\/site.js"/);
+    assert.equal((await call(port, site, "GET", "/site.js")).status, 200);
+    assert.equal((await call(port, site, "GET", "/site.css")).status, 200);
+    assert.match(home.body.toString(), /alice/);
+    assert.doesNotMatch(embed.body.toString(), /alice/);
   } finally {
     server.close();
     fs.rmSync(dir, { recursive: true, force: true });

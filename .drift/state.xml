@@ -61,6 +61,7 @@
     <spec id="sandbox.write_file" hash="8a396eec0b6b5fda2fbc7bb53641c6e9e5098543" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="server.accounts" hash="5d37f6ecd796a30bf733535f346b2e73d8dc57db" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.embed_save_policy" hash="ce060ee371335ffbcfd0182e13f5589deccb3176" filepath="src/server/server.drift.md" line="0"></spec>
+    <spec id="server.homepage" hash="4e4df83ee3b53191ff637bb73e5ad74701f45d0a" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage_state" hash="874baaf1163c9e8f22dd4337c3ea325628ed9f88" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.publish" hash="63387fc8cf47073fc73d53beeedd92bdfdb21ae3" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.serving" hash="229653b8b5261af18a5488088da05ef117d83668" filepath="src/server/server.drift.md" line="0"></spec>
@@ -141,7 +142,7 @@
     <marker id="confirm_host" hash="72a09ef8061fdd96329a3ef8d64a0072f76bc89b" filepath="src/app/app.ts" line="201" endline="212"></marker>
     <marker id="content_protocol" hash="e9eae0b89e6575e839586194db4e1c4e03335b72" filepath="src/sandbox/protocol.ts" line="33" endline="81"></marker>
     <marker id="contract_desktop_test" hash="16c87ab97853c35837ec52877ecfc99cb81be559" filepath="app-contract/platforms/desktop.integration.ts" line="9" endline="33"></marker>
-    <marker id="contract_probes" hash="7bd81f0eb1f7fe6c378d5356b54a71de78229d7e" filepath="app-contract/fixture/app.js" line="1" endline="236"></marker>
+    <marker id="contract_probes" hash="ee797855cf35d0b6fde86d617d41d3222b1c0380" filepath="app-contract/fixture/app.js" line="1" endline="246"></marker>
     <marker id="contract_web_test" hash="6ad06e4fb0a605fbbc41a3acde6b91108668bca3" filepath="app-contract/platforms/web.integration.ts" line="9" endline="34"></marker>
     <marker id="debug_capture" hash="34d719b8ef649b4b3448530adc2138b88b86ba84" filepath="src/sandbox/debug.ts" line="12" endline="57"></marker>
     <marker id="debug_capture_host" hash="9763b49b1bd491b0dbd6f6509cd3c354ec9485ce" filepath="src/app/app.ts" line="261" endline="297"></marker>
@@ -150,6 +151,7 @@
     <marker id="devcontainer_clipboard_osc52" hash="bbd13b9fef82286190fc308d85a8c920aff98c77" filepath=".devcontainer/devcontainer.json" line="12" endline="16"></marker>
     <marker id="egg_decode" hash="38e0a67ba9a7e5fadac56a27ad5781215501cbed" filepath="src/player/egg.js" line="1" endline="100"></marker>
     <marker id="eval_app_host" hash="b4a38baaa2f313eee27baf7c2c9d391ddd5e545a" filepath="src/app/app.ts" line="243" endline="259"></marker>
+    <marker id="frame_ancestors_test" hash="6d94f36c80a4d8692f692bccf6d4b0390034430f" filepath="test/integration/frame-ancestors.integration.ts" line="8" endline="31"></marker>
     <marker id="harden_session" hash="fd379701b178e793bf98b2e3f8c5e55e37e1dd81" filepath="src/sandbox/security.ts" line="22" endline="41"></marker>
     <marker id="invoke_app_host" hash="71b6d92ef1ada34a9745bde488d7a0e0f5a3ae17" filepath="src/app/app.ts" line="165" endline="189"></marker>
     <marker id="invoke_timeout_test" hash="55797aab3a679b304b1f66ec77ac7e0354453f31" filepath="src/app/app.test.ts" line="169" endline="200"></marker>
@@ -195,10 +197,10 @@
     <marker id="server_accounts" hash="61ad776e3f61a0038d14db8a4b467ff202924748" filepath="src/server/server.ts" line="30" endline="84"></marker>
     <marker id="server_accounts_test" hash="29f8b8bec69e77d5ac5b796d8f6d3627ab6f083b" filepath="src/server/server.test.ts" line="9" endline="25"></marker>
     <marker id="server_browser_test" hash="e1055226f1495dd0b96c51e4a90cd8d91ff3a5e3" filepath="test/integration/server-browser.integration.ts" line="8" endline="50"></marker>
-    <marker id="server_embed_save" hash="f624ec9eb66345d05dc405b016e48a1e1b29da3f" filepath="src/server/server.ts" line="364" endline="428"></marker>
+    <marker id="server_embed_save" hash="f624ec9eb66345d05dc405b016e48a1e1b29da3f" filepath="src/server/server.ts" line="365" endline="429"></marker>
     <marker id="server_publish" hash="3df720949a4606694e1a6ba04e5beb9592792604" filepath="src/server/server.ts" line="142" endline="184"></marker>
-    <marker id="server_publish_test" hash="1ad087c05eb7dca54a13c62a3030b60f2ba64295" filepath="src/server/server.test.ts" line="27" endline="160"></marker>
-    <marker id="server_serving" hash="12a39403707cdeee6fc247345c4a6cada5bcccdf" filepath="src/server/server.ts" line="191" endline="492"></marker>
+    <marker id="server_publish_test" hash="96b3d55451fe4ac726028279c42799288e40dd6e" filepath="src/server/server.test.ts" line="27" endline="178"></marker>
+    <marker id="server_serving" hash="12a39403707cdeee6fc247345c4a6cada5bcccdf" filepath="src/server/server.ts" line="192" endline="493"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="37" endline="79"></marker>
     <marker id="source_picker" hash="0498a3493c0fe5c854a2c080021b35df4b124965" filepath="src/splash/splash.js" line="437" endline="482"></marker>
@@ -291,6 +293,7 @@
     <edge from="devcontainer_clipboard_osc52" to="devcontainer.clipboard_osc52"></edge>
     <edge from="egg_decode" to="web.egg_decode"></edge>
     <edge from="eval_app_host" to="mcp.app_eval"></edge>
+    <edge from="frame_ancestors_test" to="server.serving"></edge>
     <edge from="harden_session" to="sandbox.local_isolation"></edge>
     <edge from="invoke_app_host" to="mcp.app_invoke"></edge>
     <edge from="invoke_timeout_test" to="mcp.app_invoke"></edge>
@@ -358,6 +361,7 @@
     <edge from="server_publish" to="server.publish"></edge>
     <edge from="server_publish_test" to="server.publish"></edge>
     <edge from="server_publish_test" to="server.serving"></edge>
+    <edge from="server_serving" to="server.homepage"></edge>
     <edge from="server_serving" to="server.serving"></edge>
     <edge from="set_app_card_host" to="store.app_card"></edge>
     <edge from="shell_confirm_dialog" to="sandbox.confirmation"></edge>

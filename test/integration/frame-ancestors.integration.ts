@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+// d~start(+frame_ancestors_test, :server.serving)
+test("server: a third-party page can frame /embed and cannot frame /a", { timeout: 60000 }, async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-frame-it-"));
+  try {
+    const electron = path.join(process.cwd(), "node_modules", "electron", "dist", "electron");
+    const child = spawn(electron, ["test/integration/frame-ancestors-harness.ts", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"], {
+      env: { ...process.env, HOMESTEAD_TEST_DIR: root },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let output = "";
+    child.stdout.on("data", (chunk: Buffer) => { output += String(chunk); });
+    child.stderr.on("data", (chunk: Buffer) => { output += String(chunk); });
+    const code = await new Promise<number | null>((resolve) => child.on("exit", resolve));
+    const line = output.split("\n").find((entry) => entry.startsWith("FRAME_RESULT="));
+    assert.ok(line, `harness produced no result (exit ${code}):\n${output}`);
+    const result = JSON.parse(line.slice("FRAME_RESULT=".length));
+    assert.equal(result.error, undefined);
+    assert.equal(result.embedFrame, true);
+    assert.equal(result.aBlocked, true);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+// d~end(+frame_ancestors_test)

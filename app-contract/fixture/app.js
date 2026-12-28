@@ -34,6 +34,16 @@ function formProbe(action) {
   });
 }
 
+window.__submitForm = (action) => {
+  const form = document.createElement("form");
+  form.action = action;
+  form.method = "GET";
+  form.target = "_self";
+  document.body.appendChild(form);
+  form.submit();
+  return "submitted";
+};
+
 window.__probe = {
   sdk: () => Boolean(window.homestead && window.homestead.onReady),
   popup: () => String(window.open("https://example.com/")),

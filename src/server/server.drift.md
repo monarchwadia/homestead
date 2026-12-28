@@ -45,3 +45,13 @@ one JSON object per user and app. An unknown app is 404 and an unauthenticated
 request is 401. The app page uses the shared player with a host that reads that
 state, writes each `state:set` back through the API, and asks `window.confirm`
 for confirmations. File saves and capability requests are not offered.
+
+## homepage
+
+`GET /` serves the site page with the signup and login forms, the publish form,
+the user's app list, and `/site.js` plus `/site.css`. The page sends
+`frame-ancestors 'self'` and a CSP allowing only its own scripts, styles and
+connect calls. `GET /api/apps` requires a session and returns only the signed-in
+user's apps, each with `id`, `name`, `url`, and `embedUrl`. An unauthenticated
+request is 401. A signed-in user's name appears on `/a/<id>`; the embed page
+shows no profile.

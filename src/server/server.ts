@@ -188,7 +188,8 @@ function appCsp(html: string | undefined): string {
   return base;
 }
 
-// d~start(+server_serving, :server.serving)
+// d~start(+server_serving, :server.serving,
+// d~      :server.homepage)
 export function createServer(options: ServerOptions): http.Server {
   const { dataDir, siteHost, appDomain, secret } = options;
   const secure = options.secureCookies === true;
