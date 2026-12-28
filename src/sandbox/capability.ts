@@ -230,8 +230,9 @@ export function permissionRows(
 export function declaredCapabilities(contract: unknown): Capability[] {
   if (!contract || typeof contract !== "object") return [];
   const declared = (contract as { capabilities?: unknown }).capabilities;
-  if (!Array.isArray(declared)) return [];
-  return [...new Set(declared.filter(isCapability))];
+  const capabilities = Array.isArray(declared) ? declared.filter(isCapability) : [];
+  if (connectOrigins(contract).length > 0) capabilities.push("connect");
+  return [...new Set(capabilities)];
 }
 // d~end(+capability_declaration)
 

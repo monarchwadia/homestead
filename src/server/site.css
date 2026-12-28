@@ -4,3 +4,10 @@ input, button { padding: .5rem; font: inherit; }
 a { color: #58a6ff; }
 code { color: #9da7b3; font-size: .85rem; }
 #message { min-height: 1.5rem; color: #f0b72f; }
+
+dialog { background: #161b22; color: #e6edf3; border: 1px solid #30363d; border-radius: 12px; padding: 1rem; max-width: 42rem; width: 90vw; }
+.permission-row { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem 0; border-bottom: 1px solid #30363d; }
+.permission-row > div:nth-child(2) { flex: 1; }
+.permission-row p { margin: .25rem 0; color: #9da7b3; }
+.permission-row ul { margin: .25rem 0; padding-left: 1.25rem; color: #9da7b3; }
+.permission-row button { margin-left: .25rem; }

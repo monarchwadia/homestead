@@ -45,7 +45,30 @@ The homepage app page saves per-user state on the server. `GET` and `PUT` on
 one JSON object per user and app. An unknown app is 404 and an unauthenticated
 request is 401. The app page uses the shared player with a host that reads that
 state, writes each `state:set` back through the API, and asks `window.confirm`
-for confirmations. File saves and capability requests are not offered.
+for confirmations. Capability requests ask for the declared capability, record
+the answer, and reload the app; file saves are not offered.
+
+## homepage_capabilities
+
+The homepage has per-user, per-app grants and denials, stored on the server and
+changed only by a signed-in session. `GET` and `POST /api/apps/<id>/capabilities`
+return the same permission rows as the desktop launcher. `POST` accepts
+`capability` plus `action` (`grant`, `deny`, `revoke`, or `reset`); unknown
+capabilities, actions, and apps are rejected without changing state. The site
+page lists a Permissions control per app that opens a dialog with each row's
+label, consequence, icon, declared state, and switch, matching the desktop
+surface.
+
+The app page asks for the capability in the shared host with the capability's
+label, description, and for `connect`, the declared origins. An allow records a
+grant and a deny records a denial, then the app reloads. Embed pages have no
+capability grants and always reject capability requests.
+
+`connect` is enforced on the app origin: the app page passes a signed token
+carrying the granted origins in the app URL, and the app origin adds those
+origins to the content policy only when the token verifies and names the app's
+declared origins. Without the grant, the token is absent and the policy stays
+self-only.
 
 ## homepage
 

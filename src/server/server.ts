@@ -4,7 +4,14 @@ import http from "node:http";
 import path from "node:path";
 import { unpackArchive } from "../store/archive.ts";
 import { slugify, uniqueId } from "../store/ids.ts";
-import { cspWithInlineScripts } from "../sandbox/csp.ts";
+import { cspWithInlineScripts, cspWithOrigins } from "../sandbox/csp.ts";
+import {
+  connectOrigins,
+  declaredCapabilities,
+  isCapability,
+  permissionRows,
+} from "../sandbox/capability.ts";
+import type { Capability } from "../sandbox/capability.ts";
 
 const USERNAME = /^[a-zA-Z0-9_-]{3,32}$/;
 const PASSWORD_MIN = 8;
@@ -183,9 +190,44 @@ function publishApp(
 }
 // d~end(+server_publish)
 
-function appCsp(html: string | undefined): string {
-  const base = cspWithInlineScripts(WEB_APP_CSP, html ?? "");
+function appCsp(html: string | undefined, origins: string[] = []): string {
+  const base = cspWithInlineScripts(cspWithOrigins(WEB_APP_CSP, origins), html ?? "");
   return base;
+}
+
+type CapabilityStore = { granted: Capability[]; denied: Capability[] };
+
+function readCapabilityStore(file: string): CapabilityStore {
+  const raw = readJson<Record<string, unknown>>(file, {});
+  const granted = Array.isArray(raw.granted) ? raw.granted.filter(isCapability) : [];
+  const denied = Array.isArray(raw.denied) ? raw.denied.filter(isCapability) : [];
+  return { granted: [...new Set(granted)], denied: [...new Set(denied)] };
+}
+
+function writeCapabilityStore(file: string, store: CapabilityStore): void {
+  writeJson(file, store);
+}
+
+function signConnectToken(id: string, origins: string[], secret: string): string {
+  const payload = Buffer.from(JSON.stringify({ id, origins, exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
+  const signature = crypto.createHmac("sha256", secret).update(payload).digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+function verifyConnectToken(token: string, secret: string, id: string): string[] {
+  const [payload, signature] = token.split(".");
+  if (!payload || !signature) return [];
+  const expected = crypto.createHmac("sha256", secret).update(payload).digest("base64url");
+  if (signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return [];
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf-8")) as { id?: unknown; origins?: unknown; exp?: unknown };
+    if (data.id !== id) return [];
+    if (typeof data.exp !== "number" || data.exp <= Math.floor(Date.now() / 1000)) return [];
+    if (!Array.isArray(data.origins) || !data.origins.every((origin) => typeof origin === "string")) return [];
+    return data.origins;
+  } catch {
+    return [];
+  }
 }
 
 // d~start(+server_serving, :server.serving,
@@ -203,6 +245,18 @@ export function createServer(options: ServerOptions): http.Server {
 
   function appOrigin(id: string): string {
     return `${scheme}://${id}.${appDomain}${portSuffix}`;
+  }
+
+  function capabilityFile(username: string, id: string): string {
+    return path.join(dataDir, "capabilities", username, `${id}.json`);
+  }
+
+  function appContract(id: string): unknown {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(appsRoot, id, "app", "homestead.json"), "utf-8"));
+    } catch {
+      return null;
+    }
   }
 
   function session(req: http.IncomingMessage): { username: string } | null {
@@ -257,7 +311,9 @@ export function createServer(options: ServerOptions): http.Server {
           else html = tag + html;
           body = Buffer.from(html);
         }
-        const csp = appCsp(html);
+        const token = url.searchParams.get("__connect");
+        const origins = token ? verifyConnectToken(token, secret, id) : [];
+        const csp = appCsp(html, origins);
         res.writeHead(200, {
           "Content-Type": type,
           "Content-Security-Policy": csp,
@@ -340,6 +396,40 @@ export function createServer(options: ServerOptions): http.Server {
       }
 
       const metadata = readJson<Record<string, { id: string; name: string; owner: string; createdAt: string }>>(appsFile, {});
+      const capMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)\/capabilities$/.exec(url.pathname);
+      if ((method === "GET" || method === "POST") && capMatch) {
+        const user = session(req);
+        if (!user) return sendJson(res, 401, { error: "Sign in first." });
+        const id = capMatch[1];
+        if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
+        const file = capabilityFile(user.username, id);
+        const store = readCapabilityStore(file);
+        if (method === "POST") {
+          const body = JSON.parse((await readBody(req)).toString("utf-8") || "{}") as { capability?: unknown; action?: unknown };
+          if (!isCapability(body.capability)) return sendJson(res, 400, { error: "Unknown capability." });
+          if (body.action !== "grant" && body.action !== "deny" && body.action !== "revoke" && body.action !== "reset") {
+            return sendJson(res, 400, { error: "Unknown capability action." });
+          }
+          const capability = body.capability;
+          if (body.action === "reset") {
+            store.granted = store.granted.filter((item) => item !== capability);
+            store.denied = store.denied.filter((item) => item !== capability);
+          } else if (body.action === "deny" || body.action === "revoke") {
+            store.granted = store.granted.filter((item) => item !== capability);
+            if (!store.denied.includes(capability)) store.denied.push(capability);
+          } else {
+            store.denied = store.denied.filter((item) => item !== capability);
+            if (!store.granted.includes(capability)) store.granted.push(capability);
+          }
+          writeCapabilityStore(file, store);
+        }
+        const contract = appContract(id);
+        return sendJson(res, 200, {
+          rows: permissionRows(declaredCapabilities(contract), store.granted, store.denied),
+          origins: connectOrigins(contract),
+        });
+      }
+
       const stateMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)\/state$/.exec(url.pathname);
       if ((method === "GET" || method === "PUT") && stateMatch) {
         const user = session(req);
@@ -382,10 +472,18 @@ const player = createPlayer(frame, { host, allowSameOrigin: false, app: { id: ${
 window.__player = player;
 player.load(${JSON.stringify(origin + "/index.html")});
 </script>`;
+        const userForApp = session(req);
+        const capStore = userForApp ? readCapabilityStore(capabilityFile(userForApp.username, id)) : { granted: [], denied: [] };
+        const contractForApp = appContract(id);
+        const grantedOrigins = capStore.granted.includes("connect") ? connectOrigins(contractForApp) : [];
+        const connectQuery = grantedOrigins.length ? `?__connect=${encodeURIComponent(signConnectToken(id, grantedOrigins, secret))}` : "";
+        const appOrigins = connectOrigins(contractForApp);
         const appScript = `<script type="module">
 import { createPlayer } from "/player.js";
 const id = ${JSON.stringify(id)};
 const origin = ${JSON.stringify(origin)};
+const connectQuery = ${JSON.stringify(connectQuery)};
+const connectOrigins = ${JSON.stringify(appOrigins)};
 let state = {};
 try {
   const response = await fetch("/api/apps/" + id + "/state");
@@ -400,18 +498,31 @@ const host = {
   },
   confirm: async (title, content) => ({ ok: window.confirm(title + "\\n\\n" + content) }),
   requestCapability: async (name) => {
-    if (name !== "capture.screen" && name !== "capture.mic") throw new Error("Unknown capability.");
-    return window.confirm("Allow this app to use " + name + "?") ? "approved" : "denied";
+    const rows = await fetch("/api/apps/" + id + "/capabilities").then((r) => r.json());
+    const row = rows.rows && rows.rows.find((item) => item.name === name);
+    if (!row) throw new Error("Unknown or undeclared capability.");
+    if (row.granted) return "approved";
+    if (row.denied) return "permanently-denied";
+    let prompt = "Allow this app to " + row.label.toLowerCase() + "?\n\n" + row.description;
+    if (name === "connect" && connectOrigins.length) prompt += "\n\n" + connectOrigins.join("\n");
+    const allow = window.confirm(prompt);
+    await fetch("/api/apps/" + id + "/capabilities", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ capability: name, action: allow ? "grant" : "deny" }),
+    });
+    window.location.reload();
+    return allow ? "approved" : "permanently-denied";
   },
   saveFile: async () => { throw new Error("Saving files is not available here."); },
   onError: (message) => console.error(String(message)),
 };
 const player = createPlayer(document.getElementById("app"), { host, allowSameOrigin: false, app: { id, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: origin });
 window.__player = player;
-player.load(origin + "/index.html");
+player.load(origin + "/index.html" + connectQuery);
 </script>`;
         const script = kind === "embed" ? embedScript : appScript;
-        const user = session(req);
+        const user = userForApp;
         const bar = kind === "embed" || !user ? "" : `<div style="position:absolute;top:0;right:0;padding:4px 8px;font:12px sans-serif;background:#161b22;color:#e6edf3">${user.username}</div>`;
         const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><style>html,body{margin:0;height:100%}iframe{display:block}</style></head><body>${bar}${frame}${script}</body></html>`;
         const ancestors = kind === "embed" ? "" : "; frame-ancestors 'self'";
@@ -470,6 +581,11 @@ player.load(origin + "/index.html");
   <h2>Your apps</h2>
   <ul id="apps"></ul>
 </section>
+<dialog id="capabilities-dialog">
+  <h2 id="capabilities-title">Permissions</h2>
+  <div id="capabilities-list"></div>
+  <button id="capabilities-close" type="button">Close</button>
+</dialog>
 <p id="message"></p>
 <script src="/site.js"></script>
 </body></html>`);

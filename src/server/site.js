@@ -14,6 +14,69 @@ function show(message) {
   $("message").textContent = message;
 }
 
+async function openCapabilities(app) {
+  const dialog = $("capabilities-dialog");
+  const list = $("capabilities-list");
+  $("capabilities-title").textContent = `Permissions — ${app.name}`;
+  const render = async () => {
+    const data = await api(`/api/apps/${encodeURIComponent(app.id)}/capabilities`);
+    list.replaceChildren();
+    if (!data.rows.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "This app has not asked for any permissions.";
+      list.append(empty);
+      return;
+    }
+    for (const row of data.rows) {
+      const item = document.createElement("div");
+      item.className = "permission-row";
+      const icon = document.createElement("span");
+      icon.textContent = row.icon;
+      const text = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = row.label;
+      const description = document.createElement("p");
+      description.textContent = row.description;
+      text.append(title, description);
+      if (row.name === "connect" && data.origins && data.origins.length) {
+        const origins = document.createElement("ul");
+        for (const origin of data.origins) {
+          const entry = document.createElement("li");
+          entry.textContent = origin;
+          origins.append(entry);
+        }
+        text.append(origins);
+      }
+      const actions = document.createElement("div");
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.textContent = "Reset";
+      reset.addEventListener("click", async () => {
+        await api(`/api/apps/${encodeURIComponent(app.id)}/capabilities`, {
+          method: "POST",
+          body: JSON.stringify({ capability: row.name, action: "reset" }),
+        });
+        await render();
+      });
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.textContent = row.granted ? "Allowed" : "Off";
+      toggle.addEventListener("click", async () => {
+        await api(`/api/apps/${encodeURIComponent(app.id)}/capabilities`, {
+          method: "POST",
+          body: JSON.stringify({ capability: row.name, action: row.granted ? "revoke" : "grant" }),
+        });
+        await render();
+      });
+      actions.append(reset, toggle);
+      item.append(icon, text, actions);
+      list.append(item);
+    }
+  };
+  await render();
+  if (!dialog.open) dialog.showModal();
+}
+
 async function refresh() {
   try {
     const me = await api("/api/me");
@@ -27,9 +90,13 @@ async function refresh() {
       const play = document.createElement("a");
       play.href = app.url;
       play.textContent = app.name;
+      const permissions = document.createElement("button");
+      permissions.type = "button";
+      permissions.textContent = "Permissions";
+      permissions.addEventListener("click", () => openCapabilities(app));
       const embed = document.createElement("code");
       embed.textContent = `<iframe src="${app.embedUrl}"></iframe>`;
-      row.append(play, " ", embed);
+      row.append(play, " ", permissions, " ", embed);
       $("apps").append(row);
     }
   } catch {
@@ -46,7 +113,9 @@ $("signup-form").addEventListener("submit", async (event) => {
       body: JSON.stringify({ username: $("signup-username").value, password: $("signup-password").value }),
     });
     show("Account created.");
-    await refresh();
+    await $("capabilities-close").addEventListener("click", () => $("capabilities-dialog").close());
+
+refresh();
   } catch (error) {
     show(error.message);
   }
@@ -60,7 +129,9 @@ $("login-form").addEventListener("submit", async (event) => {
       body: JSON.stringify({ username: $("login-username").value, password: $("login-password").value }),
     });
     show("Signed in.");
-    await refresh();
+    await $("capabilities-close").addEventListener("click", () => $("capabilities-dialog").close());
+
+refresh();
   } catch (error) {
     show(error.message);
   }
@@ -75,10 +146,14 @@ $("publish-form").addEventListener("submit", async (event) => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Publish failed.");
     show("Published: " + data.url);
-    await refresh();
+    await $("capabilities-close").addEventListener("click", () => $("capabilities-dialog").close());
+
+refresh();
   } catch (error) {
     show(error.message);
   }
 });
+
+$("capabilities-close").addEventListener("click", () => $("capabilities-dialog").close());
 
 refresh();

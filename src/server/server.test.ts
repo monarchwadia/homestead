@@ -176,3 +176,63 @@ test("publish requires a session, strips data, and serves the app on its origin"
   }
 });
 // d~end(+server_publish_test)
+
+
+// d~start(+server_capabilities_test, :server.homepage_capabilities)
+
+test("web capabilities are per-user, grant connect, and add origins only with a signed token", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
+  const { server, port } = await start(dir);
+  try {
+    const site = "geekandrobot.localhost";
+    const signup = await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" });
+    const cookie = String(signup.headers["set-cookie"] ?? "").split(";")[0];
+    const connectEgg = packArchive([
+      { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: "cdn", name: "CDN" })) },
+      { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: "cdn", name: "CDN", connect: ["https://fonts.googleapis.com"] })) },
+      { path: "app/index.html", type: "file", data: Buffer.from("<h1>cdn</h1>") },
+    ]);
+    const published = await call(port, site, "POST", "/api/apps", connectEgg, { cookie });
+    assert.equal(published.status, 201);
+    const id = JSON.parse(published.body.toString()).id;
+    const appHost = `${id}.uprising.localhost`;
+
+    const unauth = await call(port, site, "GET", `/api/apps/${id}/capabilities`);
+    assert.equal(unauth.status, 401);
+    const before = await call(port, site, "GET", `/api/apps/${id}/capabilities`, undefined, { cookie });
+    assert.equal(before.status, 200);
+    const beforeBody = JSON.parse(before.body.toString());
+    assert.equal(beforeBody.rows.length, 1);
+    assert.equal(beforeBody.rows[0].name, "connect");
+    assert.equal(beforeBody.rows[0].granted, false);
+    assert.deepEqual(beforeBody.origins, ["https://fonts.googleapis.com"]);
+
+    const bad = await call(port, site, "POST", `/api/apps/${id}/capabilities`, JSON.stringify({ capability: "nope", action: "grant" }), { cookie, "content-type": "application/json" });
+    assert.equal(bad.status, 400);
+    const grant = await call(port, site, "POST", `/api/apps/${id}/capabilities`, JSON.stringify({ capability: "connect", action: "grant" }), { cookie, "content-type": "application/json" });
+    assert.equal(grant.status, 200);
+    assert.equal(JSON.parse(grant.body.toString()).rows[0].granted, true);
+
+    const home = await call(port, site, "GET", `/a/${id}`, undefined, { cookie });
+    assert.equal(home.status, 200);
+    const match = /__connect=([^"&]+)/.exec(home.body.toString());
+    assert.ok(match, "the app page should carry a signed connect token");
+    const token = decodeURIComponent(match[1]);
+    const grantedApp = await call(port, appHost, "GET", `/index.html?__connect=${encodeURIComponent(token)}`);
+    assert.match(String(grantedApp.headers["content-security-policy"]), /script-src 'self' https:\/\/fonts\.googleapis\.com/);
+    const deniedApp = await call(port, appHost, "GET", "/index.html");
+    assert.doesNotMatch(String(deniedApp.headers["content-security-policy"]), /fonts\.googleapis\.com/);
+    const embed = await call(port, site, "GET", `/embed/${id}`);
+    assert.doesNotMatch(embed.body.toString(), /__connect/);
+
+    const otherSignup = await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "bob", password: "password123" }), { "content-type": "application/json" });
+    const otherCookie = String(otherSignup.headers["set-cookie"] ?? "").split(";")[0];
+    const otherGet = await call(port, site, "GET", `/api/apps/${id}/capabilities`, undefined, { cookie: otherCookie });
+    assert.equal(JSON.parse(otherGet.body.toString()).rows[0].granted, false);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// d~end(+server_capabilities_test)
