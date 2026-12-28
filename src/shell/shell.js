@@ -1,3 +1,4 @@
+import { createPlayer } from "./player.js";
 const params = new URLSearchParams(location.search);
 const appId = params.get("app") || "";
 const appName = params.get("name") || "Application";
@@ -6,7 +7,7 @@ document.getElementById("app-name").textContent = appName;
 document.title = appName;
 
 const frame = document.getElementById("app-frame");
-let framePort = null;
+let player = null;
 let dialogOpen = false;
 
 // d~start(+broken_screen, :store.broken)
@@ -83,70 +84,45 @@ window.homestead.onConfirm(async (message) => {
 });
 
 // d~start(+app_bridge_shell, :sandbox.app_bridge)
-frame.addEventListener("load", async () => {
-  const state = await window.homestead.getState(appId);
-  const capabilities = await window.homestead.appCapabilities(appId);
-  const channel = new MessageChannel();
-  framePort = channel.port1;
-  framePort.onmessage = async (event) => {
-    const message = event.data;
-    if (!message) return;
-    if (message.type === "result") {
-      window.homestead.invokeResult(message);
-    } else if (message.type === "state:set") {
-      window.homestead.setState(appId, message.key, message.value);
-    } else if (message.type === "confirm") {
-      const result = await openDialog(message.title, message.content);
-      framePort.postMessage({ type: "confirm-result", id: message.id, ok: result.ok, error: result.error });
-    } else if (message.type === "capability") {
-      try {
-        const capabilityState = await window.homestead.requestCapability(message.name);
-        framePort.postMessage({ type: "capability-result", id: message.id, state: capabilityState });
-      } catch (error) {
-        framePort.postMessage({
-          type: "capability-result",
-          id: message.id,
-          error: String((error && error.message) || error),
-        });
-      }
-    } else if (message.type === "save") {
-      try {
-        const result = await window.homestead.saveFile(message.name, message.mimeType, message.data);
-        framePort.postMessage({ type: "save-result", id: message.id, ok: true, value: result });
-      } catch (error) {
-        framePort.postMessage({
-          type: "save-result",
-          id: message.id,
-          ok: false,
-          error: String((error && error.message) || error),
-        });
-      }
-    } else if (message.type === "error") {
-      window.homestead.appError(appId, message.message);
-    }
-  };
-  frame.contentWindow.postMessage(
-    { type: "homestead:port", state, capabilities, app: { id: appId, name: appName } },
-    "*",
-    [channel.port2],
-  );
-});
+const host = {
+  getState: () => window.homestead.getState(appId),
+  getCapabilities: () => window.homestead.appCapabilities(appId),
+  setState: (key, value) => window.homestead.setState(appId, key, value),
+  confirm: (title, content) => openDialog(title, content),
+  requestCapability: (name) => window.homestead.requestCapability(name),
+  saveFile: (name, mimeType, data) => window.homestead.saveFile(name, mimeType, data),
+  onError: (message) => window.homestead.appError(appId, String(message)),
+};
+
+if (params.get("status") !== "broken") {
+  player = createPlayer(frame, {
+    host,
+    app: { id: appId, name: appName },
+    appOrigin: `app://${appId}`,
+  });
+  player.load(`app://${appId}/index.html`);
+}
 
 window.homestead.onInvoke((message) => {
-  if (!framePort) return;
-  framePort.postMessage({ type: "invoke", id: message.id, action: message.action, input: message.input });
+  if (!player) return;
+  player
+    .invoke(message.action, message.input)
+    .then((value) => window.homestead.invokeResult({ id: message.id, ok: true, value }))
+    .catch((error) =>
+      window.homestead.invokeResult({
+        id: message.id,
+        ok: false,
+        error: String((error && error.message) || error),
+      }),
+    );
 });
 
 window.homestead.onCapabilityChanged((message) => {
-  if (!framePort) return;
-  framePort.postMessage({ type: "capability-changed", name: message.name, state: message.state });
+  if (!player) return;
+  player.notifyCapability(message.name, message.state);
 });
 // d~end(+app_bridge_shell)
 
-if (params.get("status") !== "broken") {
-  frame.src = `app://${appId}/index.html`;
-}
-document.getElementById("home").addEventListener("click", () => window.homestead.goHome());
 // d~start(+recording_indicator, :sandbox.recording_indicator)
 const recordingBadge = document.getElementById("recording");
 window.homestead.onRecording((message) => {

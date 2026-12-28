@@ -23,7 +23,11 @@ function registerContentProtocols(targetSession?: Session) {
 
   // homestead://<area>/<path> serves Homestead's own interface (splash, shell).
   target.protocol.handle("homestead", (request: Request) => {
-    const area = new URL(request.url).hostname;
+    const url = new URL(request.url);
+    const area = url.hostname;
+    if (area === "shell" && url.pathname === "/player.js") {
+      return serveFile(path.join(SRC_DIR, "player"), "homestead://player/player.js");
+    }
     return serveFile(path.join(SRC_DIR, area), request.url);
   });
 }

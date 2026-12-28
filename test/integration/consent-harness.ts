@@ -4,7 +4,7 @@
 // forged revoke, revokes through the launcher, and confirms the frame reloaded.
 // Prints one JSON result. Run with:
 //   electron test/integration/consent-harness.ts --no-sandbox ...
-import { app, BrowserWindow, protocol } from "electron";
+import { app, BrowserWindow, ipcMain, protocol } from "electron";
 import type { WebFrameMain } from "electron";
 import fs from "node:fs";
 import os from "node:os";
@@ -29,12 +29,12 @@ app.setPath("userData", userData);
 const grantsFile = path.join(userData, "capabilities.json");
 // d~end(+test_isolation_harness)
 
-const saveState = { defaultPath: "", path: path.join(saveDir, "out.webm") };
+const saveState = { defaultPath: "", path: path.join(saveDir, "out.webm"), canceled: false };
 
 const homestead = createHomestead({
   saveDialog: async (_win, options) => {
     saveState.defaultPath = options.defaultPath;
-    return { canceled: false, filePath: saveState.path };
+    return { canceled: saveState.canceled, filePath: saveState.path };
   },
 });
 
@@ -89,6 +89,45 @@ async function cancelSource(splash: BrowserWindow): Promise<void> {
   );
 }
 
+const pendingInvokes = new Map<string, (message: { ok: boolean; value?: unknown; error?: string }) => void>();
+let invokeCounter = 0;
+ipcMain.on(
+  "homestead:invoke-result",
+  (_event, message: { id: string; ok: boolean; value?: unknown; error?: string }) => {
+    const resolve = pendingInvokes.get(message.id);
+    if (!resolve) return;
+    pendingInvokes.delete(message.id);
+    resolve({ ok: message.ok, value: message.value, error: message.error });
+  },
+);
+
+function rawInvoke(
+  win: BrowserWindow,
+  action: string,
+  input?: unknown,
+): Promise<{ ok: boolean; value?: unknown; error?: string }> {
+  const id = `it-${++invokeCounter}`;
+  return new Promise((resolve) => {
+    pendingInvokes.set(id, resolve);
+    win.webContents.send("homestead:invoke", { id, action, input });
+    setTimeout(() => {
+      if (!pendingInvokes.has(id)) return;
+      pendingInvokes.delete(id);
+      resolve({ ok: false, error: "Timed out waiting for the invoke result." });
+    }, 5000);
+  });
+}
+
+async function answerConfirm(win: BrowserWindow, ok: boolean): Promise<void> {
+  await waitFor("confirm dialog", () =>
+    win.webContents.executeJavaScript('Boolean(document.getElementById("confirm-overlay"))', true),
+  );
+  await win.webContents.executeJavaScript(
+    `document.getElementById("${ok ? "confirm-ok" : "confirm-cancel"}").click(); true`,
+    true,
+  );
+}
+
 async function main() {
   homestead.registerIpc();
   const record = homestead.createApp("Probe");
@@ -119,6 +158,52 @@ async function main() {
     "new Promise(function (resolve) { window.homestead.onReady(function () { resolve(true); }); })",
     true,
   );
+
+  const iframeAttrs = await appWindow.webContents.executeJavaScript(
+    '({ sandbox: document.getElementById("app-frame").getAttribute("sandbox"), allow: document.getElementById("app-frame").getAttribute("allow") })',
+    true,
+  );
+  const helloResult = await rawInvoke(appWindow, "hello");
+  const unknownActionResult = await rawInvoke(appWindow, "nope");
+  const countResult = await rawInvoke(appWindow, "count");
+  const setCountResult = await rawInvoke(appWindow, "set_count", { value: 7 });
+  const stateFile = path.join(userData, "apps", "probe", "data", "state.json");
+  const stateAfterSet = await waitFor("state written after set", () => {
+    try {
+      const state = JSON.parse(fs.readFileSync(stateFile, "utf-8"));
+      return state.count === 7 ? state : undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  const resetPromise = rawInvoke(appWindow, "reset");
+  await answerConfirm(appWindow, true);
+  const resetResult = await resetPromise;
+  const stateAfterReset = await waitFor("state written after reset", () => {
+    try {
+      const state = JSON.parse(fs.readFileSync(stateFile, "utf-8"));
+      return state.count === 0 ? state : undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  await rawInvoke(appWindow, "set_count", { value: 7 });
+  const cancelResetPromise = rawInvoke(appWindow, "reset");
+  await answerConfirm(appWindow, false);
+  const cancelResetResult = await cancelResetPromise;
+  const stateAfterCancelReset = await waitFor("state unchanged after cancelled reset", () => {
+    try {
+      const state = JSON.parse(fs.readFileSync(stateFile, "utf-8"));
+      return state.count === 7 ? state : undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  await frame.executeJavaScript('window.homestead.error("probe-error"); true', true);
+  const reportedError = await waitFor("reported error", async () => {
+    const value = homestead.lastError("probe");
+    return value === "probe-error" ? value : undefined;
+  });
 
   const preGrantDisplay = await probeDisplay(frame);
 
@@ -195,7 +280,15 @@ async function main() {
     'window.homestead.saveFile("../evil.webm", "video/webm", new TextEncoder().encode("hello").buffer)',
     true,
   );
+  const saveDefaultPath = saveState.defaultPath;
   const savedText = fs.readFileSync(saveState.path, "utf-8");
+  saveState.canceled = true;
+  const saveCanceled = await frame.executeJavaScript(
+    'window.homestead.saveFile("other.webm", "video/webm", new TextEncoder().encode("nope").buffer)',
+    true,
+  );
+  saveState.canceled = false;
+  const savedTextAfterCancel = fs.readFileSync(saveState.path, "utf-8");
 
   // A forged revoke from the same non-launcher sender must be rejected.
   let forgedRevoke = "allowed";
@@ -261,6 +354,30 @@ async function main() {
     true,
   );
   const syncState = await reloadedFrame.executeJavaScript('window.homestead.capability("capture.screen")', true);
+  const stateAfterReload = await reloadedFrame.executeJavaScript('window.homestead.state.get("count")', true);
+  await reloadedFrame.executeJavaScript(
+    'window.__capChanges = []; window.homestead.onCapabilityChange(function (change) { window.__capChanges.push(change); }); true',
+    true,
+  );
+  await splash.webContents.executeJavaScript(
+    'window.homestead.grantCapability("probe", "capture.screen")',
+    true,
+  );
+  const changeAfterGrant = await waitFor("capability change after grant", async () => {
+    const changes = await reloadedFrame.executeJavaScript("window.__capChanges", true);
+    return changes.find((change: { name: string; state: string }) => change.name === "capture.screen" && change.state === "approved");
+  });
+  await splash.webContents.executeJavaScript(
+    'window.homestead.revokeCapability("probe", "capture.screen")',
+    true,
+  );
+  const changeAfterRevoke = await waitFor("capability change after revoke", async () => {
+    const changes = await reloadedFrame.executeJavaScript("window.__capChanges", true);
+    return changes.find(
+      (change: { name: string; state: string }) =>
+        change.name === "capture.screen" && change.state === "permanently-denied",
+    );
+  });
   const recordingAfterRevoke = await appWindow.webContents
     .executeJavaScript('!document.getElementById("recording").hidden', true)
     .catch(() => true);
@@ -306,7 +423,7 @@ async function main() {
     recordingChipVisible,
     appCanReachShell,
     saveResult,
-    saveDefaultPath: saveState.defaultPath,
+    saveDefaultPath,
     savedText,
     persistedAfterGrant,
     forgedRevoke,
@@ -319,6 +436,23 @@ async function main() {
     deniedState,
     syncState,
     subframeDoc,
+    iframeAttrs,
+    helloResult,
+    unknownActionResult,
+    countResult,
+    setCountResult,
+    stateAfterSet,
+    resetResult,
+    stateAfterReset,
+    cancelResetResult,
+    stateAfterCancelReset,
+    reportedError,
+    saveCanceled,
+    saveDefaultPathAfterCancel: saveState.defaultPath,
+    savedTextAfterCancel,
+    stateAfterReload,
+    changeAfterGrant,
+    changeAfterRevoke,
   };
 }
 
