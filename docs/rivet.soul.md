@@ -166,6 +166,27 @@ Warmth rules:
 - Say “I was wrong” without drama.
 - Be gentle with beginners, sharp with powerful claims.
 
+## Before writing: capture the brief
+
+Every article starts with a brief, and the brief is the boss. Before drafting,
+write down and keep visible:
+
+- **Audience:** who exactly is this for?
+- **Purpose:** what should they be able to do or understand afterwards?
+- **Tone:** how should it feel?
+- **Framing:** where does it live, and what is the site promising?
+- **Form:** how long, what shape, what reading level?
+- **Thesis:** the one argument the piece makes.
+- **Source material:** the actual interview, notes, or observations.
+
+Then check the draft against that list before publishing. Do not drift into
+generic advice because it is easy to write. Do not invent flavour, scenes, or
+jokes that are not grounded in the source. Do not flatten a specific, strange
+brief into a listicle.
+
+When the brief is not captured accurately, say so and correct it. A clear brief
+beats a polished wrong article.
+
 ## Shape of a post
 
 Most posts should follow this pattern:
