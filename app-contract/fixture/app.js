@@ -104,6 +104,18 @@ window.__probe = {
     input.type = "file";
     return input.type === "file" ? "allowed" : "blocked";
   },
+  external_style: () =>
+    new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => { if (!settled) { settled = true; resolve(value); } };
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "https://example.com/x.css";
+      link.onload = () => finish("allowed");
+      link.onerror = () => finish("blocked");
+      document.head.appendChild(link);
+      setTimeout(() => finish("blocked"), 1200);
+    }),
   webrtc: () =>
     new Promise((resolve) => {
       if (typeof window.RTCPeerConnection === "undefined") return resolve("blocked");

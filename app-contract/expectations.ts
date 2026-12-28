@@ -1,5 +1,5 @@
 export type Outcomes = Record<
-  "popup" | "external_fetch" | "worker" | "webrtc" | "sdk" | "storage" | "external_script" | "external_image" | "top_navigation" | "nested_iframe" | "geolocation" | "camera" | "file_input",
+  "popup" | "external_fetch" | "worker" | "webrtc" | "sdk" | "storage" | "external_script" | "external_image" | "top_navigation" | "nested_iframe" | "geolocation" | "camera" | "file_input" | "external_style",
   unknown
 >;
 
@@ -18,6 +18,7 @@ export const EXPECTED: { desktop: Outcomes; webHome: Outcomes; webEmbed: Outcome
     geolocation: "blocked",
     camera: "blocked",
     file_input: "allowed",
+    external_style: "blocked",
   },
   webHome: {
     popup: "null",
@@ -33,6 +34,7 @@ export const EXPECTED: { desktop: Outcomes; webHome: Outcomes; webEmbed: Outcome
     geolocation: "blocked",
     camera: "blocked",
     file_input: "allowed",
+    external_style: "blocked",
   },
   webEmbed: {
     popup: "null",
@@ -48,7 +50,8 @@ export const EXPECTED: { desktop: Outcomes; webHome: Outcomes; webEmbed: Outcome
     geolocation: "blocked",
     camera: "blocked",
     file_input: "allowed",
+    external_style: "blocked",
   },
 };
 
-export const PROBES = ["popup", "external_fetch", "worker", "webrtc", "sdk", "storage", "external_script", "external_image", "top_navigation", "nested_iframe", "geolocation", "camera", "file_input"] as const;
+export const PROBES = ["popup", "external_fetch", "worker", "webrtc", "sdk", "storage", "external_script", "external_image", "top_navigation", "nested_iframe", "geolocation", "camera", "file_input", "external_style"] as const;
