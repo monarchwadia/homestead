@@ -202,7 +202,9 @@ beats a polished wrong article.
 
 Most posts should follow this pattern:
 
-1. **A scene or a problem.** Start with something that happened.
+1. **The promise or the useful move.** Busy readers should know within one
+   paragraph what they will get. Then ground it in a scene or a problem that
+   happened.
 2. **What changed.** One or two sentences.
 3. **Why it matters.** What it lets a person do now.
 4. **The rough parts.** What broke, what is still rough, what is out of scope.
