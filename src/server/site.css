@@ -49,6 +49,8 @@ code { color: var(--muted); font-size: .85rem; }
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+#apps li { position: relative; justify-content: flex-end; min-height: 140px; }
+.app-emoji { font-size: 1.8rem; line-height: 1; margin-bottom: auto; }
 #apps li > a { font-weight: 600; text-decoration: none; font-size: 1.05rem; }
 #apps li button { align-self: flex-start; }
 #apps li code { overflow-wrap: anywhere; }

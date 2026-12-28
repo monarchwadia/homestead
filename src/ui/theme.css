@@ -42,3 +42,30 @@ button, input, select { font: inherit; }
   cursor: pointer;
 }
 .sheet button.primary { background: var(--ok); }
+
+.bar, .app-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-soft);
+}
+.bar .home, .home-link {
+  padding: 6px 12px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.bar .home:hover, .home-link:hover { border-color: var(--accent); }
+.badge {
+  padding: 2px 10px;
+  font-size: 12px;
+  color: #4cc38a;
+  background: #10241a;
+  border: 1px solid #1f3b2e;
+  border-radius: 999px;
+}

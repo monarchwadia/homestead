@@ -87,6 +87,9 @@ async function refresh() {
     $("apps").replaceChildren();
     for (const app of list) {
       const row = document.createElement("li");
+      const emoji = document.createElement("span");
+      emoji.className = "app-emoji";
+      emoji.textContent = "🏡";
       const play = document.createElement("a");
       play.href = app.url;
       play.textContent = app.name;
@@ -96,7 +99,7 @@ async function refresh() {
       permissions.addEventListener("click", () => openCapabilities(app));
       const embed = document.createElement("code");
       embed.textContent = `<iframe src="${app.embedUrl}"></iframe>`;
-      row.append(play, " ", permissions, " ", embed);
+      row.append(emoji, play, permissions, embed);
       $("apps").append(row);
     }
   } catch {

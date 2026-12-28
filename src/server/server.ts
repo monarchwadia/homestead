@@ -577,7 +577,7 @@ player.load(origin + "/index.html" + connectQuery);
         const user = userForApp;
         const bar = kind === "embed"
           ? ""
-          : `<header class="app-bar">
+          : `<header class="bar">
   <a class="home-link" href="/">← Homestead</a>
   <span class="app-name">${metadata[id].name.replace(/[<>&]/g, "")}</span>
   <span class="badge">Hosted</span>
@@ -586,12 +586,8 @@ player.load(origin + "/index.html" + connectQuery);
         const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>
 html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font-family:system-ui,sans-serif}
 body{display:flex;flex-direction:column}
-.app-bar{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#161b22;border-bottom:1px solid #2a3441}
-.home-link{padding:6px 12px;color:#e6edf3;text-decoration:none;border:1px solid #2a3441;border-radius:8px}
-.home-link:hover{border-color:#58a6ff}
 .app-name{font-weight:600}
-.badge{padding:2px 10px;font-size:12px;color:#4cc38a;background:#10241a;border:1px solid #1f3b2e;border-radius:999px}
-.who{margin-left:auto;font-size:12px;color:#9da7b3}
+.who{margin-left:auto;font-size:12px;color:var(--muted)}
 iframe{display:block}
 </style></head><body>${bar}${frame}${script}</body></html>`;
         const ancestors = kind === "embed" ? "" : "; frame-ancestors 'self'";
