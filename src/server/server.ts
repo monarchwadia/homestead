@@ -1,0 +1,358 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { unpackArchive } from "../store/archive.ts";
+import { slugify, uniqueId } from "../store/ids.ts";
+import { cspWithInlineScripts } from "../sandbox/csp.ts";
+
+const USERNAME = /^[a-zA-Z0-9_-]{3,32}$/;
+const PASSWORD_MIN = 8;
+const MAX_BODY = 300 * 1024 * 1024;
+const WEB_APP_CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; worker-src 'none'; frame-src 'none'";
+
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".htm": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".svg": "image/svg+xml",
+  ".wav": "audio/wav",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+};
+
+// d~start(+server_accounts, :server.accounts)
+export function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `scrypt$${salt}$${hash}`;
+}
+
+export function verifyPassword(password: string, stored: string): boolean {
+  const parts = stored.split("$");
+  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
+  const expected = Buffer.from(parts[2], "hex");
+  const actual = crypto.scryptSync(password, parts[1], 64);
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+
+function b64url(input: Buffer | string): string {
+  return Buffer.from(input).toString("base64url");
+}
+
+export function signToken(
+  payload: { username: string },
+  secret: string,
+  ttlSeconds = 7 * 24 * 60 * 60,
+): string {
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const body = b64url(JSON.stringify({ ...payload, iat: now, exp: now + ttlSeconds }));
+  const signature = crypto.createHmac("sha256", secret).update(`${header}.${body}`).digest("base64url");
+  return `${header}.${body}.${signature}`;
+}
+
+export function verifyToken(
+  token: string,
+  secret: string,
+  nowSeconds = Math.floor(Date.now() / 1000),
+): { username: string } | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [header, body, signature] = parts;
+  let decodedHeader: { alg?: string };
+  let decodedBody: { username?: unknown; exp?: unknown };
+  try {
+    decodedHeader = JSON.parse(Buffer.from(header, "base64url").toString("utf-8"));
+    decodedBody = JSON.parse(Buffer.from(body, "base64url").toString("utf-8"));
+  } catch {
+    return null;
+  }
+  if (decodedHeader.alg !== "HS256") return null;
+  const expected = crypto.createHmac("sha256", secret).update(`${header}.${body}`).digest("base64url");
+  if (signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+  if (typeof decodedBody.username !== "string" || typeof decodedBody.exp !== "number") return null;
+  if (decodedBody.exp <= nowSeconds) return null;
+  return { username: decodedBody.username };
+}
+// d~end(+server_accounts)
+
+type ServerOptions = {
+  dataDir: string;
+  siteHost: string;
+  appDomain: string;
+  secret: string;
+  secureCookies?: boolean;
+  scheme?: string;
+};
+
+function readJson<T>(file: string, fallback: T): T {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf-8")) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(file: string, value: unknown): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function readBody(req: http.IncomingMessage): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > MAX_BODY) {
+        reject(new Error("Request body is too large."));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+}
+
+function sendJson(res: http.ServerResponse, status: number, value: unknown, headers: Record<string, string> = {}): void {
+  res.writeHead(status, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", ...headers });
+  res.end(JSON.stringify(value));
+}
+
+function parseCookies(header: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const part of String(header ?? "").split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    out[part.slice(0, index).trim()] = decodeURIComponent(part.slice(index + 1).trim());
+  }
+  return out;
+}
+
+// d~start(+server_publish, :server.publish)
+function publishApp(
+  appsRoot: string,
+  appsFile: string,
+  metadata: Record<string, { id: string; name: string; owner: string; createdAt: string }>,
+  owner: string,
+  egg: Buffer,
+): { id: string; name: string } {
+  const entries = unpackArchive(egg);
+  const manifestEntry = entries.find((entry) => entry.path === "manifest.json" && entry.type === "file");
+  if (!manifestEntry) throw new Error("That egg has no manifest.json.");
+  let manifest: { name?: unknown };
+  try {
+    manifest = JSON.parse(manifestEntry.data.toString("utf-8"));
+  } catch {
+    throw new Error("That egg's manifest.json is not valid JSON.");
+  }
+  if (!manifest || typeof manifest.name !== "string" || manifest.name.trim().length === 0) {
+    throw new Error("That egg's manifest.json has no name.");
+  }
+  const contract = entries.find((entry) => entry.path === "app/homestead.json" && entry.type === "file");
+  if (!contract) throw new Error("That egg has no app/homestead.json.");
+
+  const appEntries = entries.filter((entry) => entry.path.startsWith("app/"));
+  const id = uniqueId(appsRoot, slugify(manifest.name.trim()));
+  const base = path.join(appsRoot, id, "app");
+  fs.mkdirSync(base, { recursive: true });
+  for (const entry of appEntries) {
+    const relative = entry.path.slice(4);
+    if (entry.path.endsWith("/")) {
+      fs.mkdirSync(path.join(base, relative), { recursive: true });
+      continue;
+    }
+    const target = path.normalize(path.join(base, relative));
+    if (target !== base && !target.startsWith(base + path.sep)) continue;
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, entry.data);
+  }
+  metadata[id] = { id, name: manifest.name.trim(), owner, createdAt: new Date().toISOString() };
+  writeJson(appsFile, metadata);
+  return { id, name: manifest.name.trim() };
+}
+// d~end(+server_publish)
+
+function appCsp(html: string | undefined): string {
+  const base = cspWithInlineScripts(WEB_APP_CSP, html ?? "");
+  return base;
+}
+
+// d~start(+server_serving, :server.serving)
+export function createServer(options: ServerOptions): http.Server {
+  const { dataDir, siteHost, appDomain, secret } = options;
+  const secure = options.secureCookies === true;
+  const scheme = options.scheme ?? "http";
+  const siteOrigin = `${scheme}://${siteHost}`;
+  const usersFile = path.join(dataDir, "users.json");
+  const appsFile = path.join(dataDir, "apps.json");
+  const appsRoot = path.join(dataDir, "apps");
+  fs.mkdirSync(dataDir, { recursive: true });
+
+  function appOrigin(id: string): string {
+    return `${scheme}://${id}.${appDomain}`;
+  }
+
+  function session(req: http.IncomingMessage): { username: string } | null {
+    const auth = String(req.headers.authorization ?? "");
+    const token = auth.startsWith("Bearer ") ? auth.slice(7) : parseCookies(req.headers.cookie).sid;
+    return token ? verifyToken(token, secret) : null;
+  }
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      const host = String(req.headers.host ?? "").split(":")[0];
+      const url = new URL(req.url ?? "/", `http://${host || "localhost"}`);
+      const method = req.method ?? "GET";
+
+      if (appDomain && host.endsWith(`.${appDomain}`)) {
+        const id = host.slice(0, -(appDomain.length + 1));
+        if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || method !== "GET") return sendJson(res, 404, { error: "Not found." });
+        const base = path.join(appsRoot, id, "app");
+        let relative = decodeURIComponent(url.pathname);
+        if (relative.endsWith("/")) relative += "index.html";
+        const target = path.normalize(path.join(base, relative));
+        if (target !== base && !target.startsWith(base + path.sep)) return sendJson(res, 404, { error: "Not found." });
+        let data: Buffer;
+        try {
+          data = fs.readFileSync(target);
+        } catch {
+          return sendJson(res, 404, { error: "Not found." });
+        }
+        const type = TYPES[path.extname(target).toLowerCase()] ?? "application/octet-stream";
+        const html = type.startsWith("text/html") ? data.toString("utf-8") : undefined;
+        const csp = `${appCsp(html)}; frame-ancestors ${siteOrigin}`;
+        res.writeHead(200, {
+          "Content-Type": type,
+          "Content-Security-Policy": csp,
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "no-store",
+        });
+        res.end(data);
+        return;
+      }
+
+      const cookieHeader = (token: string) =>
+        `sid=${token}; HttpOnly; SameSite=Lax; Path=/${secure ? "; Secure" : ""}`;
+
+      if (method === "POST" && url.pathname === "/api/signup") {
+        const body = JSON.parse((await readBody(req)).toString("utf-8") || "{}") as { username?: unknown; password?: unknown };
+        if (typeof body.username !== "string" || !USERNAME.test(body.username)) {
+          return sendJson(res, 400, { error: "Username must be 3-32 letters, digits, _ or -." });
+        }
+        if (typeof body.password !== "string" || body.password.length < PASSWORD_MIN) {
+          return sendJson(res, 400, { error: `Password must be at least ${PASSWORD_MIN} characters.` });
+        }
+        const users = readJson<Record<string, string>>(usersFile, {});
+        if (users[body.username]) return sendJson(res, 409, { error: "That username is taken." });
+        users[body.username] = hashPassword(body.password);
+        writeJson(usersFile, users);
+        const token = signToken({ username: body.username }, secret);
+        return sendJson(res, 201, { username: body.username, token }, { "Set-Cookie": cookieHeader(token) });
+      }
+
+      if (method === "POST" && url.pathname === "/api/login") {
+        const body = JSON.parse((await readBody(req)).toString("utf-8") || "{}") as { username?: unknown; password?: unknown };
+        const users = readJson<Record<string, string>>(usersFile, {});
+        if (typeof body.username !== "string" || typeof body.password !== "string" || !users[body.username] || !verifyPassword(body.password, users[body.username])) {
+          return sendJson(res, 401, { error: "Wrong username or password." });
+        }
+        const token = signToken({ username: body.username }, secret);
+        return sendJson(res, 200, { username: body.username, token }, { "Set-Cookie": cookieHeader(token) });
+      }
+
+      if (method === "GET" && url.pathname === "/api/me") {
+        const user = session(req);
+        if (!user) return sendJson(res, 401, { error: "Sign in first." });
+        return sendJson(res, 200, { username: user.username });
+      }
+
+      if (method === "POST" && url.pathname === "/api/apps") {
+        const user = session(req);
+        if (!user) return sendJson(res, 401, { error: "Sign in first." });
+        const egg = await readBody(req);
+        try {
+          const metadata = readJson<Record<string, { id: string; name: string; owner: string; createdAt: string }>>(appsFile, {});
+          const published = publishApp(appsRoot, appsFile, metadata, user.username, egg);
+          return sendJson(res, 201, {
+            id: published.id,
+            name: published.name,
+            url: `${siteOrigin}/a/${published.id}`,
+            embedUrl: `${siteOrigin}/embed/${published.id}`,
+          });
+        } catch (error) {
+          return sendJson(res, 400, { error: String((error as { message?: string })?.message || error) });
+        }
+      }
+
+      const metadata = readJson<Record<string, { id: string; name: string; owner: string; createdAt: string }>>(appsFile, {});
+      const appMatch = /^\/(a|embed)\/([a-z0-9][a-z0-9-]*)$/.exec(url.pathname);
+      if (method === "GET" && appMatch) {
+        const [, kind, id] = appMatch;
+        if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
+        // d~start(+server_embed_save, :server.embed_save_policy)
+        const origin = appOrigin(id);
+        const frame = `<iframe id="app" src="${origin}/index.html" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock" allow="display-capture; microphone" style="width:100%;height:100%;border:0"></iframe>`;
+        const script = kind === "embed" ? `<script type="module">
+import { createPlayer } from "/player.js";
+const frame = document.getElementById("app");
+const state = {};
+const host = {
+  getState: async () => state,
+  getCapabilities: async () => ({}),
+  setState: (key, value) => { state[key] = value; },
+  confirm: async () => ({ ok: false, error: "Saving is not available in embeds." }),
+  requestCapability: async () => { throw new Error("Capabilities are not available in embeds."); },
+  saveFile: async () => { throw new Error("Saving is not available in embeds."); },
+  onError: (message) => console.error(String(message)),
+};
+const player = createPlayer(frame, { host, app: { id: ${JSON.stringify(id)}, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: ${JSON.stringify(origin)} });
+frame.removeAttribute("src");
+player.load(${JSON.stringify(origin + "/index.html")});
+</script>` : "";
+        const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><style>html,body{margin:0;height:100%}iframe{display:block}</style></head><body>${frame}${script}</body></html>`;
+        const ancestors = kind === "embed" ? "" : "; frame-ancestors 'self'";
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": `default-src 'none'; script-src 'self'; frame-src ${origin}; style-src 'unsafe-inline'${ancestors}`,
+          "X-Content-Type-Options": "nosniff",
+        });
+        res.end(html);
+        // d~end(+server_embed_save)
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/") {
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "default-src 'self'; frame-ancestors 'self'",
+          "X-Content-Type-Options": "nosniff",
+        });
+        res.end("<!doctype html><html><head><meta charset=\"utf-8\"><title>geekandrobot</title></head><body><h1>geekandrobot</h1></body></html>");
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/player.js") {
+        const file = path.join(import.meta.dirname, "..", "player", "player.js");
+        res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
+        res.end(fs.readFileSync(file));
+        return;
+      }
+
+      sendJson(res, 404, { error: "Not found." });
+    } catch (error) {
+      sendJson(res, 400, { error: String((error as { message?: string })?.message || error) });
+    }
+  });
+  return server;
+}
+// d~end(+server_serving)

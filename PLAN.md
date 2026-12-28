@@ -265,13 +265,43 @@ If a browser fails the spike, published apps are unpacked on our server, and
 dropped eggs fall back to packing the app into one page. Safari stays marked
 untested until someone runs the same checks on it.
 
+## Decided
+
+- Site name: `geekandrobot.com`, branded as a game site like Flash games. The
+  apps domain is still separate.
+- Accounts: username and password stored hashed on the server, and a JWT for
+  the session. No email, no password reset.
+- Auth and user profiles live on the server, with password hashing and JWT
+  sessions using Node's built-in crypto (no new dependencies).
+- Embeds have no save ability: state is in memory, saved state and file saves
+  are rejected, and capability requests are not offered.
+- Domains: `geekandrobot.com` is the site; `*.uprising.lol` is the app origin.
+
+## Security rules for the server
+
+- The session cookie is scoped to the main site and is `HttpOnly` and `Secure`.
+  The app origin never receives it.
+- Site pages that have actions (login, upload, account) send
+  `frame-ancestors 'self'`; only the embed page is frameable by other sites.
+- App pages send `frame-ancestors` naming only the site origin, plus the app
+  content policy with inline script hashes.
+- Inline script hashes normalise CRLF before hashing.
+- The boot/app config origin is injected by the server, never read from a
+  query parameter, and is escaped.
+- Published app files are served from the app subdomain; the site CSP sets
+  `frame-src` to that origin; popups and child frames are restricted, and
+  WebRTC is neutralised in the app frame.
+- Known residual: a determined app can still reach a same-origin child frame's
+  native constructors through an uncovered window reference such as `window[0]`.
+  Closing that needs browser-level control or removing same-origin from the app
+  frame.
+
 ## Open decisions
 
 - The unpacked size limit. Proposed: 200 MB.
-- The two domain names. The spike runs on `localhost`, so these can wait until
-  slice 3.
-- The hosting provider, and which sign-in to offer.
-- Whether the server code lives in this repo or its own.
+- The apps domain.
+- Whether the server code lives in this repo or its own; the plan assumes this
+  repo for now.
 - Whether desktop adopts the same no-internet default as the web.
 - `main.purpose` says nothing leaves the machine. Publishing changes that to
   "nothing leaves unless you publish it", in the same change as slice 3.

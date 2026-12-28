@@ -1,0 +1,142 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { packArchive } from "../store/archive.ts";
+import { createServer, hashPassword, signToken, verifyPassword, verifyToken } from "./server.ts";
+// d~start(+server_accounts_test, :server.accounts)
+
+test("a password hash verifies the right password and rejects another", () => {
+  const hash = hashPassword("correct horse");
+  assert.notEqual(hash, "correct horse");
+  assert.equal(verifyPassword("correct horse", hash), true);
+  assert.equal(verifyPassword("wrong", hash), false);
+});
+
+test("a JWT round-trips and rejects tampering", () => {
+  const token = signToken({ username: "alice" }, "secret", 1000);
+  assert.deepEqual(verifyToken(token, "secret", 0)?.username, "alice");
+  assert.equal(verifyToken(`${token}x`, "secret", 0), null);
+  assert.equal(verifyToken(token, "other", 0), null);
+  assert.equal(verifyToken(token, "secret", Math.floor(Date.now() / 1000) + 1001), null);
+});
+// d~end(+server_accounts_test)
+
+// d~start(+server_publish_test, :server.publish, :server.serving)
+function start(dataDir: string): Promise<{ server: http.Server; port: number }> {
+  return new Promise((resolve) => {
+    const server = createServer({
+      dataDir,
+      siteHost: "geekandrobot.localhost",
+      appDomain: "uprising.localhost",
+      secret: "test-secret",
+      secureCookies: false,
+    });
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      resolve({ server, port: typeof address === "object" && address ? address.port : 0 });
+    });
+  });
+}
+
+function call(port: number, host: string, method: string, route: string, body?: Buffer | string, headers: Record<string, string> = {}) {
+  return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: Buffer }>((resolve, reject) => {
+    const req = http.request(
+      { host: "127.0.0.1", port, method, path: route, headers: { host, ...headers } },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk) => chunks.push(chunk));
+        res.on("end", () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) }));
+      },
+    );
+    req.on("error", reject);
+    if (body !== undefined) req.write(body);
+    req.end();
+  });
+}
+
+function egg(): Buffer {
+  return packArchive([
+    {
+      path: "manifest.json",
+      type: "file",
+      data: Buffer.from(JSON.stringify({ id: "demo", name: "Demo" })),
+    },
+    {
+      path: "app/homestead.json",
+      type: "file",
+      data: Buffer.from(JSON.stringify({ id: "demo", name: "Demo" })),
+    },
+    { path: "app/index.html", type: "file", data: Buffer.from("<h1>demo</h1>") },
+    { path: "data/secret.json", type: "file", data: Buffer.from("{\"secret\":true}") },
+  ]);
+}
+
+test("signup, login, and me use a session", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
+  const { server, port } = await start(dir);
+  try {
+    const site = "geekandrobot.localhost";
+    const signup = await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" });
+    assert.equal(signup.status, 201);
+    const cookie = String(signup.headers["set-cookie"] ?? "").split(";")[0];
+    assert.match(cookie, /^sid=/);
+    assert.match(String(signup.headers["set-cookie"]), /HttpOnly/i);
+    assert.equal((await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" })).status, 409);
+    assert.equal((await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "x", password: "password123" }), { "content-type": "application/json" })).status, 400);
+    assert.equal((await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "bob", password: "short" }), { "content-type": "application/json" })).status, 400);
+    const me = await call(port, site, "GET", "/api/me", undefined, { cookie });
+    assert.equal(me.status, 200);
+    assert.equal(JSON.parse(me.body.toString()).username, "alice");
+    assert.equal((await call(port, site, "POST", "/api/login", JSON.stringify({ username: "alice", password: "wrong" }), { "content-type": "application/json" })).status, 401);
+    const login = await call(port, site, "POST", "/api/login", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" });
+    assert.equal(login.status, 200);
+    assert.ok(JSON.parse(login.body.toString()).token);
+    assert.equal((await call(port, site, "GET", "/api/me")).status, 401);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("publish requires a session, strips data, and serves the app on its origin", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
+  const { server, port } = await start(dir);
+  try {
+    const site = "geekandrobot.localhost";
+    assert.equal((await call(port, site, "POST", "/api/apps", egg())).status, 401);
+    const signup = await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" });
+    const cookie = String(signup.headers["set-cookie"] ?? "").split(";")[0];
+    const bad = await call(port, site, "POST", "/api/apps", Buffer.from("nope"), { cookie });
+    assert.equal(bad.status, 400);
+    const published = await call(port, site, "POST", "/api/apps", egg(), { cookie });
+    assert.equal(published.status, 201);
+    const info = JSON.parse(published.body.toString());
+    assert.match(info.url, /\/a\//);
+    assert.match(info.embedUrl, /\/embed\//);
+    const appHost = `${info.id}.uprising.localhost`;
+    const app = await call(port, appHost, "GET", "/index.html");
+    assert.equal(app.status, 200);
+    assert.equal(app.body.toString(), "<h1>demo</h1>");
+    assert.match(String(app.headers["content-security-policy"]), /frame-ancestors http:\/\/geekandrobot\.localhost/);
+    assert.match(String(app.headers["content-security-policy"]), /worker-src 'none'/);
+    assert.equal((await call(port, appHost, "GET", "/../data/secret.json")).status, 404);
+    const home = await call(port, site, "GET", `/a/${info.id}`);
+    assert.equal(home.status, 200);
+    assert.match(String(home.headers["content-security-policy"]), /frame-src http:\/\/[a-z0-9-]+\.uprising\.localhost/);
+    assert.match(String(home.headers["content-security-policy"]), /frame-ancestors 'self'/);
+    const embed = await call(port, site, "GET", `/embed/${info.id}`);
+    assert.equal(embed.status, 200);
+    assert.doesNotMatch(String(embed.headers["content-security-policy"] ?? ""), /frame-ancestors/);
+    assert.match(embed.body.toString(), /Saving is not available in embeds/);
+    const root = await call(port, site, "GET", "/");
+    assert.equal(root.status, 200);
+    assert.match(String(root.headers["content-security-policy"]), /frame-ancestors 'self'/);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+// d~end(+server_publish_test)

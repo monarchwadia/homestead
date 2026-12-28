@@ -8,6 +8,7 @@
 - [sandbox](./src/sandbox/sandbox.drift.md)
 - [player](./src/player/player.drift.md)
 - [web](./src/web/web.drift.md)
+- [server](./src/server/server.drift.md)
 - [splash](./src/splash/splash.drift.md)
 - [mcp](./src/mcp/mcp.drift.md)
 
