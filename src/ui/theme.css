@@ -1,0 +1,44 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b0f14;
+  --surface: #161b22;
+  --surface-2: #21262d;
+  --border: #30363d;
+  --border-soft: #2a3441;
+  --ink: #e6edf3;
+  --muted: #9da7b3;
+  --dim: #6e7681;
+  --accent: #58a6ff;
+  --ok: #238636;
+  --danger: #f85149;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+}
+button, input, select { font: inherit; }
+
+.sheet {
+  width: min(430px, 90vw);
+  padding: 1.25rem 1.5rem;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 16px;
+}
+.sheet h2 { margin: 0 0 1rem; font-size: 1.1rem; }
+.sheet p { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.9rem; }
+.sheet .row { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem; }
+.sheet button {
+  border: 0;
+  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+}
+.sheet button.primary { background: var(--ok); }

@@ -1,13 +1,77 @@
-body { font-family: system-ui, sans-serif; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; color: #e6edf3; background: #0d1117; }
-form { display: grid; gap: .5rem; margin: 1rem 0; padding: 1rem; background: #161b22; border-radius: 8px; }
-input, button { padding: .5rem; font: inherit; }
-a { color: #58a6ff; }
-code { color: #9da7b3; font-size: .85rem; }
+body { max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+.tray-head { display: flex; align-items: center; gap: .7rem; margin-bottom: 1.5rem; }
+.tray-head .mark { width: 40px; height: 40px; border-radius: 8px; }
+.tray-title h1 { margin: 0; font-size: 1.15rem; letter-spacing: .3px; }
+.version { margin: 0; color: var(--dim); font-size: .78rem; }
+form {
+  display: grid;
+  gap: .55rem;
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+form h2 { margin: 0 0 .25rem; font-size: 1rem; }
+input {
+  padding: .55rem .65rem;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+button {
+  padding: .5rem .9rem;
+  background: var(--surface-2);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+a { color: var(--accent); }
+code { color: var(--muted); font-size: .85rem; }
 #message { min-height: 1.5rem; color: #f0b72f; }
-
-dialog { background: #161b22; color: #e6edf3; border: 1px solid #30363d; border-radius: 12px; padding: 1rem; max-width: 42rem; width: 90vw; }
-.permission-row { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem 0; border-bottom: 1px solid #30363d; }
+#apps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+}
+#apps li {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+#apps li > a { font-weight: 600; text-decoration: none; font-size: 1.05rem; }
+#apps li button { align-self: flex-start; }
+#apps li code { overflow-wrap: anywhere; }
+dialog {
+  border: 0;
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  background: var(--surface);
+  color: var(--ink);
+  max-width: 42rem;
+  width: 90vw;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+}
+dialog::backdrop { background: rgba(0, 0, 0, .55); }
+dialog h2 { margin: 0 0 1rem; font-size: 1.1rem; }
+.permission-row {
+  display: flex;
+  gap: .75rem;
+  align-items: flex-start;
+  padding: .8rem 0;
+  border-bottom: 1px solid var(--border);
+}
 .permission-row > div:nth-child(2) { flex: 1; }
-.permission-row p { margin: .25rem 0; color: #9da7b3; }
-.permission-row ul { margin: .25rem 0; padding-left: 1.25rem; color: #9da7b3; }
+.permission-row p { margin: .25rem 0; color: var(--muted); font-size: .9rem; }
+.permission-row ul { margin: .35rem 0 0; padding-left: 1.25rem; color: var(--muted); font-size: .85rem; }
 .permission-row button { margin-left: .25rem; }

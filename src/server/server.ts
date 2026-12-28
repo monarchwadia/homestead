@@ -454,7 +454,7 @@ export function createServer(options: ServerOptions): http.Server {
         // d~start(+server_embed_save, :server.embed_save_policy,
         // d~      :server.homepage_state)
         const origin = appOrigin(id);
-        const frame = `<iframe id="app" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allowfullscreen allow="display-capture; microphone" style="width:100%;height:100%;border:0"></iframe>`;
+        const frame = `<iframe id="app" class="frame" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allowfullscreen allow="display-capture; microphone" style="flex:1;min-height:0;width:100%;border:0"></iframe>`;
         const embedScript = `<script type="module">
 import { createPlayer } from "/player.js";
 const frame = document.getElementById("app");
@@ -575,12 +575,29 @@ player.load(origin + "/index.html" + connectQuery);
 </script>`;
         const script = kind === "embed" ? embedScript : appScript;
         const user = userForApp;
-        const bar = kind === "embed" || !user ? "" : `<div style="position:absolute;top:0;right:0;padding:4px 8px;font:12px sans-serif;background:#161b22;color:#e6edf3">${user.username}</div>`;
-        const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><style>html,body{margin:0;height:100%}iframe{display:block}</style></head><body>${bar}${frame}${script}</body></html>`;
+        const bar = kind === "embed"
+          ? ""
+          : `<header class="app-bar">
+  <a class="home-link" href="/">← Homestead</a>
+  <span class="app-name">${metadata[id].name.replace(/[<>&]/g, "")}</span>
+  <span class="badge">Hosted</span>
+  ${user ? `<span class="who">${user.username}</span>` : ""}
+</header>`;
+        const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>
+html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font-family:system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+.app-bar{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#161b22;border-bottom:1px solid #2a3441}
+.home-link{padding:6px 12px;color:#e6edf3;text-decoration:none;border:1px solid #2a3441;border-radius:8px}
+.home-link:hover{border-color:#58a6ff}
+.app-name{font-weight:600}
+.badge{padding:2px 10px;font-size:12px;color:#4cc38a;background:#10241a;border:1px solid #1f3b2e;border-radius:999px}
+.who{margin-left:auto;font-size:12px;color:#9da7b3}
+iframe{display:block}
+</style></head><body>${bar}${frame}${script}</body></html>`;
         const ancestors = kind === "embed" ? "" : "; frame-ancestors 'self'";
         const htmlBody = html;
         const pageCsp = cspWithInlineScripts(
-          `default-src 'none'; script-src 'self'; connect-src 'self'; frame-src ${origin}; style-src 'unsafe-inline'${ancestors}`,
+          `default-src 'none'; script-src 'self'; connect-src 'self'; frame-src ${origin}; style-src 'self' 'unsafe-inline'${ancestors}`,
           htmlBody,
         );
         res.writeHead(200, {
@@ -593,13 +610,18 @@ player.load(origin + "/index.html" + connectQuery);
         return;
       }
 
-      if (method === "GET" && (url.pathname === "/site.js" || url.pathname === "/site.css")) {
-        const name = url.pathname === "/site.js" ? "site.js" : "site.css";
+      if (method === "GET" && (url.pathname === "/site.js" || url.pathname === "/site.css" || url.pathname === "/theme.css")) {
+        const name = url.pathname === "/site.js" ? "site.js" : url.pathname === "/site.css" ? "site.css" : "../ui/theme.css";
         const file = path.join(import.meta.dirname, name);
-        res.writeHead(200, {
-          "Content-Type": name.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8",
-          "X-Content-Type-Options": "nosniff",
-        });
+        const type = url.pathname === "/site.js" ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8";
+        res.writeHead(200, { "Content-Type": type, "X-Content-Type-Options": "nosniff" });
+        res.end(fs.readFileSync(file));
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/icon.png") {
+        const file = path.join(import.meta.dirname, "..", "assets", "icon.png");
+        res.writeHead(200, { "Content-Type": "image/png", "X-Content-Type-Options": "nosniff" });
         res.end(fs.readFileSync(file));
         return;
       }
@@ -610,8 +632,12 @@ player.load(origin + "/index.html" + connectQuery);
           "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'self'",
           "X-Content-Type-Options": "nosniff",
         });
-        res.end(`<!doctype html><html><head><meta charset="utf-8"><title>geekandrobot</title><link rel="stylesheet" href="/site.css"></head><body>
-<h1>geekandrobot</h1>
+        res.end(`<!doctype html><html><head><meta charset="utf-8"><title>geekandrobot</title><link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/site.css"></head><body>
+<header class="tray-head">
+  <img class="mark" src="/icon.png" alt="" aria-hidden="true" />
+  <div class="tray-title"><h1>Homestead</h1><p class="version">geekandrobot.com</p></div>
+</header>
 <section id="signed-out">
   <form id="signup-form"><h2>Create account</h2>
     <input id="signup-username" placeholder="username" autocomplete="username" />
