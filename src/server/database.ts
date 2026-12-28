@@ -141,16 +141,21 @@ export function openDatabase(dataDir: string, migrations: Migration[] = MIGRATIO
   const db = new DatabaseSync(path.join(dataDir, "homestead.sqlite"));
   db.exec("PRAGMA journal_mode = WAL");
   const version = (db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
-  for (let index = version; index < migrations.length; index += 1) {
-    db.exec("BEGIN");
-    try {
-      migrations[index](db, dataDir);
-      db.exec(`PRAGMA user_version = ${index + 1}`);
-      db.exec("COMMIT");
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
+  try {
+    for (let index = version; index < migrations.length; index += 1) {
+      db.exec("BEGIN");
+      try {
+        migrations[index](db, dataDir);
+        db.exec(`PRAGMA user_version = ${index + 1}`);
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
     }
+  } catch (error) {
+    db.close();
+    throw error;
   }
 
   const appFromRow = (row: Record<string, unknown>): AppMeta => ({

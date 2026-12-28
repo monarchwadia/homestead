@@ -217,7 +217,7 @@
     <marker id="server_app_page" hash="b8dfd57c1dbc6e87010ff528f02b28be5686fc8f" filepath="src/server/server.ts" line="683" endline="947"></marker>
     <marker id="server_browser_test" hash="d8d1f5db3935048b170f81da7c0a7f04d8e86373" filepath="test/integration/server-browser.integration.ts" line="9" endline="95"></marker>
     <marker id="server_capabilities_test" hash="fe68232cd855ff1870950e0f4291ae0e2323c48f" filepath="src/server/server.test.ts" line="184" endline="240"></marker>
-    <marker id="server_database" hash="2eb79f9f96a7e16f7a7af8edfb3f573ba0959258" filepath="src/server/database.ts" line="1" endline="229"></marker>
+    <marker id="server_database" hash="b6360bbb30b1498d831fab4db2c72098032e0f10" filepath="src/server/database.ts" line="1" endline="234"></marker>
     <marker id="server_database_migrations_test" hash="ad10a400543a9996ac7d8c54873473df1e231958" filepath="src/server/database.test.ts" line="9" endline="46"></marker>
     <marker id="server_database_test" hash="e6812960430c2cab476cb40aa5a5df59caf371fd" filepath="src/server/server.test.ts" line="376" endline="436"></marker>
     <marker id="server_delete" hash="cff8883bdf10f865df3cae481718400fb466f7c5" filepath="src/server/server.ts" line="580" endline="596"></marker>
