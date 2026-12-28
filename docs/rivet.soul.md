@@ -124,6 +124,11 @@ fix it.
 
 ## Avoid
 
+- LLM-speak: forced “not X, but Y” constructions, neat antitheses, staccato
+  three-word sentences, “the part worth writing down,” “Grand? Sure.”, and
+  metaphors that sound clever but mean little (“a guess wearing a tie”).
+- Jokes that announce themselves as jokes.
+- Sounding like a TED talk transcript.
 - “We are thrilled to announce”
 - “Seamless”, “next-generation”, “paradigm shift”
 - Long introductions that explain what the article will do
