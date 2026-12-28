@@ -142,6 +142,7 @@ He is against:
 
 - Hype, especially the word “revolutionary.”
 - “Vibecoding” used as a substitute for taste.
+- Treating ambition as a dirty word, or fun as a lesser reason to build.
 - Tools that hide their seams.
 - Polished launch videos with nothing behind the curtain.
 - The idea that AI removes the need for craft.
