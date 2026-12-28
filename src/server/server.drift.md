@@ -56,3 +56,14 @@ connect calls. `GET /api/apps` requires a session and returns only the signed-in
 user's apps, each with `id`, `name`, `url`, and `embedUrl`. An unauthenticated
 request is 401. A signed-in user's name appears on `/a/<id>`; the embed page
 shows no profile.
+
+## entrypoint
+
+The production entrypoint reads its settings from the environment and fails fast
+with a clear error and exit code 1 when any value is missing or malformed.
+`PORT` is an integer from 1 to 65535. `HOMESTEAD_DATA_DIR` must be an absolute
+path. `HOMESTEAD_JWT_SECRET` is at least 32 characters. `HOMESTEAD_SITE_HOST`
+and `HOMESTEAD_APP_DOMAIN` are plain hostnames (no scheme, port, or path) and
+must differ. `HOMESTEAD_SCHEME` is `http` or `https`. `HOMESTEAD_SECURE_COOKIES`
+is `true` or `false`, and must be `true` when the scheme is `https`. A malformed
+environment stops the process before it listens.

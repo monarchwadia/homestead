@@ -61,6 +61,7 @@
     <spec id="sandbox.write_file" hash="8a396eec0b6b5fda2fbc7bb53641c6e9e5098543" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="server.accounts" hash="5d37f6ecd796a30bf733535f346b2e73d8dc57db" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.embed_save_policy" hash="ce060ee371335ffbcfd0182e13f5589deccb3176" filepath="src/server/server.drift.md" line="0"></spec>
+    <spec id="server.entrypoint" hash="e5af5dec95f6729b598f585f87b1691639d80ba2" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage" hash="4e4df83ee3b53191ff637bb73e5ad74701f45d0a" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage_state" hash="874baaf1163c9e8f22dd4337c3ea325628ed9f88" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.publish" hash="63387fc8cf47073fc73d53beeedd92bdfdb21ae3" filepath="src/server/server.drift.md" line="0"></spec>
@@ -198,6 +199,8 @@
     <marker id="server_accounts_test" hash="29f8b8bec69e77d5ac5b796d8f6d3627ab6f083b" filepath="src/server/server.test.ts" line="9" endline="25"></marker>
     <marker id="server_browser_test" hash="e1055226f1495dd0b96c51e4a90cd8d91ff3a5e3" filepath="test/integration/server-browser.integration.ts" line="8" endline="50"></marker>
     <marker id="server_embed_save" hash="f624ec9eb66345d05dc405b016e48a1e1b29da3f" filepath="src/server/server.ts" line="365" endline="429"></marker>
+    <marker id="server_entrypoint" hash="4b85d58bcc80fefaa69cd939c834910c6b371986" filepath="src/server/main.ts" line="18" endline="88"></marker>
+    <marker id="server_entrypoint_test" hash="2953e56623ada46a454e604814ab795841ea6fd6" filepath="src/server/main.test.ts" line="5" endline="59"></marker>
     <marker id="server_publish" hash="3df720949a4606694e1a6ba04e5beb9592792604" filepath="src/server/server.ts" line="142" endline="184"></marker>
     <marker id="server_publish_test" hash="35f37d6f269983cf33a0f0761697707cfd83fe7f" filepath="src/server/server.test.ts" line="27" endline="178"></marker>
     <marker id="server_serving" hash="9e7a75311d27bb25f26d13fe696919ae1f565fb3" filepath="src/server/server.ts" line="192" endline="493"></marker>
@@ -358,6 +361,8 @@
     <edge from="server_browser_test" to="server.homepage_state"></edge>
     <edge from="server_embed_save" to="server.embed_save_policy"></edge>
     <edge from="server_embed_save" to="server.homepage_state"></edge>
+    <edge from="server_entrypoint" to="server.entrypoint"></edge>
+    <edge from="server_entrypoint_test" to="server.entrypoint"></edge>
     <edge from="server_publish" to="server.publish"></edge>
     <edge from="server_publish_test" to="server.publish"></edge>
     <edge from="server_publish_test" to="server.serving"></edge>
