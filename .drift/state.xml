@@ -201,6 +201,7 @@
     <marker id="player_messages_test" hash="e307a30cbf7c7de5597a5541fc88a90fe3b30c59" filepath="src/player/player.test.ts" line="338" endline="492"></marker>
     <marker id="privacy_dashboard" hash="b7fbf8e912847f6f9d295033c57e2a8fb92ccadc" filepath="src/splash/splash.js" line="611" endline="671"></marker>
     <marker id="publish_app_host" hash="b61cff3070b9bd63bf92f05b481a5cfcb7a9bf8d" filepath="src/app/homestead.ts" line="534" endline="592"></marker>
+    <marker id="publish_desktop_test" hash="1e63f32f3f172c32bb6887bb9520dd20cedf2a43" filepath="test/integration/publish.integration.ts" line="8" endline="40"></marker>
     <marker id="publish_journey_edge_test" hash="8f73ae20234bc8ae310b53343e22d4614b08931a" filepath="test/integration/publish-journey.integration.ts" line="121" endline="200"></marker>
     <marker id="publish_journey_test" hash="5a43ab1dfc804bdec1c21fa7c93de20f03ea42e2" filepath="test/integration/publish-journey.integration.ts" line="56" endline="119"></marker>
     <marker id="read_app_state_host" hash="123af8078225624b7e89609c36c47fe37a70cd7a" filepath="src/app/homestead.ts" line="626" endline="630"></marker>
@@ -209,14 +210,14 @@
     <marker id="screenshot_app_host" hash="ac47cfb511af2f6a3fc359cc19a7e9f51f0a7002" filepath="src/app/app.ts" line="223" endline="242"></marker>
     <marker id="server_accounts" hash="61ad776e3f61a0038d14db8a4b467ff202924748" filepath="src/server/server.ts" line="39" endline="93"></marker>
     <marker id="server_accounts_test" hash="29f8b8bec69e77d5ac5b796d8f6d3627ab6f083b" filepath="src/server/server.test.ts" line="9" endline="25"></marker>
-    <marker id="server_browser_test" hash="e1055226f1495dd0b96c51e4a90cd8d91ff3a5e3" filepath="test/integration/server-browser.integration.ts" line="8" endline="50"></marker>
+    <marker id="server_browser_test" hash="5209c02df1cf7065c23a79a6040dc671afe72ff9" filepath="test/integration/server-browser.integration.ts" line="8" endline="60"></marker>
     <marker id="server_capabilities_test" hash="bd2b956d0f3e51d44fd6031c67d14bc4d4006380" filepath="src/server/server.test.ts" line="182" endline="239"></marker>
-    <marker id="server_embed_save" hash="a1bc25ed50e74262fc82a872cec3e284c6482fc9" filepath="src/server/server.ts" line="591" endline="826"></marker>
+    <marker id="server_embed_save" hash="dbb1c06ef5c50ae9e792e16b6adf579bb3a00984" filepath="src/server/server.ts" line="591" endline="824"></marker>
     <marker id="server_entrypoint" hash="4b85d58bcc80fefaa69cd939c834910c6b371986" filepath="src/server/main.ts" line="18" endline="88"></marker>
     <marker id="server_entrypoint_test" hash="2953e56623ada46a454e604814ab795841ea6fd6" filepath="src/server/main.test.ts" line="5" endline="59"></marker>
     <marker id="server_publish" hash="ff5bcd2ee4ef9bedd7187dc21f8bd776b5cdd486" filepath="src/server/server.ts" line="159" endline="261"></marker>
     <marker id="server_publish_test" hash="065099626088fe47cce38897d1ed0edf0f9c554a" filepath="src/server/server.test.ts" line="27" endline="179"></marker>
-    <marker id="server_serving" hash="4359f0c5a8ca892f59ff449ddd946624726b4c94" filepath="src/server/server.ts" line="304" endline="904"></marker>
+    <marker id="server_serving" hash="d056ed432e4347e2af87a2a5d81c703917a10c90" filepath="src/server/server.ts" line="304" endline="902"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="37" endline="79"></marker>
     <marker id="source_picker" hash="0498a3493c0fe5c854a2c080021b35df4b124965" filepath="src/splash/splash.js" line="491" endline="536"></marker>
@@ -368,6 +369,7 @@
     <edge from="player_messages_test" to="player.player_messages"></edge>
     <edge from="privacy_dashboard" to="splash.privacy_dashboard"></edge>
     <edge from="publish_app_host" to="server.publish"></edge>
+    <edge from="publish_desktop_test" to="server.publish"></edge>
     <edge from="publish_journey_edge_test" to="server.publish"></edge>
     <edge from="publish_journey_edge_test" to="server.serving"></edge>
     <edge from="publish_journey_test" to="server.homepage"></edge>

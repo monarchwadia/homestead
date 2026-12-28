@@ -24,7 +24,7 @@ homestead.action("set_state", () => { homestead.state.set("count", 9); return "s
 </script></body></html>`;
   return packArchive([
     { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: "probe", name: "Probe" })) },
-    { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: "probe", name: "Probe" })) },
+    { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: "probe", name: "Probe", capabilities: ["capture.mic"] })) },
     { path: "app/index.html", type: "file", data: Buffer.from(html) },
   ]);
 }
@@ -132,6 +132,33 @@ async function main() {
     const afterEmbed = await call("GET", `/api/apps/${info.id}/state`, undefined, { cookie });
     result.embedStateNotSaved = JSON.parse(afterEmbed.body.toString()).state.embed === undefined;
 
+    const site = new BrowserWindow({ show: false, width: 900, height: 700 });
+    await site.loadURL(`${SITE_ORIGIN}/`);
+    await waitFor("app list", () => site.webContents.executeJavaScript('document.querySelectorAll("#apps li").length > 0'));
+    result.permissionsButton = await site.webContents.executeJavaScript('Boolean(document.querySelector("#apps li button"))');
+    await site.webContents.executeJavaScript('Array.from(document.querySelectorAll("#apps li button")).find((b) => b.textContent === "Permissions").click(); true');
+    await waitFor("permissions dialog", () => site.webContents.executeJavaScript('document.getElementById("capabilities-dialog").open === true'));
+    result.permissionRows = await site.webContents.executeJavaScript('document.querySelectorAll("#capabilities-list .permission-row").length');
+    await site.webContents.executeJavaScript('document.querySelector("#capabilities-list .permission-row button:last-child").click(); true');
+    await waitFor("permission grant", async () => {
+      const data = await site.webContents.executeJavaScript('fetch("/api/apps/" + ' + JSON.stringify(info.id) + ' + "/capabilities").then((r) => r.json())');
+      return data.rows && data.rows[0] && data.rows[0].granted;
+    });
+    result.permissionGranted = true;
+    await site.webContents.executeJavaScript('document.getElementById("capabilities-close").click(); true');
+    await site.webContents.executeJavaScript('Array.from(document.querySelectorAll("#apps li button")).find((b) => b.textContent === "Copy embed").click(); true');
+    await sleep(200);
+    result.copyEmbedMessage = await site.webContents.executeJavaScript('document.getElementById("message").textContent');
+    await site.webContents.executeJavaScript('Array.from(document.querySelectorAll("#apps li a")).find((a) => a.textContent === "Probe").click(); true');
+    await sleep(300);
+    // app page permissions button opens the same sheet
+    const appPage = new BrowserWindow({ show: false, width: 900, height: 700 });
+    await appPage.loadURL(`${SITE_ORIGIN}/a/${info.id}`);
+    await appPage.webContents.executeJavaScript('document.getElementById("permissions").click(); true');
+    await waitFor("app permissions sheet", () => appPage.webContents.executeJavaScript('document.body.textContent.includes("Permissions —")'));
+    result.appPermissionSheet = true;
+    appPage.destroy();
+    site.destroy();
     home.destroy();
     embed.destroy();
   } catch (error) {

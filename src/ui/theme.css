@@ -97,3 +97,15 @@ button.primary { background: var(--ok); border-color: var(--ok); }
   color: var(--muted);
   text-align: center;
 }
+
+.permissions {
+  padding: 2px 8px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.permissions:hover { color: var(--ink); border-color: var(--accent); }

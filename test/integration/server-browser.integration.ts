@@ -32,6 +32,11 @@ test("server: a published app saves on the homepage and does not save in an embe
       embedSaveDenied?: string;
       embedCapDenied?: string;
       embedStateNotSaved?: boolean;
+      permissionsButton?: boolean;
+      permissionRows?: number;
+      permissionGranted?: boolean;
+      copyEmbedMessage?: string;
+      appPermissionSheet?: boolean;
     };
     assert.equal(result.error, undefined);
     assert.equal(result.published, true);
@@ -43,6 +48,11 @@ test("server: a published app saves on the homepage and does not save in an embe
     assert.equal(result.embedSaveDenied, "denied");
     assert.equal(result.embedCapDenied, "denied");
     assert.equal(result.embedStateNotSaved, true);
+    assert.equal(result.permissionsButton, true);
+    assert.equal(result.permissionRows, 1);
+    assert.equal(result.permissionGranted, true);
+    assert.match(String(result.copyEmbedMessage ?? ""), /Embed code copied|\/embed\//);
+    assert.equal(result.appPermissionSheet, true);
   } finally {
     fs.rmSync(testRoot, { recursive: true, force: true });
   }

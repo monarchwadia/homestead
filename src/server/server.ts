@@ -806,8 +806,6 @@ player.load(origin + "/index.html" + connectQuery);
 html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font-family:system-ui,sans-serif}
 body{display:flex;flex-direction:column}
 .app-name{font-weight:600}
-.permissions{padding:2px 8px;font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);background:transparent;border:1px solid var(--border-soft);border-radius:8px;cursor:pointer}
-.permissions:hover{color:var(--ink);border-color:var(--accent)}
 .who{margin-left:auto;font-size:12px;color:var(--muted)}
 iframe{display:block}
 </style></head><body>${bar}${frame}${script}</body></html>`;
