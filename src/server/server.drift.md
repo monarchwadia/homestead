@@ -85,7 +85,10 @@ the renaissance", a public list of published apps as the main view, and a
 de-emphasized blog rail on the left containing static posts and the release
 list in chronological order. On narrow screens the blog rail moves above the app list and is further
 de-emphasized. The page links to `/homestead` and GitHub; `GET /api/explore`
-lists published apps publicly. `GET /homestead` serves the Homestead page with the
+lists published apps publicly. The app list says so when no apps are published
+or when the list cannot load. Each page's script runs without errors for a
+signed-in and a signed-out visitor, and touches only the parts that page has.
+`GET /homestead` serves the Homestead page with the
 signup and login forms, the publish form, the user's app list, and the download
 links; `/a/<id>` links back to `/homestead`. The pages use `/site.js` plus
 `/site.css`. The page sends

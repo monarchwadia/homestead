@@ -5,7 +5,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-// d~start(+server_browser_test, :server.homepage_state, :server.homepage_capabilities)
+// d~start(+server_browser_test, :server.homepage_state, :server.homepage_capabilities,
+// d~      :server.homepage)
 test("server: a published app saves on the homepage and resolves permissions", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-it-"));
   try {
@@ -35,6 +36,17 @@ test("server: a published app saves on the homepage and resolves permissions", {
       appPermissionSheet?: boolean;
       anonymousExplanation?: boolean;
       anonymousConnectLoaded?: boolean;
+      frontEmpty?: string;
+      frontFailed?: string;
+      frontApps?: string;
+      frontAppHref?: string | null;
+      frontReleases?: string;
+      signupError?: string;
+      signupName?: string;
+      signupMessage?: string;
+      formPublishedApps?: string;
+      loginName?: string;
+      siteErrors?: string[];
     };
     assert.equal(result.error, undefined);
     assert.equal(result.published, true);
@@ -49,6 +61,17 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.equal(result.appPermissionSheet, true);
     assert.equal(result.anonymousExplanation, true);
     assert.equal(result.anonymousConnectLoaded, true);
+    assert.deepEqual(result.siteErrors, []);
+    assert.equal(result.frontEmpty, "No apps published yet.");
+    assert.match(result.frontFailed ?? "", /Could not load the apps/);
+    assert.match(result.frontApps ?? "", /Probe/);
+    assert.match(result.frontAppHref ?? "", /\/a\//);
+    assert.doesNotMatch(result.frontReleases ?? "", /^Loading|^$/);
+    assert.match(result.signupError ?? "", /at least 8 characters/);
+    assert.equal(result.signupName, "bob");
+    assert.equal(result.signupMessage, "Account created.");
+    assert.match(result.formPublishedApps ?? "", /Probe/);
+    assert.equal(result.loginName, "bob");
   } finally {
     fs.rmSync(testRoot, { recursive: true, force: true });
   }

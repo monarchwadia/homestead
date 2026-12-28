@@ -64,7 +64,7 @@
     <spec id="sandbox.write_file" hash="8a396eec0b6b5fda2fbc7bb53641c6e9e5098543" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="server.accounts" hash="5d37f6ecd796a30bf733535f346b2e73d8dc57db" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.entrypoint" hash="e5af5dec95f6729b598f585f87b1691639d80ba2" filepath="src/server/server.drift.md" line="0"></spec>
-    <spec id="server.homepage" hash="a6f0f479b2e82a763c19c85c01ddd7c5b5af78de" filepath="src/server/server.drift.md" line="0"></spec>
+    <spec id="server.homepage" hash="4cb0cf25427d5b4765f395520902c565fb938ab5" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage_capabilities" hash="dac02bba88e8f3066740d5920f67fe1858c8018f" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage_state" hash="6f4a071a4eaabc1ade964c81ad74e22cadba52a2" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.posts" hash="df650c0c38370f3d6562c2a6dc2983f2f78c01d3" filepath="src/server/server.drift.md" line="0"></spec>
@@ -212,7 +212,7 @@
     <marker id="server_accounts" hash="61ad776e3f61a0038d14db8a4b467ff202924748" filepath="src/server/server.ts" line="43" endline="97"></marker>
     <marker id="server_accounts_test" hash="29f8b8bec69e77d5ac5b796d8f6d3627ab6f083b" filepath="src/server/server.test.ts" line="9" endline="25"></marker>
     <marker id="server_app_page" hash="98cb75c42fa7eb4a575cf6365d6add2064c8d3bd" filepath="src/server/server.ts" line="658" endline="918"></marker>
-    <marker id="server_browser_test" hash="9fdf6b09705516c85c06bd313deaa7bf6b9fde61" filepath="test/integration/server-browser.integration.ts" line="8" endline="56"></marker>
+    <marker id="server_browser_test" hash="9fdf6b09705516c85c06bd313deaa7bf6b9fde61" filepath="test/integration/server-browser.integration.ts" line="9" endline="79"></marker>
     <marker id="server_capabilities_test" hash="c22e27a06126dd1db8e34b4eea469622b7d4ca01" filepath="src/server/server.test.ts" line="179" endline="235"></marker>
     <marker id="server_entrypoint" hash="4b85d58bcc80fefaa69cd939c834910c6b371986" filepath="src/server/main.ts" line="18" endline="88"></marker>
     <marker id="server_entrypoint_test" hash="2953e56623ada46a454e604814ab795841ea6fd6" filepath="src/server/main.test.ts" line="5" endline="59"></marker>
@@ -225,6 +225,7 @@
     <marker id="server_serving" hash="57486c533e61a8d76c496baa25ce5ca0520b73c0" filepath="src/server/server.ts" line="347" endline="1056"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="37" endline="79"></marker>
+    <marker id="site_script" hash="86f51c450b73525beefa1175d701b6a3dcce7c38" filepath="src/server/site.js" line="1" endline="251"></marker>
     <marker id="source_picker" hash="0498a3493c0fe5c854a2c080021b35df4b124965" filepath="src/splash/splash.js" line="490" endline="535"></marker>
     <marker id="splash_archives" hash="1ed6080e699a5109ffd5d9c74089de4a917277eb" filepath="src/splash/splash.js" line="384" endline="413"></marker>
     <marker id="splash_capability_tags" hash="b66e694a87c96d810ba0f9eb44b0e013aa202fd2" filepath="src/splash/splash.js" line="159" endline="174"></marker>
@@ -405,6 +406,7 @@
     <edge from="server_serving" to="server.serving"></edge>
     <edge from="set_app_card_host" to="store.app_card"></edge>
     <edge from="shell_confirm_dialog" to="sandbox.confirmation"></edge>
+    <edge from="site_script" to="server.homepage"></edge>
     <edge from="source_picker" to="splash.source_picker"></edge>
     <edge from="splash_archives" to="splash.archives"></edge>
     <edge from="splash_capability_tags" to="splash.capability_tags"></edge>

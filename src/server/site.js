@@ -1,3 +1,4 @@
+// d~start(+site_script, :server.homepage)
 const $ = (id) => document.getElementById(id);
 
 async function api(path, options = {}) {
@@ -85,7 +86,29 @@ async function openCapabilities(app) {
   if (!dialog.open) dialog.showModal();
 }
 
+/** The card every app list shows: emoji, linked title, and description, in the app's colors. */
+function appCard(app) {
+  const row = document.createElement("li");
+  const card = app.card || {
+    title: app.name, emoji: "🏡", textColor: "#e6edf3", bgColor: "#161b22", borderColor: "#30363d",
+  };
+  const emoji = document.createElement("span");
+  emoji.className = "app-emoji";
+  emoji.textContent = card.emoji;
+  row.style.color = card.textColor;
+  row.style.background = card.bgColor;
+  row.style.borderColor = card.borderColor;
+  const play = document.createElement("a");
+  play.href = app.url;
+  play.textContent = card.title || app.name;
+  const description = document.createElement("p");
+  description.className = "app-description";
+  description.textContent = app.description || "";
+  return { row, parts: [emoji, play, description] };
+}
+
 async function refresh() {
+  if (!$("signed-in")) return;
   try {
     const me = await api("/api/me");
     $("signed-out").hidden = true;
@@ -100,27 +123,12 @@ async function refresh() {
       $("apps").append(empty);
     }
     for (const app of list) {
-      const row = document.createElement("li");
-      const card = app.card || {
-        title: app.name, emoji: "🏡", textColor: "#e6edf3", bgColor: "#161b22", borderColor: "#30363d",
-      };
-      const emoji = document.createElement("span");
-      emoji.className = "app-emoji";
-      emoji.textContent = card.emoji;
-      row.style.color = card.textColor;
-      row.style.background = card.bgColor;
-      row.style.borderColor = card.borderColor;
-      const play = document.createElement("a");
-      play.href = app.url;
-      play.textContent = card.title || app.name;
-      const description = document.createElement("p");
-      description.className = "app-description";
-      description.textContent = app.description || "";
+      const { row, parts } = appCard(app);
       const permissions = document.createElement("button");
       permissions.type = "button";
       permissions.textContent = "Permissions";
       permissions.addEventListener("click", () => openCapabilities(app));
-      row.append(emoji, play, description, permissions);
+      row.append(...parts, permissions);
       $("apps").append(row);
     }
   } catch {
@@ -137,51 +145,7 @@ if ($("signup-form")) $("signup-form").addEventListener("submit", async (event) 
       body: JSON.stringify({ username: $("signup-username").value, password: $("signup-password").value }),
     });
     show("Account created.");
-    await $("capabilities-close").addEventListener("click", () => $("capabilities-dialog").close());
-
-async function loadReleases() {
-  const list = $("releases");
-  if (!list) return;
-  try {
-    const data = await api("/api/releases");
-    list.replaceChildren();
-    if (!data.releases || !data.releases.length) {
-      const item = document.createElement("li");
-      item.textContent = "No downloads listed yet. Check GitHub Releases.";
-      list.append(item);
-      return;
-    }
-    const ordered = [...data.releases]
-      .sort((a, b) => String(a.publishedAt || "").localeCompare(String(b.publishedAt || "")))
-      .slice(-10);
-    for (const release of ordered) {
-      const item = document.createElement("li");
-      const heading = document.createElement("strong");
-      heading.textContent = release.version;
-      item.append(heading);
-      if (release.publishedAt) {
-        const date = document.createElement("small");
-        date.textContent = " · " + release.publishedAt.slice(0, 10);
-        item.append(date);
-      }
-      for (const asset of release.assets) {
-        const link = document.createElement("a");
-        link.href = asset.url;
-        link.textContent = asset.label;
-        item.append(" · ", link);
-      }
-      list.append(item);
-    }
-  } catch {
-    list.replaceChildren();
-    const item = document.createElement("li");
-    item.textContent = "Could not load downloads from GitHub.";
-    list.append(item);
-  }
-}
-
-loadReleases();
-refresh();
+    await refresh();
   } catch (error) {
     show(error.message);
   }
@@ -195,51 +159,7 @@ if ($("login-form")) $("login-form").addEventListener("submit", async (event) =>
       body: JSON.stringify({ username: $("login-username").value, password: $("login-password").value }),
     });
     show("Signed in.");
-    await $("capabilities-close").addEventListener("click", () => $("capabilities-dialog").close());
-
-async function loadReleases() {
-  const list = $("releases");
-  if (!list) return;
-  try {
-    const data = await api("/api/releases");
-    list.replaceChildren();
-    if (!data.releases || !data.releases.length) {
-      const item = document.createElement("li");
-      item.textContent = "No downloads listed yet. Check GitHub Releases.";
-      list.append(item);
-      return;
-    }
-    const ordered = [...data.releases]
-      .sort((a, b) => String(a.publishedAt || "").localeCompare(String(b.publishedAt || "")))
-      .slice(-10);
-    for (const release of ordered) {
-      const item = document.createElement("li");
-      const heading = document.createElement("strong");
-      heading.textContent = release.version;
-      item.append(heading);
-      if (release.publishedAt) {
-        const date = document.createElement("small");
-        date.textContent = " · " + release.publishedAt.slice(0, 10);
-        item.append(date);
-      }
-      for (const asset of release.assets) {
-        const link = document.createElement("a");
-        link.href = asset.url;
-        link.textContent = asset.label;
-        item.append(" · ", link);
-      }
-      list.append(item);
-    }
-  } catch {
-    list.replaceChildren();
-    const item = document.createElement("li");
-    item.textContent = "Could not load downloads from GitHub.";
-    list.append(item);
-  }
-}
-
-loadReleases();
-refresh();
+    await refresh();
   } catch (error) {
     show(error.message);
   }
@@ -254,57 +174,35 @@ if ($("publish-form")) $("publish-form").addEventListener("submit", async (event
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Publish failed.");
     show("Published: " + data.url);
-    await $("capabilities-close").addEventListener("click", () => $("capabilities-dialog").close());
-
-async function loadReleases() {
-  const list = $("releases");
-  if (!list) return;
-  try {
-    const data = await api("/api/releases");
-    list.replaceChildren();
-    if (!data.releases || !data.releases.length) {
-      const item = document.createElement("li");
-      item.textContent = "No downloads listed yet. Check GitHub Releases.";
-      list.append(item);
-      return;
-    }
-    const ordered = [...data.releases]
-      .sort((a, b) => String(a.publishedAt || "").localeCompare(String(b.publishedAt || "")))
-      .slice(-10);
-    for (const release of ordered) {
-      const item = document.createElement("li");
-      const heading = document.createElement("strong");
-      heading.textContent = release.version;
-      item.append(heading);
-      if (release.publishedAt) {
-        const date = document.createElement("small");
-        date.textContent = " · " + release.publishedAt.slice(0, 10);
-        item.append(date);
-      }
-      for (const asset of release.assets) {
-        const link = document.createElement("a");
-        link.href = asset.url;
-        link.textContent = asset.label;
-        item.append(" · ", link);
-      }
-      list.append(item);
-    }
-  } catch {
-    list.replaceChildren();
-    const item = document.createElement("li");
-    item.textContent = "Could not load downloads from GitHub.";
-    list.append(item);
-  }
-}
-
-loadReleases();
-refresh();
+    await refresh();
   } catch (error) {
     show(error.message);
   }
 });
 
-$("capabilities-close").addEventListener("click", () => $("capabilities-dialog").close());
+if ($("capabilities-close")) $("capabilities-close").addEventListener("click", () => $("capabilities-dialog").close());
+
+async function loadPublicApps() {
+  const list = $("public-apps");
+  if (!list) return;
+  const note = (text) => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    list.replaceChildren(item);
+  };
+  try {
+    const apps = await api("/api/explore");
+    if (!apps.length) return note("No apps published yet.");
+    list.replaceChildren(...apps.map((app) => {
+      const { row, parts } = appCard(app);
+      row.className = "app-card";
+      row.append(...parts);
+      return row;
+    }));
+  } catch {
+    note("Could not load the apps. Reload the page to try again.");
+  }
+}
 
 async function loadReleases() {
   const list = $("releases");
@@ -348,4 +246,6 @@ async function loadReleases() {
 }
 
 loadReleases();
+loadPublicApps();
 refresh();
+// d~end(+site_script)

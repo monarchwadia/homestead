@@ -64,6 +64,88 @@ function frameOf(win: BrowserWindow, appOrigin: string) {
   return win.webContents.mainFrame.frames.find((frame) => frame.url.startsWith(appOrigin + "/"));
 }
 
+function watchErrors(win: BrowserWindow, errors: string[]): void {
+  win.webContents.on("console-message", (event) => {
+    if (event.message.includes("Uncaught")) errors.push(event.message);
+  });
+}
+
+async function submitForm(win: BrowserWindow, form: string, username: string, password: string): Promise<void> {
+  await win.webContents.executeJavaScript(`
+    document.getElementById("${form}-username").value = ${JSON.stringify(username)};
+    document.getElementById("${form}-password").value = ${JSON.stringify(password)};
+    document.getElementById("${form}-form").requestSubmit(); true`);
+}
+
+/** Runs the front page signed out, then signup, publish, and login through the real forms. */
+async function sitePages(result: Record<string, unknown>): Promise<void> {
+  const errors: string[] = [];
+  const open = async (partition: string, route: string): Promise<BrowserWindow> => {
+    const win = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition } });
+    watchErrors(win, errors);
+    await win.loadURL(`${SITE_ORIGIN}${route}`);
+    return win;
+  };
+  const text = (win: BrowserWindow, id: string): Promise<string> =>
+    win.webContents.executeJavaScript(`document.getElementById("${id}")?.textContent ?? ""`);
+  const settled = async (win: BrowserWindow, id: string): Promise<string> => {
+    for (let i = 0; i < 40; i += 1) {
+      const value = await text(win, id);
+      if (value && !value.startsWith("Loading")) return value;
+      await sleep(150);
+    }
+    return text(win, id);
+  };
+
+  const front = await open("front", "/");
+  result.frontApps = await settled(front, "public-apps");
+  result.frontAppHref = await front.webContents.executeJavaScript('document.querySelector("#public-apps a")?.getAttribute("href") ?? null');
+  result.frontReleases = await settled(front, "releases");
+  front.destroy();
+
+  const signup = await open("signup", "/homestead");
+  await submitForm(signup, "signup", "bob", "short");
+  result.signupError = await settled(signup, "message");
+  await submitForm(signup, "signup", "bob", "password123");
+  result.signupName = await settled(signup, "who");
+  result.signupMessage = await text(signup, "message");
+  await signup.webContents.executeJavaScript(`{
+    const bytes = Uint8Array.from(atob(${JSON.stringify(egg().toString("base64"))}), (c) => c.charCodeAt(0));
+    const files = new DataTransfer();
+    files.items.add(new File([bytes], "probe.egg"));
+    document.getElementById("publish-file").files = files.files;
+    document.getElementById("publish-form").requestSubmit();
+  } true`);
+  for (let i = 0; i < 40 && !(await text(signup, "apps")).includes("Probe"); i += 1) await sleep(150);
+  result.formPublishedApps = await text(signup, "apps");
+  signup.destroy();
+
+  const login = await open("login", "/homestead");
+  await submitForm(login, "login", "bob", "password123");
+  result.loginName = await settled(login, "who");
+  login.destroy();
+  result.siteErrors = errors;
+}
+
+/** What the front page's app list says once it stops loading. */
+async function frontList(partition: string, blockList: boolean): Promise<string> {
+  if (blockList) {
+    session.fromPartition(partition).webRequest.onBeforeRequest(
+      { urls: [`${SITE_ORIGIN}/api/explore`] },
+      (_details, callback) => callback({ cancel: true }),
+    );
+  }
+  const win = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition } });
+  await win.loadURL(`${SITE_ORIGIN}/`);
+  const read = () => win.webContents.executeJavaScript('document.getElementById("public-apps").textContent') as Promise<string>;
+  const text = await waitFor("front page app list", async () => {
+    const value = await read();
+    return value.startsWith("Loading") ? undefined : value;
+  });
+  win.destroy();
+  return text;
+}
+
 async function main() {
   const result: Record<string, unknown> = {};
   const server = createServer({
@@ -76,6 +158,8 @@ async function main() {
   });
   await new Promise<void>((resolve) => server.listen(PORT, "127.0.0.1", resolve));
   try {
+    result.frontEmpty = await frontList("front-empty", false);
+    result.frontFailed = await frontList("front-failed", true);
     const signup = await call("POST", "/api/signup", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" });
     const cookieHeader = String(signup.headers["set-cookie"] ?? "");
     const sid = cookieHeader.split(";")[0].split("=")[1];
@@ -155,6 +239,7 @@ async function main() {
       return frame ? frame : undefined;
     }));
     anon.destroy();
+    await sitePages(result);
     site.destroy();
     home.destroy();
   } catch (error) {
@@ -166,4 +251,6 @@ async function main() {
   app.quit();
 }
 
+// Closing the last window must not end the run between checks.
+app.on("window-all-closed", () => {});
 app.whenReady().then(main);
