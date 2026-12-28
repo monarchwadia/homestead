@@ -12,7 +12,8 @@ link or embed it on any website, like a YouTube video.
 **Phase 2: drop.** Drag an `.egg` into Homestead desktop or into a browser. It is
 picked up, registered, and playable.
 
-Nothing in this plan is built yet. The browser path is not tested.
+The browser spike has run and passed in Chromium (see below). Nothing else in
+this plan is built yet.
 
 ---
 
@@ -173,6 +174,27 @@ the live app folder. Desktop needs no bootstrapper and no service worker.
 
 ---
 
+## Spike result
+
+The spike ran in Chromium, driven by Electron, with `*.localhost` hostnames. It
+passed: first load, reload with no resend from the parent, recovery after the
+files and worker are removed, an app nested in a third site, and a fresh browser
+process served from the cache. One audio clip needed Range support.
+
+- **The worker handles Range requests.** A media element only worked once the
+  worker answered with a `206` status and `Content-Range`.
+- **Cache Storage is partitioned by the top-level site.** Clearing the app's
+  cache while visiting the app directly does not clear the copy used inside the
+  iframe on another site. Repair after a lost cache therefore matters, and
+  "clear site data" is per site.
+- An app served from the cache after a restart needed no boot request. When
+  the cache is gone, the app address loads `/__boot` and the parent resends
+  the egg.
+
+Not tested: Firefox, a 10-minute idle, Private Browsing, and clearing site data
+from the browser's own settings. `*.localhost` is secure without HTTPS; real
+domains need HTTPS.
+
 ## Rules
 
 - Each app gets its own random subdomain, on a separate domain from the site.
@@ -213,12 +235,9 @@ Each slice runs the full loop: spec → red → code → green → review.
 
 ### Phase 1: hosted
 
-1. **Browser spike.** A throwaway test: one parent page, `/__boot`, `/sw.js`,
-   and a tiny egg with a script, an image, a `fetch`, and a short video. It
-   needs two real HTTPS domains, and a human with an iPhone and a Mac. Check
-   first load, reload, a 10-minute idle, a browser restart, Private Browsing,
-   and cleared site data, in Safari, Chrome, and Firefox. Also check it embedded
-   in a third website.
+1. **Browser spike (done in Chromium).** One parent page, `/__boot`, `/sw.js`,
+   and a few fixed files on `*.localhost`. Firefox and the remaining checks
+   (10-minute idle, Private Browsing, browser UI clearing) are still open.
 2. **Play one hosted egg.** The player library, browser egg decoder,
    bootstrapper, and worker play one egg we placed in file storage by hand. The
    message protocol gets a version. The old `homestead://sdk/sdk.js` address is
@@ -242,13 +261,15 @@ Each slice runs the full loop: spec → red → code → green → review.
 9. **Portable egg.** Desktop writes a format version, a portable SDK address, and
    required and optional permissions.
 
-If the spike fails in Safari, published apps are unpacked on our server, and
-dropped eggs fall back to packing the app into one page.
+If a browser fails the spike, published apps are unpacked on our server, and
+dropped eggs fall back to packing the app into one page. Safari stays marked
+untested until someone runs the same checks on it.
 
 ## Open decisions
 
 - The unpacked size limit. Proposed: 200 MB.
-- The two domain names.
+- The two domain names. The spike runs on `localhost`, so these can wait until
+  slice 3.
 - The hosting provider, and which sign-in to offer.
 - Whether the server code lives in this repo or its own.
 - Whether desktop adopts the same no-internet default as the web.
