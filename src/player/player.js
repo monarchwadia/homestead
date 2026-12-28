@@ -30,6 +30,8 @@ export function createPlayer(iframe, options) {
   let nextId = 1;
   let generation = 0;
   let owned = false;
+  let phase = "direct";
+  let eggBuffer = null;
   const pending = new Map();
 
   function send(portToUse, message) {
@@ -102,7 +104,21 @@ export function createPlayer(iframe, options) {
     }
   }
 
+  // d~start(+player_load_egg, :web.play_egg)
+  function onBootMessage(event) {
+    if (event.source !== iframe.contentWindow || event.origin !== appOrigin) return;
+    if (!event.data || event.data.type !== "boot-ready") return;
+    if (phase !== "boot" || !eggBuffer) return;
+    phase = "app";
+    const egg = eggBuffer;
+    eggBuffer = null;
+    iframe.contentWindow.postMessage({ type: "boot-egg", egg }, appOrigin, [egg]);
+  }
+
+  // d~end(+player_load_egg)
+
   function onLoad() {
+    if (phase === "boot") return;
     const token = ++generation;
     Promise.resolve()
       .then(() => host.getState())
@@ -131,6 +147,9 @@ export function createPlayer(iframe, options) {
   function destroy() {
     generation += 1;
     iframe.removeEventListener("load", onLoad);
+    window.removeEventListener("message", onBootMessage);
+    eggBuffer = null;
+    phase = "direct";
     if (port) {
       port.onmessage = null;
       port.close();
@@ -140,7 +159,7 @@ export function createPlayer(iframe, options) {
     pending.clear();
   }
 
-  function load(url) {
+  function prepare(url) {
     const existing = iframe.getAttribute ? iframe.getAttribute("src") : iframe.src;
     if (!owned && existing && existing !== "about:blank") {
       throw new Error("The frame has already loaded a page.");
@@ -160,6 +179,23 @@ export function createPlayer(iframe, options) {
     iframe.addEventListener("load", onLoad);
     iframe.src = url;
   }
+
+  function load(url) {
+    phase = "direct";
+    prepare(url);
+  }
+
+  // d~start(+player_load_egg_call, :web.play_egg)
+  function loadEgg(egg, bootUrl) {
+    const bytes = egg instanceof Uint8Array ? egg.slice() : new Uint8Array(egg).slice();
+    const url = new URL(bootUrl);
+    url.searchParams.set("parent", window.location.origin);
+    prepare(url.href);
+    phase = "boot";
+    eggBuffer = bytes.buffer;
+    window.addEventListener("message", onBootMessage);
+  }
+  // d~end(+player_load_egg_call)
 
   function invoke(action, input) {
     if (!port) return Promise.reject(new Error("The application is not connected."));
@@ -181,6 +217,6 @@ export function createPlayer(iframe, options) {
     send(port, { type: "capability-changed", name, state });
   }
 
-  return { load, invoke, notifyCapability, destroy };
+  return { load, loadEgg, invoke, notifyCapability, destroy };
 }
 // d~end(+player_contract)

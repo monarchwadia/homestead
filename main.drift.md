@@ -7,6 +7,7 @@
 - [store](./src/store/store.drift.md)
 - [sandbox](./src/sandbox/sandbox.drift.md)
 - [player](./src/player/player.drift.md)
+- [web](./src/web/web.drift.md)
 - [splash](./src/splash/splash.drift.md)
 - [mcp](./src/mcp/mcp.drift.md)
 

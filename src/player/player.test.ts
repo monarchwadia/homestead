@@ -5,6 +5,12 @@ import assert from "node:assert/strict";
 type Posted = { data: any; origin: string; ports: any[] };
 type Listener = (event?: unknown) => void;
 
+(globalThis as any).window = {
+  location: { origin: "http://parent.example" },
+  addEventListener() {},
+  removeEventListener() {},
+};
+
 const cleanups: Array<() => void> = [];
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();

@@ -77,6 +77,8 @@
     <spec id="store.layout" hash="14ba2c8c3432817a4ba177285842c7a79e581e1d" filepath="src/store/store.drift.md" line="0"></spec>
     <spec id="store.persistence_atomic" hash="685ea66f672b1d8be1822403dee664107b9864ba" filepath="src/store/store.drift.md" line="0"></spec>
     <spec id="store.schema_compat" hash="ac1815cf669c4cccf16767741ce8cce07956462d" filepath="src/store/store.drift.md" line="0"></spec>
+    <spec id="web.egg_decode" hash="3bd8d5dbac024ca0d422af321ea0f7ce35ae19cb" filepath="src/web/web.drift.md" line="0"></spec>
+    <spec id="web.play_egg" hash="0f8b0e921b5158638625b71b22844686e1f336a7" filepath="src/web/web.drift.md" line="0"></spec>
   </specs>
   <markers>
     <marker id="action_gate" hash="f94d787a1b28ceac94fceebf1dff43ae83dd8536" filepath="src/sandbox/confirmation.ts" line="1" endline="9"></marker>
@@ -131,6 +133,7 @@
     <marker id="debug_capture_host_test" hash="53b15724162f1601a2656b0feb9ee28cadd95416" filepath="src/app/app.test.ts" line="201" endline="213"></marker>
     <marker id="dev_launch_banner" hash="86bd6ea731a8786fd17dfb4a22bd6d01e5ddeada" filepath="src/dev/banner.ts" line="1" endline="36"></marker>
     <marker id="devcontainer_clipboard_osc52" hash="bbd13b9fef82286190fc308d85a8c920aff98c77" filepath=".devcontainer/devcontainer.json" line="12" endline="16"></marker>
+    <marker id="egg_decode" hash="38e0a67ba9a7e5fadac56a27ad5781215501cbed" filepath="src/player/egg.js" line="1" endline="100"></marker>
     <marker id="eval_app_host" hash="b4a38baaa2f313eee27baf7c2c9d391ddd5e545a" filepath="src/app/app.ts" line="242" endline="258"></marker>
     <marker id="harden_session" hash="fd379701b178e793bf98b2e3f8c5e55e37e1dd81" filepath="src/sandbox/security.ts" line="22" endline="41"></marker>
     <marker id="invoke_app_host" hash="71b6d92ef1ada34a9745bde488d7a0e0f5a3ae17" filepath="src/app/app.ts" line="164" endline="188"></marker>
@@ -164,9 +167,11 @@
     <marker id="permission_answers_test" hash="af8cbfbf1a6ceecb3478d9f52e8ef65b19b552b9" filepath="src/sandbox/security.test.ts" line="4" endline="32"></marker>
     <marker id="permission_prompt" hash="e7860a22cf118022f981a7fbbbfbd10ca2d0f9de" filepath="src/splash/splash.js" line="394" endline="435"></marker>
     <marker id="permissions_sheet" hash="eee2464345415976ecc2352d861458192b75cf97" filepath="src/splash/splash.js" line="484" endline="555"></marker>
-    <marker id="player_contract" hash="895e13d057d59e0f115285f71dc3d90a9a2b9282" filepath="src/player/player.js" line="2" endline="186"></marker>
-    <marker id="player_contract_test" hash="12ac0bc0e748fc74b4384c6de69114c5fa354c5d" filepath="src/player/player.test.ts" line="3" endline="329"></marker>
-    <marker id="player_messages_test" hash="e307a30cbf7c7de5597a5541fc88a90fe3b30c59" filepath="src/player/player.test.ts" line="331" endline="485"></marker>
+    <marker id="player_contract" hash="d20e0bae17bdc51acd7f49ebcfbc1c22c0d20e78" filepath="src/player/player.js" line="2" endline="222"></marker>
+    <marker id="player_contract_test" hash="c2b2443fc7730c79ae44a155e10dc025dd6e248e" filepath="src/player/player.test.ts" line="3" endline="335"></marker>
+    <marker id="player_load_egg" hash="4235a8995503d33fd42fbf632de2fff629480efc" filepath="src/player/player.js" line="107" endline="118"></marker>
+    <marker id="player_load_egg_call" hash="4b513d14771d9b09f08dcc63d8fda9a094b5889e" filepath="src/player/player.js" line="188" endline="198"></marker>
+    <marker id="player_messages_test" hash="e307a30cbf7c7de5597a5541fc88a90fe3b30c59" filepath="src/player/player.test.ts" line="337" endline="491"></marker>
     <marker id="privacy_dashboard" hash="b7fbf8e912847f6f9d295033c57e2a8fb92ccadc" filepath="src/splash/splash.js" line="557" endline="617"></marker>
     <marker id="read_app_state_host" hash="123af8078225624b7e89609c36c47fe37a70cd7a" filepath="src/app/homestead.ts" line="539" endline="543"></marker>
     <marker id="recording_indicator" hash="6b776c7cfa6db05e03f97429d8be42a3139bbe61" filepath="src/shell/shell.js" line="126" endline="131"></marker>
@@ -190,6 +195,10 @@
     <marker id="test_isolation_harness" hash="9e02f3c208b7220c025f99c3b1ac31651d5e7bbb" filepath="test/integration/consent-harness.ts" line="20" endline="30"></marker>
     <marker id="test_temp" hash="76a733233efd7563217c83b1ac6cbf13a179fed3" filepath="src/testing/temp.ts" line="7" endline="23"></marker>
     <marker id="utf8_content_type" hash="a4658bc9d84a36d8d028d54858b7f6ebfd02319a" filepath="src/sandbox/content_type.ts" line="18" endline="24"></marker>
+    <marker id="web_bootstrapper" hash="afc7dc7b64c6997d2560a8dc7f3b8633388bbe43" filepath="src/web/bootstrapper.js" line="1" endline="81"></marker>
+    <marker id="web_egg_decode_test" hash="7398bc9b8e77c0220038750bad8e28ffb4819ab0" filepath="src/player/egg.test.ts" line="6" endline="114"></marker>
+    <marker id="web_play_egg_test" hash="02474cad8fa29406de24249ded807084e13b2529" filepath="test/integration/web.integration.ts" line="8" endline="66"></marker>
+    <marker id="web_worker" hash="35734e83204c87b3de5c7fee60ff1db5901cc8ec" filepath="src/web/sw.js" line="1" endline="40"></marker>
     <marker id="welcome_readme" hash="3efe0bc8af92e12c4e0b1998662359c82785e4cd" filepath="README.md" line="1" endline="77"></marker>
     <marker id="window" hash="93bea4d2d1a1f6d6d673615682a3049c0068ebd3" filepath="src/app/homestead.ts" line="695" endline="711"></marker>
     <marker id="write_file" hash="b4d98c4a95ceffceb6d4f2236c50d23f6dca69e8" filepath="src/sandbox/save.ts" line="3" endline="21"></marker>
@@ -251,6 +260,7 @@
     <edge from="debug_capture_host_test" to="sandbox.debug_capture"></edge>
     <edge from="dev_launch_banner" to="dev.launch_banner"></edge>
     <edge from="devcontainer_clipboard_osc52" to="devcontainer.clipboard_osc52"></edge>
+    <edge from="egg_decode" to="web.egg_decode"></edge>
     <edge from="eval_app_host" to="mcp.app_eval"></edge>
     <edge from="harden_session" to="sandbox.local_isolation"></edge>
     <edge from="invoke_app_host" to="mcp.app_invoke"></edge>
@@ -300,6 +310,8 @@
     <edge from="player_contract" to="player.player_contract"></edge>
     <edge from="player_contract" to="player.player_messages"></edge>
     <edge from="player_contract_test" to="player.player_contract"></edge>
+    <edge from="player_load_egg" to="web.play_egg"></edge>
+    <edge from="player_load_egg_call" to="web.play_egg"></edge>
     <edge from="player_messages_test" to="player.player_messages"></edge>
     <edge from="privacy_dashboard" to="splash.privacy_dashboard"></edge>
     <edge from="read_app_state_host" to="mcp.app_read_state"></edge>
@@ -329,6 +341,10 @@
     <edge from="test_isolation_harness" to="main.test_isolation"></edge>
     <edge from="test_temp" to="main.test_isolation"></edge>
     <edge from="utf8_content_type" to="sandbox.content_protocol"></edge>
+    <edge from="web_bootstrapper" to="web.play_egg"></edge>
+    <edge from="web_egg_decode_test" to="web.egg_decode"></edge>
+    <edge from="web_play_egg_test" to="web.play_egg"></edge>
+    <edge from="web_worker" to="web.play_egg"></edge>
     <edge from="welcome_readme" to="main.welcome"></edge>
     <edge from="window" to="main.main_window"></edge>
     <edge from="write_file" to="sandbox.write_file"></edge>
