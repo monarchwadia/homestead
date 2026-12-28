@@ -89,7 +89,10 @@ each in a transaction, and the applied version is stored in
 if present, so accounts, apps, saved state, and permissions keep working after
 the upgrade. Later starts use the database rather than those JSON files. Data
 written through the API is still there after the server restarts. Deleting an
-app removes its database rows along with its files.
+app removes its database rows along with its files. A migration that throws
+rolls back its partial changes and leaves the recorded version unchanged, so the
+next start retries it. The legacy import runs only while migrating to the first
+version; later starts never read the legacy JSON files again.
 
 ## visibility
 

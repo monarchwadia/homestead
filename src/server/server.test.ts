@@ -404,7 +404,10 @@ test("the first start imports legacy JSON and data survives a restart", async ()
     const db = new DatabaseSync(dbFile);
     assert.ok((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version >= 1);
     db.close();
-    fs.writeFileSync(path.join(dir, "apps.json"), JSON.stringify({}));
+    fs.writeFileSync(path.join(dir, "apps.json"), JSON.stringify({
+      "late-app": { id: "late-app", name: "Late", owner: "mallory", createdAt: "2026-01-01T00:00:00.000Z" },
+    }));
+    fs.writeFileSync(path.join(dir, "users.json"), JSON.stringify({ mallory: hashPassword("password123") }));
 
     const second = await start(dir);
     try {
@@ -414,6 +417,9 @@ test("the first start imports legacy JSON and data survives a restart", async ()
       const list = JSON.parse((await call(second.port, site, "GET", "/api/apps", undefined, { cookie: cookie2 })).body.toString()) as Array<{ id: string }>;
       assert.ok(list.some((app) => app.id === published.id));
       assert.equal((await call(second.port, site, "GET", `/a/${published.id}`)).status, 200);
+      assert.equal((await call(second.port, site, "POST", "/api/login", JSON.stringify({ username: "mallory", password: "password123" }), { "content-type": "application/json" })).status, 401);
+      const explore2 = JSON.parse((await call(second.port, site, "GET", "/api/explore")).body.toString()) as Array<{ id: string }>;
+      assert.equal(explore2.some((app) => app.id === "late-app"), false);
     } finally {
       second.server.close();
     }

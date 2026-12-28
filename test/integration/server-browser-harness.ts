@@ -6,7 +6,7 @@ import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { packArchive } from "../../src/store/archive.ts";
-import { createServer } from "../../src/server/server.ts";
+import { createServer, hashPassword } from "../../src/server/server.ts";
 
 const PORT = 8787;
 const SITE = "geekandrobot.localhost";
@@ -163,6 +163,26 @@ async function frontList(partition: string, blockList: boolean): Promise<string>
 
 async function main() {
   const result: Record<string, unknown> = {};
+  // Seed the old JSON layout so server startup has to migrate and import it.
+  fs.mkdirSync(path.join(DATA, "apps", "legacy-app", "app"), { recursive: true });
+  fs.writeFileSync(path.join(DATA, "users.json"), JSON.stringify({ legacy: hashPassword("password123") }));
+  fs.writeFileSync(path.join(DATA, "apps.json"), JSON.stringify({
+    "legacy-app": { id: "legacy-app", name: "Legacy App", owner: "legacy", createdAt: "2026-01-01T00:00:00.000Z", visibility: "link" },
+  }));
+  fs.writeFileSync(path.join(DATA, "apps", "legacy-app", "app", "homestead.json"), JSON.stringify({ id: "legacy-app", name: "Legacy App", capabilities: ["capture.mic"] }));
+  fs.writeFileSync(path.join(DATA, "apps", "legacy-app", "app", "index.html"), `<h1>legacy app</h1>
+<script src="homestead://sdk/sdk.js"></script>
+<script>
+homestead.onReady(async () => {
+  const count = homestead.state.get("count");
+  const capability = await homestead.requestCapability("capture.mic");
+  document.body.dataset.result = count + ":" + capability;
+});
+</script>`);
+  fs.mkdirSync(path.join(DATA, "states", "legacy"), { recursive: true });
+  fs.writeFileSync(path.join(DATA, "states", "legacy", "legacy-app.json"), JSON.stringify({ count: 5 }));
+  fs.mkdirSync(path.join(DATA, "capabilities", "legacy"), { recursive: true });
+  fs.writeFileSync(path.join(DATA, "capabilities", "legacy", "legacy-app.json"), JSON.stringify({ granted: ["capture.mic"], denied: [] }));
   const server = createServer({
     dataDir: DATA,
     siteHost: SITE,
@@ -255,6 +275,28 @@ async function main() {
     }));
     anon.destroy();
     await sitePages(result);
+    const legacy = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: "legacy" } });
+    await legacy.loadURL(`${SITE_ORIGIN}/homestead`);
+    await submitForm(legacy, "login", "legacy", "password123");
+    result.legacyLoginName = await waitFor("legacy login", async () => {
+      const name = await legacy.webContents.executeJavaScript('document.getElementById("who")?.textContent || ""');
+      return name === "legacy" ? name : undefined;
+    });
+    await legacy.loadURL(`${SITE_ORIGIN}/a/legacy-app`);
+    const legacyOrigin = `http://legacy-app.uprising.localhost:${PORT}`;
+    const legacyFrame = await waitFor("legacy app frame", () => {
+      const frame = frameOf(legacy, legacyOrigin);
+      return frame ? frame : undefined;
+    });
+    result.legacyApp = await waitFor("legacy app state and capability", async () => {
+      try {
+        const value = await legacyFrame.executeJavaScript('document.body.dataset.result || ""');
+        return typeof value === "string" && value.includes(":") ? value : undefined;
+      } catch {
+        return undefined;
+      }
+    });
+    legacy.destroy();
     site.destroy();
     home.destroy();
   } catch (error) {

@@ -91,7 +91,8 @@ function importLegacy(db: DatabaseSync, dataDir: string): void {
       if (!fs.statSync(dir).isDirectory()) continue;
       for (const file of fs.readdirSync(dir)) {
         if (!file.endsWith(".json")) continue;
-        const record = readJson(path.join(dir, file), {}) as { granted?: unknown; denied?: unknown };
+        const record = readJson(path.join(dir, file), {}) as { granted?: unknown; denied?: unknown } | null;
+        if (!record || typeof record !== "object" || Array.isArray(record)) continue;
         const granted = Array.isArray(record.granted) ? record.granted.filter((v): v is string => typeof v === "string") : [];
         const denied = Array.isArray(record.denied) ? record.denied.filter((v): v is string => typeof v === "string") : [];
         insertCaps.run(username, file.slice(0, -5), JSON.stringify(granted), JSON.stringify(denied));
@@ -100,7 +101,9 @@ function importLegacy(db: DatabaseSync, dataDir: string): void {
   }
 }
 
-const MIGRATIONS: Array<(db: DatabaseSync, dataDir: string) => void> = [
+export type Migration = (db: DatabaseSync, dataDir: string) => void;
+
+const MIGRATIONS: Migration[] = [
   (db, dataDir) => {
     db.exec(`
       CREATE TABLE users (
@@ -133,15 +136,15 @@ const MIGRATIONS: Array<(db: DatabaseSync, dataDir: string) => void> = [
   },
 ];
 
-export function openDatabase(dataDir: string): Store {
+export function openDatabase(dataDir: string, migrations: Migration[] = MIGRATIONS): Store {
   fs.mkdirSync(dataDir, { recursive: true });
   const db = new DatabaseSync(path.join(dataDir, "homestead.sqlite"));
   db.exec("PRAGMA journal_mode = WAL");
   const version = (db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
-  for (let index = version; index < MIGRATIONS.length; index += 1) {
+  for (let index = version; index < migrations.length; index += 1) {
     db.exec("BEGIN");
     try {
-      MIGRATIONS[index](db, dataDir);
+      migrations[index](db, dataDir);
       db.exec(`PRAGMA user_version = ${index + 1}`);
       db.exec("COMMIT");
     } catch (error) {

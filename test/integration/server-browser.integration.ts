@@ -52,6 +52,8 @@ test("server: a published app saves on the homepage and resolves permissions", {
       signupMessage?: string;
       formPublishedApps?: string;
       loginName?: string;
+      legacyLoginName?: string;
+      legacyApp?: string;
       siteErrors?: string[];
     };
     assert.equal(result.error, undefined);
@@ -84,6 +86,8 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.doesNotMatch(result.deleteList ?? "", /Probe/);
     assert.equal(result.deleteFromExplore, false);
     assert.equal(result.loginName, "bob");
+    assert.equal(result.legacyLoginName, "legacy");
+    assert.equal(result.legacyApp, "5:approved");
   } finally {
     fs.rmSync(testRoot, { recursive: true, force: true });
   }
