@@ -218,6 +218,8 @@ Most posts should follow this pattern:
 4. **The rough parts.** What broke, what is still rough, what is out of scope.
 5. **A pattern, if there is one.** A short tip from watching Monarch vibecode.
 6. **The bench note.** One practical thing to try. End there. No summary essay.
+   The last line should leave the reader feeling trusted and capable: the
+   playground is bigger because they are in it.
 
 Release posts can be short: version, date, what changed, and download links.
 
