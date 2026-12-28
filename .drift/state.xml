@@ -63,6 +63,7 @@
     <spec id="sandbox.webrtc" hash="53a2293520951990dc6ea8e7b9c207d94050aeb7" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.write_file" hash="8a396eec0b6b5fda2fbc7bb53641c6e9e5098543" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="server.accounts" hash="5d37f6ecd796a30bf733535f346b2e73d8dc57db" filepath="src/server/server.drift.md" line="0"></spec>
+    <spec id="server.delete" hash="9bceb7aee990ebc04e9e9e189c499ff0d843c73d" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.entrypoint" hash="e5af5dec95f6729b598f585f87b1691639d80ba2" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage" hash="4cb0cf25427d5b4765f395520902c565fb938ab5" filepath="src/server/server.drift.md" line="0"></spec>
     <spec id="server.homepage_capabilities" hash="dac02bba88e8f3066740d5920f67fe1858c8018f" filepath="src/server/server.drift.md" line="0"></spec>
@@ -211,21 +212,23 @@
     <marker id="screenshot_app_host" hash="ac47cfb511af2f6a3fc359cc19a7e9f51f0a7002" filepath="src/app/app.ts" line="223" endline="242"></marker>
     <marker id="server_accounts" hash="61ad776e3f61a0038d14db8a4b467ff202924748" filepath="src/server/server.ts" line="43" endline="97"></marker>
     <marker id="server_accounts_test" hash="29f8b8bec69e77d5ac5b796d8f6d3627ab6f083b" filepath="src/server/server.test.ts" line="9" endline="25"></marker>
-    <marker id="server_app_page" hash="98cb75c42fa7eb4a575cf6365d6add2064c8d3bd" filepath="src/server/server.ts" line="658" endline="918"></marker>
-    <marker id="server_browser_test" hash="5dd2cebde42e951f1ef6730c3b1d3e567afa14f6" filepath="test/integration/server-browser.integration.ts" line="9" endline="79"></marker>
+    <marker id="server_app_page" hash="98cb75c42fa7eb4a575cf6365d6add2064c8d3bd" filepath="src/server/server.ts" line="683" endline="943"></marker>
+    <marker id="server_browser_test" hash="f7ee17ecd2516588bedb5636fb8c79e5b22db9a0" filepath="test/integration/server-browser.integration.ts" line="9" endline="87"></marker>
     <marker id="server_capabilities_test" hash="c22e27a06126dd1db8e34b4eea469622b7d4ca01" filepath="src/server/server.test.ts" line="179" endline="235"></marker>
+    <marker id="server_delete" hash="6dfb93ae5eab7938ff165b3c56e5632c0cc98097" filepath="src/server/server.ts" line="581" endline="604"></marker>
+    <marker id="server_delete_test" hash="1196cb82cb2712b439ff860d3853c329dde36bd6" filepath="src/server/server.test.ts" line="264" endline="308"></marker>
     <marker id="server_entrypoint" hash="4b85d58bcc80fefaa69cd939c834910c6b371986" filepath="src/server/main.ts" line="18" endline="88"></marker>
     <marker id="server_entrypoint_test" hash="2953e56623ada46a454e604814ab795841ea6fd6" filepath="src/server/main.test.ts" line="5" endline="59"></marker>
-    <marker id="server_post_page" hash="8223e5cba5a2e7dfb758a4a4aa19f6d45afdaf4e" filepath="src/server/server.ts" line="938" endline="949"></marker>
+    <marker id="server_post_page" hash="8223e5cba5a2e7dfb758a4a4aa19f6d45afdaf4e" filepath="src/server/server.ts" line="963" endline="974"></marker>
     <marker id="server_posts" hash="82c9ee432230611a724f2af1a79483e5a9b557c7" filepath="src/server/posts.ts" line="1" endline="69"></marker>
     <marker id="server_posts_test" hash="e4b52bd06951572a7031b0390317299f346d7364" filepath="src/server/posts.test.ts" line="13" endline="108"></marker>
     <marker id="server_publish" hash="ff5bcd2ee4ef9bedd7187dc21f8bd776b5cdd486" filepath="src/server/server.ts" line="163" endline="265"></marker>
     <marker id="server_publish_test" hash="53a1ffe3f0a2a2a3545fc85d0bd3d27876c07235" filepath="src/server/server.test.ts" line="27" endline="176"></marker>
     <marker id="server_releases_test" hash="83b2fb1452148be49a2625d0c0d137875a26f80f" filepath="src/server/server.test.ts" line="237" endline="262"></marker>
-    <marker id="server_serving" hash="57486c533e61a8d76c496baa25ce5ca0520b73c0" filepath="src/server/server.ts" line="347" endline="1056"></marker>
+    <marker id="server_serving" hash="618bc56a886a5bed163b6c48fe105c7ff6e70c0d" filepath="src/server/server.ts" line="347" endline="1081"></marker>
     <marker id="set_app_card_host" hash="cd57699ba085b3bad87eabd2c3fcced1021bedcc" filepath="src/store/index.ts" line="179" endline="189"></marker>
     <marker id="shell_confirm_dialog" hash="3ac309214b9303b95231c94b99997804ed9a1ac8" filepath="src/shell/shell.js" line="37" endline="79"></marker>
-    <marker id="site_script" hash="86f51c450b73525beefa1175d701b6a3dcce7c38" filepath="src/server/site.js" line="1" endline="251"></marker>
+    <marker id="site_script" hash="d973fe9e476b5c10832ec2a0d1577f34b964264b" filepath="src/server/site.js" line="1" endline="265"></marker>
     <marker id="source_picker" hash="0498a3493c0fe5c854a2c080021b35df4b124965" filepath="src/splash/splash.js" line="490" endline="535"></marker>
     <marker id="splash_archives" hash="1ed6080e699a5109ffd5d9c74089de4a917277eb" filepath="src/splash/splash.js" line="384" endline="413"></marker>
     <marker id="splash_capability_tags" hash="b66e694a87c96d810ba0f9eb44b0e013aa202fd2" filepath="src/splash/splash.js" line="159" endline="174"></marker>
@@ -390,10 +393,13 @@
     <edge from="server_accounts" to="server.accounts"></edge>
     <edge from="server_accounts_test" to="server.accounts"></edge>
     <edge from="server_app_page" to="server.homepage_state"></edge>
+    <edge from="server_browser_test" to="server.delete"></edge>
     <edge from="server_browser_test" to="server.homepage"></edge>
     <edge from="server_browser_test" to="server.homepage_capabilities"></edge>
     <edge from="server_browser_test" to="server.homepage_state"></edge>
     <edge from="server_capabilities_test" to="server.homepage_capabilities"></edge>
+    <edge from="server_delete" to="server.delete"></edge>
+    <edge from="server_delete_test" to="server.delete"></edge>
     <edge from="server_entrypoint" to="server.entrypoint"></edge>
     <edge from="server_entrypoint_test" to="server.entrypoint"></edge>
     <edge from="server_post_page" to="server.posts"></edge>

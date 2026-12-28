@@ -78,6 +78,21 @@ origins to the content policy only when the token verifies and names the app's
 declared origins. Without the grant, the token is absent and the policy stays
 self-only.
 
+## delete
+
+The owner of an app can delete it with `DELETE /api/apps/<id>`. A request
+without a session is 401. A non-owner or an unknown id is 404, as if the app did
+not exist, and changes nothing. Deleting removes the app's stored files, its
+entry in the app list, the saved state of every user of that app, and the saved
+permissions of every user of that app, including temporary grants. The response
+is 200 with `{"ok": true}`. Afterwards the app is absent from `/api/explore`, and
+its page on `/a/<id>` and its files on the app origin are 404. Other apps are
+untouched. On `/homestead`, each app in the owner's list has a Delete button
+that asks for confirmation before calling the endpoint. The confirmation says
+the app, its saved data, and its permissions are removed for everyone and cannot
+be brought back. Cancelling changes nothing, and the page reports a failed
+delete instead of removing the row.
+
 ## homepage
 
 `GET /` serves the public page: the geekandrobot name, the slogan "Documenting

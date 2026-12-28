@@ -260,3 +260,49 @@ test("github releases map to version download links and drop metadata", () => {
 });
 
 // d~end(+server_releases_test)
+
+// d~start(+server_delete_test, :server.delete)
+test("only the owner can delete an app, and its files, state, and grants go with it", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
+  const { server, port } = await start(dir);
+  try {
+    const site = "geekandrobot.localhost";
+    const signUp = async (username: string) => {
+      const response = await call(port, site, "POST", "/api/signup", JSON.stringify({ username, password: "password123" }), { "content-type": "application/json" });
+      return String(response.headers["set-cookie"] ?? "").split(";")[0];
+    };
+    const alice = await signUp("alice");
+    const bob = await signUp("bob");
+    const mine = JSON.parse((await call(port, site, "POST", "/api/apps", egg(), { cookie: alice })).body.toString()) as { id: string };
+    const other = JSON.parse((await call(port, site, "POST", "/api/apps", egg(), { cookie: bob })).body.toString()) as { id: string };
+    const id = mine.id;
+    assert.equal((await call(port, site, "DELETE", `/api/apps/${id}`)).status, 401);
+    assert.equal((await call(port, site, "DELETE", `/api/apps/${id}`, undefined, { cookie: bob })).status, 404);
+    assert.equal((await call(port, site, "DELETE", `/api/apps/nope`, undefined, { cookie: alice })).status, 404);
+    assert.equal((await call(port, site, "GET", `/a/${id}`)).status, 200);
+    await call(port, site, "PUT", `/api/apps/${id}/state`, JSON.stringify({ state: { n: 1 } }), { cookie: alice, "content-type": "application/json" });
+    await call(port, site, "PUT", `/api/apps/${id}/state`, JSON.stringify({ state: { n: 2 } }), { cookie: bob, "content-type": "application/json" });
+    await call(port, site, "POST", `/api/apps/${id}/capabilities`, JSON.stringify({ capability: "storage.persist", action: "grant" }), { cookie: alice, "content-type": "application/json" });
+    await call(port, site, "POST", `/api/apps/${id}/capabilities`, JSON.stringify({ capability: "storage.persist", action: "grant" }), { cookie: bob, "content-type": "application/json" });
+    const deleted = await call(port, site, "DELETE", `/api/apps/${id}`, undefined, { cookie: alice });
+    assert.equal(deleted.status, 200);
+    assert.deepEqual(JSON.parse(deleted.body.toString()), { ok: true });
+    assert.equal((await call(port, site, "DELETE", `/api/apps/${id}`, undefined, { cookie: alice })).status, 404);
+    assert.equal((await call(port, site, "GET", `/a/${id}`)).status, 404);
+    assert.equal((await call(port, `${id}.uprising.localhost`, "GET", "/index.html")).status, 404);
+    const explore = JSON.parse((await call(port, site, "GET", "/api/explore")).body.toString()) as Array<{ id: string }>;
+    assert.equal(explore.some((app) => app.id === id), false);
+    assert.equal(explore.some((app) => app.id === other.id), true);
+    assert.equal(fs.existsSync(path.join(dir, "apps", id)), false);
+    assert.equal(fs.existsSync(path.join(dir, "states", "alice", `${id}.json`)), false);
+    assert.equal(fs.existsSync(path.join(dir, "states", "bob", `${id}.json`)), false);
+    assert.equal(fs.existsSync(path.join(dir, "capabilities", "alice", `${id}.json`)), false);
+    assert.equal(fs.existsSync(path.join(dir, "capabilities", "bob", `${id}.json`)), false);
+    assert.equal((await call(port, site, "GET", "/api/apps", undefined, { cookie: alice })).body.toString(), "[]");
+    assert.equal((await call(port, site, "GET", `/a/${other.id}`)).status, 200);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+// d~end(+server_delete_test)

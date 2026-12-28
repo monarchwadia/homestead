@@ -118,6 +118,18 @@ async function sitePages(result: Record<string, unknown>): Promise<void> {
   } true`);
   for (let i = 0; i < 40 && !(await text(signup, "apps")).includes("Probe"); i += 1) await sleep(150);
   result.formPublishedApps = await text(signup, "apps");
+  const publishedMessage = await text(signup, "message");
+  const publishedId = publishedMessage.split("/").pop();
+  const deleteButton = `Array.from(document.querySelectorAll("#apps li button")).find((b) => b.textContent === "Delete")`;
+  await signup.webContents.executeJavaScript(`window.confirm = () => false; ${deleteButton}.click(); true`);
+  await sleep(400);
+  result.deleteCancelled = (await text(signup, "apps")).includes("Probe");
+  await signup.webContents.executeJavaScript(`window.confirm = () => true; ${deleteButton}.click(); true`);
+  for (let i = 0; i < 40 && (await text(signup, "apps")).includes("Probe"); i += 1) await sleep(150);
+  result.deleteMessage = await text(signup, "message");
+  result.deleteList = await text(signup, "apps");
+  const probeStillPublic = await signup.webContents.executeJavaScript(`fetch("/api/explore").then((r) => r.json()).then((a) => a.some((x) => x.id === ${JSON.stringify(publishedId)}))`);
+  result.deleteFromExplore = probeStillPublic;
   signup.destroy();
 
   const login = await open("login", "/homestead");

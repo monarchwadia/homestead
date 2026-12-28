@@ -128,7 +128,21 @@ async function refresh() {
       permissions.type = "button";
       permissions.textContent = "Permissions";
       permissions.addEventListener("click", () => openCapabilities(app));
-      row.append(...parts, permissions);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Delete";
+      remove.addEventListener("click", async () => {
+        const title = app.card?.title || app.name;
+        if (!confirm(`Delete "${title}" for everyone? This removes its saved data and permissions and cannot be undone.`)) return;
+        try {
+          await api(`/api/apps/${encodeURIComponent(app.id)}`, { method: "DELETE" });
+          show(`Deleted ${title}.`);
+          await refresh();
+        } catch (error) {
+          show(`Could not delete ${title}: ${error.message}`);
+        }
+      });
+      row.append(...parts, permissions, remove);
       $("apps").append(row);
     }
   } catch {

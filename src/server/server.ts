@@ -578,6 +578,31 @@ export function createServer(options: ServerOptions): http.Server {
           return sendJson(res, 400, { error: String((error as { message?: string })?.message || error) });
         }
       }
+      // d~start(+server_delete, :server.delete)
+      if (method === "DELETE" && updateMatch) {
+        const user = session(req);
+        if (!user) return sendJson(res, 401, { error: "Sign in first." });
+        const id = updateMatch[1];
+        if (!metadata[id] || metadata[id].owner !== user.username) {
+          return sendJson(res, 404, { error: "Unknown application." });
+        }
+        delete metadata[id];
+        writeJson(appsFile, metadata);
+        fs.rmSync(path.join(appsRoot, id), { recursive: true, force: true });
+        for (const kind of ["states", "capabilities"]) {
+          const root = path.join(dataDir, kind);
+          if (!fs.existsSync(root)) continue;
+          for (const username of fs.readdirSync(root)) {
+            fs.rmSync(path.join(root, username, `${id}.json`), { force: true });
+          }
+        }
+        for (const key of temporaryGrants.keys()) {
+          if (key.endsWith(`:${id}`)) temporaryGrants.delete(key);
+        }
+        return sendJson(res, 200, { ok: true });
+      }
+      // d~end(+server_delete)
+
       const capMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)\/capabilities$/.exec(url.pathname);
       if ((method === "GET" || method === "POST") && capMatch) {
         const user = session(req);
