@@ -4,6 +4,8 @@ import http from "node:http";
 import path from "node:path";
 import { unpackArchive } from "../store/archive.ts";
 import { slugify, uniqueId } from "../store/ids.ts";
+import { normalizeCardPatch, resolveCard } from "../store/card.ts";
+import type { AppCard } from "../store/card.ts";
 import { cspWithInlineScripts, cspWithOrigins } from "../sandbox/csp.ts";
 import {
   connectOrigins,
@@ -90,6 +92,14 @@ export function verifyToken(
 }
 // d~end(+server_accounts)
 
+type AppMeta = {
+  id: string;
+  name: string;
+  owner: string;
+  createdAt: string;
+  card?: AppCard;
+};
+
 type ServerOptions = {
   dataDir: string;
   siteHost: string;
@@ -150,14 +160,14 @@ function parseCookies(header: string | undefined): Record<string, string> {
 function publishApp(
   appsRoot: string,
   appsFile: string,
-  metadata: Record<string, { id: string; name: string; owner: string; createdAt: string }>,
+  metadata: Record<string, AppMeta>,
   owner: string,
   egg: Buffer,
 ): { id: string; name: string } {
   const entries = unpackArchive(egg);
   const manifestEntry = entries.find((entry) => entry.path === "manifest.json" && entry.type === "file");
   if (!manifestEntry) throw new Error("That egg has no manifest.json.");
-  let manifest: { name?: unknown };
+  let manifest: { name?: unknown; card?: unknown };
   try {
     manifest = JSON.parse(manifestEntry.data.toString("utf-8"));
   } catch {
@@ -165,6 +175,15 @@ function publishApp(
   }
   if (!manifest || typeof manifest.name !== "string" || manifest.name.trim().length === 0) {
     throw new Error("That egg's manifest.json has no name.");
+  }
+  let card: AppCard | undefined;
+  if (manifest.card !== undefined) {
+    if (typeof manifest.card !== "object" || manifest.card === null || Array.isArray(manifest.card)) {
+      throw new Error("That egg's card is invalid.");
+    }
+    const normalized = normalizeCardPatch(manifest.card as Partial<AppCard>);
+    if (normalized.error) throw new Error(`That egg's card is invalid: ${normalized.error}`);
+    card = resolveCard({ name: manifest.name.trim(), card: normalized.card });
   }
   const contract = entries.find((entry) => entry.path === "app/homestead.json" && entry.type === "file");
   if (!contract) throw new Error("That egg has no app/homestead.json.");
@@ -184,7 +203,7 @@ function publishApp(
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, entry.data);
   }
-  metadata[id] = { id, name: manifest.name.trim(), owner, createdAt: new Date().toISOString() };
+  metadata[id] = { id, name: manifest.name.trim(), owner, createdAt: new Date().toISOString(), ...(card ? { card } : {}) };
   writeJson(appsFile, metadata);
   return { id, name: manifest.name.trim() };
 }
@@ -362,7 +381,7 @@ export function createServer(options: ServerOptions): http.Server {
       if (method === "GET" && url.pathname === "/api/apps") {
         const user = session(req);
         if (!user) return sendJson(res, 401, { error: "Sign in first." });
-        const list = readJson<Record<string, { id: string; name: string; owner: string; createdAt: string }>>(appsFile, {});
+        const list = readJson<Record<string, AppMeta>>(appsFile, {});
         return sendJson(
           res,
           200,
@@ -373,6 +392,7 @@ export function createServer(options: ServerOptions): http.Server {
               name: app.name,
               url: `${siteOrigin}/a/${app.id}`,
               embedUrl: `${siteOrigin}/embed/${app.id}`,
+              card: resolveCard(app),
             })),
         );
       }
@@ -382,7 +402,7 @@ export function createServer(options: ServerOptions): http.Server {
         if (!user) return sendJson(res, 401, { error: "Sign in first." });
         const egg = await readBody(req);
         try {
-          const metadata = readJson<Record<string, { id: string; name: string; owner: string; createdAt: string }>>(appsFile, {});
+          const metadata = readJson<Record<string, AppMeta>>(appsFile, {});
           const published = publishApp(appsRoot, appsFile, metadata, user.username, egg);
           return sendJson(res, 201, {
             id: published.id,
@@ -395,7 +415,7 @@ export function createServer(options: ServerOptions): http.Server {
         }
       }
 
-      const metadata = readJson<Record<string, { id: string; name: string; owner: string; createdAt: string }>>(appsFile, {});
+      const metadata = readJson<Record<string, AppMeta>>(appsFile, {});
       const capMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)\/capabilities$/.exec(url.pathname);
       if ((method === "GET" || method === "POST") && capMatch) {
         const user = session(req);
@@ -537,6 +557,81 @@ function askPermission(row, origins) {
     document.body.append(overlay);
   });
 }
+function openPermissions() {
+  const overlay = document.createElement("div");
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:20;font-family:system-ui,sans-serif";
+  const sheet = document.createElement("div");
+  sheet.style.cssText = "width:min(520px,92vw);max-height:80vh;overflow:auto;box-sizing:border-box;padding:1.25rem 1.5rem;border-radius:16px;background:#161b22;color:#e6edf3;box-shadow:0 20px 60px rgba(0,0,0,.45)";
+  const heading = document.createElement("h2");
+  heading.textContent = "Permissions — " + appName;
+  heading.style.cssText = "margin:0 0 1rem;font-size:1.1rem";
+  const list = document.createElement("div");
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "Close";
+  close.style.cssText = "border:0;border-radius:8px;padding:.5rem .9rem;background:#21262d;color:#e6edf3;cursor:pointer;font:inherit;margin-top:1rem";
+  close.addEventListener("click", () => overlay.remove());
+  overlay.addEventListener("click", (event) => { if (event.target === overlay) overlay.remove(); });
+  const render = async () => {
+    const data = await fetch("/api/apps/" + id + "/capabilities").then((r) => r.json());
+    list.replaceChildren();
+    if (!(data.rows || []).length) {
+      const empty = document.createElement("p");
+      empty.textContent = "This app has not asked for any permissions.";
+      empty.style.color = "#9da7b3";
+      list.append(empty);
+      return;
+    }
+    for (const row of data.rows) {
+      const item = document.createElement("div");
+      item.style.cssText = "display:flex;gap:.75rem;align-items:flex-start;padding:.75rem 0;border-bottom:1px solid #30363d";
+      const icon = document.createElement("span");
+      icon.textContent = row.icon;
+      const text = document.createElement("div");
+      text.style.flex = "1";
+      const title = document.createElement("strong");
+      title.textContent = row.label;
+      const desc = document.createElement("p");
+      desc.textContent = row.description;
+      desc.style.cssText = "margin:.25rem 0;color:#9da7b3;font-size:.9rem";
+      text.append(title, desc);
+      if (row.name === "connect" && data.origins && data.origins.length) {
+        const origins = document.createElement("ul");
+        origins.style.cssText = "margin:.35rem 0 0;padding-left:1.25rem;color:#9da7b3;font-size:.85rem";
+        for (const origin of data.origins) {
+          const li = document.createElement("li");
+          li.textContent = origin;
+          origins.append(li);
+        }
+        text.append(origins);
+      }
+      const actions = document.createElement("div");
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.textContent = "Reset";
+      reset.style.cssText = "border:0;border-radius:8px;padding:.35rem .6rem;background:#21262d;color:#e6edf3;cursor:pointer;font:inherit;font-size:.85rem;margin-left:.25rem";
+      reset.addEventListener("click", async () => {
+        await fetch("/api/apps/" + id + "/capabilities", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ capability: row.name, action: "reset" }) });
+        window.location.reload();
+      });
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.textContent = row.granted ? "Allowed" : "Off";
+      toggle.style.cssText = "border:0;border-radius:8px;padding:.35rem .6rem;background:" + (row.granted ? "#238636" : "#21262d") + ";color:#e6edf3;cursor:pointer;font:inherit;font-size:.85rem;margin-left:.25rem";
+      toggle.addEventListener("click", async () => {
+        await fetch("/api/apps/" + id + "/capabilities", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ capability: row.name, action: row.granted ? "revoke" : "grant" }) });
+        window.location.reload();
+      });
+      actions.append(reset, toggle);
+      item.append(icon, text, actions);
+      list.append(item);
+    }
+  };
+  sheet.append(heading, list, close);
+  overlay.append(sheet);
+  document.body.append(overlay);
+  render().catch((error) => { list.textContent = String(error); });
+}
 const host = {
   getState: async () => state,
   getCapabilities: async () => ({}),
@@ -569,6 +664,8 @@ const host = {
   saveFile: async () => { throw new Error("Saving files is not available here."); },
   onError: (message) => console.error(String(message)),
 };
+const permissionsButton = document.getElementById("permissions");
+if (permissionsButton) permissionsButton.addEventListener("click", openPermissions);
 const player = createPlayer(document.getElementById("app"), { host, allowSameOrigin: false, app: { id, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: origin });
 window.__player = player;
 player.load(origin + "/index.html" + connectQuery);
@@ -581,12 +678,15 @@ player.load(origin + "/index.html" + connectQuery);
   <a class="home-link" href="/">← Homestead</a>
   <span class="app-name">${metadata[id].name.replace(/[<>&]/g, "")}</span>
   <span class="badge">Hosted</span>
+  <button id="permissions" class="permissions" type="button" title="Permissions">🔑</button>
   ${user ? `<span class="who">${user.username}</span>` : ""}
 </header>`;
         const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>
 html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font-family:system-ui,sans-serif}
 body{display:flex;flex-direction:column}
 .app-name{font-weight:600}
+.permissions{padding:2px 8px;font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);background:transparent;border:1px solid var(--border-soft);border-radius:8px;cursor:pointer}
+.permissions:hover{color:var(--ink);border-color:var(--accent)}
 .who{margin-left:auto;font-size:12px;color:var(--muted)}
 iframe{display:block}
 </style></head><body>${bar}${frame}${script}</body></html>`;
@@ -635,12 +735,12 @@ iframe{display:block}
   <div class="tray-title"><h1>Homestead</h1><p class="version">geekandrobot.com</p></div>
 </header>
 <section id="signed-out">
-  <form id="signup-form"><h2>Create account</h2>
+  <form id="signup-form" class="sheet"><h2>Create account</h2>
     <input id="signup-username" placeholder="username" autocomplete="username" />
     <input id="signup-password" type="password" placeholder="password" autocomplete="new-password" />
     <button type="submit">Sign up</button>
   </form>
-  <form id="login-form"><h2>Sign in</h2>
+  <form id="login-form" class="sheet"><h2>Sign in</h2>
     <input id="login-username" placeholder="username" autocomplete="username" />
     <input id="login-password" type="password" placeholder="password" autocomplete="current-password" />
     <button type="submit">Sign in</button>
@@ -648,7 +748,7 @@ iframe{display:block}
 </section>
 <section id="signed-in" hidden>
   <p>Signed in as <strong id="who"></strong></p>
-  <form id="publish-form"><h2>Publish an egg</h2>
+  <form id="publish-form" class="sheet"><h2>Publish an egg</h2>
     <input id="publish-file" type="file" accept=".egg" />
     <button type="submit">Publish</button>
   </form>

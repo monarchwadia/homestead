@@ -3,14 +3,11 @@ body { max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
 .tray-head .mark { width: 40px; height: 40px; border-radius: 8px; }
 .tray-title h1 { margin: 0; font-size: 1.15rem; letter-spacing: .3px; }
 .version { margin: 0; color: var(--dim); font-size: .78rem; }
-form {
+form.sheet {
   display: grid;
   gap: .55rem;
+  width: min(430px, 100%);
   margin: 1rem 0;
-  padding: 1rem 1.25rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 form h2 { margin: 0 0 .25rem; font-size: 1rem; }
 input {

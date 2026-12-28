@@ -11,7 +11,9 @@ async function api(path, options = {}) {
 }
 
 function show(message) {
-  $("message").textContent = message;
+  const el = $("message");
+  el.textContent = message;
+  el.className = message ? "toast" : "";
 }
 
 async function openCapabilities(app) {
@@ -85,14 +87,26 @@ async function refresh() {
     $("who").textContent = me.username;
     const list = await api("/api/apps");
     $("apps").replaceChildren();
+    if (!list.length) {
+      const empty = document.createElement("li");
+      empty.className = "empty";
+      empty.textContent = "No apps yet. Publish an egg above.";
+      $("apps").append(empty);
+    }
     for (const app of list) {
       const row = document.createElement("li");
+      const card = app.card || {
+        title: app.name, emoji: "🏡", textColor: "#e6edf3", bgColor: "#161b22", borderColor: "#30363d",
+      };
       const emoji = document.createElement("span");
       emoji.className = "app-emoji";
-      emoji.textContent = "🏡";
+      emoji.textContent = card.emoji;
+      row.style.color = card.textColor;
+      row.style.background = card.bgColor;
+      row.style.borderColor = card.borderColor;
       const play = document.createElement("a");
       play.href = app.url;
-      play.textContent = app.name;
+      play.textContent = card.title || app.name;
       const permissions = document.createElement("button");
       permissions.type = "button";
       permissions.textContent = "Permissions";

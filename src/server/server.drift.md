@@ -16,8 +16,8 @@ A signed-in human publishes an egg with `POST /api/apps`. The request without a
 valid session is rejected. The egg must unpack, carry a `manifest.json` with a
 name, and carry `app/homestead.json`; invalid eggs are rejected without writing.
 The server stores only the files under `app/` (the manifest, `data/`, and any
-other top-level entries are discarded), assigns a unique id, and returns the
-app's URL and embed URL.
+other top-level entries are discarded), assigns a unique id, keeps a valid card
+from the manifest, and returns the app's URL and embed URL.
 
 ## serving
 
