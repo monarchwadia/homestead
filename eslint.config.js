@@ -33,6 +33,10 @@ export default tseslint.config(
     },
   },
   {
+    files: ["src/player/*.js"],
+    languageOptions: { globals: { MessageChannel: "readonly", URL: "readonly" } },
+  },
+  {
     files: ["**/*.test.ts"],
     rules: { "@typescript-eslint/no-explicit-any": "off" },
   }

@@ -30,6 +30,8 @@
     <spec id="mcp.set_app_card" hash="a116f3ddfd26a00c21cfebf2fae1614b6af6c4f0" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.skill" hash="d1c0325ee54d7189b0dbe7a6bf17fc225ffc0066" filepath="src/mcp/mcp.drift.md" line="0"></spec>
     <spec id="mcp.write_app_file" hash="62307c4c8835d28ba92999ea7fd9eec555559d33" filepath="src/mcp/mcp.drift.md" line="0"></spec>
+    <spec id="player.player_contract" hash="24c7d05a77808cf2a5c88dc72369d62980f4a66a" filepath="src/player/player.drift.md" line="0"></spec>
+    <spec id="player.player_messages" hash="17d812aefcec5b70acebe870fc3853f3b1efff70" filepath="src/player/player.drift.md" line="0"></spec>
     <spec id="sandbox.action_input" hash="b3b2aacacf4f5160c1840adc1c825854917c4d26" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_actions" hash="f75eeadc4c3e1df588863bf34c2fbdf286a91208" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
     <spec id="sandbox.app_bridge" hash="9a45cc42521bf91854da9555038effd3051afeda" filepath="src/sandbox/sandbox.drift.md" line="0"></spec>
@@ -162,6 +164,9 @@
     <marker id="permission_answers_test" hash="af8cbfbf1a6ceecb3478d9f52e8ef65b19b552b9" filepath="src/sandbox/security.test.ts" line="4" endline="32"></marker>
     <marker id="permission_prompt" hash="e7860a22cf118022f981a7fbbbfbd10ca2d0f9de" filepath="src/splash/splash.js" line="394" endline="435"></marker>
     <marker id="permissions_sheet" hash="eee2464345415976ecc2352d861458192b75cf97" filepath="src/splash/splash.js" line="484" endline="555"></marker>
+    <marker id="player_contract" hash="895e13d057d59e0f115285f71dc3d90a9a2b9282" filepath="src/player/player.js" line="2" endline="186"></marker>
+    <marker id="player_contract_test" hash="12ac0bc0e748fc74b4384c6de69114c5fa354c5d" filepath="src/player/player.test.ts" line="3" endline="329"></marker>
+    <marker id="player_messages_test" hash="e307a30cbf7c7de5597a5541fc88a90fe3b30c59" filepath="src/player/player.test.ts" line="331" endline="485"></marker>
     <marker id="privacy_dashboard" hash="b7fbf8e912847f6f9d295033c57e2a8fb92ccadc" filepath="src/splash/splash.js" line="557" endline="617"></marker>
     <marker id="read_app_state_host" hash="123af8078225624b7e89609c36c47fe37a70cd7a" filepath="src/app/homestead.ts" line="539" endline="543"></marker>
     <marker id="recording_indicator" hash="6b776c7cfa6db05e03f97429d8be42a3139bbe61" filepath="src/shell/shell.js" line="150" endline="155"></marker>
@@ -292,6 +297,10 @@
     <edge from="permission_answers_test" to="sandbox.permission_answers"></edge>
     <edge from="permission_prompt" to="splash.permission_prompt"></edge>
     <edge from="permissions_sheet" to="splash.permissions_sheet"></edge>
+    <edge from="player_contract" to="player.player_contract"></edge>
+    <edge from="player_contract" to="player.player_messages"></edge>
+    <edge from="player_contract_test" to="player.player_contract"></edge>
+    <edge from="player_messages_test" to="player.player_messages"></edge>
     <edge from="privacy_dashboard" to="splash.privacy_dashboard"></edge>
     <edge from="read_app_state_host" to="mcp.app_read_state"></edge>
     <edge from="recording_indicator" to="sandbox.recording_indicator"></edge>

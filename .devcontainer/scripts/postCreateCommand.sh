@@ -9,7 +9,7 @@ sudo apt-get -y install ripgrep tmux xclip
 sudo rm -rf /var/lib/apt/lists/* # Cleanup our apt list, like a good samaritan.
 
 # Apt packages for electron
-sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2 libxss1 libxshmfence1
+sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2 libxss1 libxshmfence1 xfvb
 
 # Ensure the pi home volume is writable by the node user. When Docker
 # creates a named volume for a path that does not exist in the image, the
