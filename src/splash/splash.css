@@ -102,41 +102,84 @@ body {
   margin-bottom: 0.4rem;
 }
 
-.card-actions {
+.card.menu-open {
+  z-index: 15;
+}
+
+.card-menu-button {
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  opacity: 0;
-}
-
-.card:hover .card-actions,
-.card:focus-within .card-actions {
-  opacity: 1;
-}
-
-.card-actions button {
-  border: 0;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-2);
   color: var(--ink);
-  cursor: pointer;
+  font: inherit;
+  font-size: 1.15rem;
   line-height: 1;
+  cursor: pointer;
+  z-index: 2;
 }
 
-.card-edit {
-  font-size: 2.4rem;
-  padding: 0.1rem 0.3rem;
+.card-menu-button:hover,
+.card-menu-button:focus-visible {
+  border-color: var(--accent);
+  outline: none;
 }
 
-.card-archive,
-.card-export,
-.card-publish,
-.card-permissions {
-  font-size: 1rem;
-  padding: 0.35rem 0.45rem;
+.card-menu {
+  position: absolute;
+  top: 2.65rem;
+  right: 0.5rem;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 185px;
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  cursor: default;
+}
+
+.card-menu[hidden] {
+  display: none;
+}
+
+.card-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card-menu-item:hover,
+.card-menu-item:focus-visible {
+  background: var(--surface-2);
+  outline: 1px solid var(--accent);
+}
+
+.card-menu-icon {
+  width: 1.1rem;
+  text-align: center;
 }
 
 .toast {

@@ -11,14 +11,19 @@ they cannot be edited.
 Selecting an application card opens that application's window. Selecting New app
 asks for a name and creates an application. Selecting Import app asks for an
 `.egg` file and creates a new application from it, then reports success, or the
-reason it failed. Each application card also offers Export, which writes the app
-as one `.egg` file and reports success, or the reason it failed. The tray shows
-the app's version under the title.
+reason it failed. The tray shows the app's version under the title. Each
+application card has one visible `⋯` button at its top-right, labelled "More
+actions". It opens a menu of labelled items: Permissions, Edit card, Publish to
+site, Export .egg, and Archive. Choosing an item closes the menu and runs that
+action. The button toggles the menu without opening the app. Only one card menu
+is open at a time; a click outside closes the open menu, and Escape closes it and
+returns focus to its button. Export .egg writes the app as one `.egg` file and reports
+success, or the reason it failed.
 
 ## card_editor
 
-The pencil on an application card opens an editor for its title, emoji, text
-color, fill color, and border color. The editor saves through the same
+Edit card in an application card's menu opens an editor for its title, emoji,
+text color, fill color, and border color. The editor saves through the same
 validation as the agent's `set_app_card` tool, and a rejection leaves the card
 unchanged.
 
@@ -83,7 +88,7 @@ recording; clicking it opens Privacy.
 
 ## permissions_sheet
 
-Each application card has a Permissions control. It opens a sheet listing the
+Permissions in an application card's menu opens a sheet listing the
 capabilities the app declares, has been granted, or has been denied, each with
 an On/Off switch and Reset, or a message that none are declared. Reset clears
 both the grant and the denial back to unasked. The app window's top bar has a Permissions button that opens

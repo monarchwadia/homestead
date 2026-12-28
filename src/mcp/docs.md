@@ -37,7 +37,7 @@ appears on cards as context.
 
 ## Permissions sheet
 
-Opened from an app card's Permissions control or the app bar's key button. It
+Opened from Permissions in an app card's menu or the app bar's key button. It
 lists every capability the app declares, has granted, or has denied, each with
 an On/Off switch and Reset. Reset clears both the grant and the denial back to
 unasked. It notes that grants apply to this machine only and are not exported

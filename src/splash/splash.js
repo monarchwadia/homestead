@@ -36,6 +36,26 @@ function openSheet(title, build) {
 // d~start(+splash_tray, :splash.launch_menu)
 const appCards = new Map();
 
+function closeCardMenus() {
+  for (const menu of document.querySelectorAll(".card-menu:not([hidden])")) {
+    menu.hidden = true;
+    const card = menu.closest(".card.app");
+    if (card) card.classList.remove("menu-open");
+    const trigger = card?.querySelector(".card-menu-button");
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+  }
+}
+
+document.addEventListener("click", closeCardMenus);
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  const open = document.querySelector(".card-menu:not([hidden])");
+  if (!open) return;
+  const trigger = open.closest(".card.app")?.querySelector(".card-menu-button");
+  closeCardMenus();
+  trigger?.focus();
+});
+
 async function render() {
   if (!grid.querySelector(".card.system")) {
     for (const card of SYSTEM) grid.append(systemCard(card));
@@ -97,46 +117,82 @@ function createAppCard(app) {
   node.append(el("span", { className: "card-title" }));
   node.append(el("span", { className: "card-tags" }));
   applyCard(node, app.card);
-  const edit = el("button", { className: "card-edit", type: "button", title: "Edit card", textContent: "✎" });
-  edit.addEventListener("click", (event) => {
-    event.stopPropagation();
-    openCardEditor(current, node);
-  });
-  const publish = el("button", { className: "card-publish", type: "button", title: "Publish to site", textContent: "☁️" });
-  publish.addEventListener("click", (event) => {
-    event.stopPropagation();
-    openPublish(current.app.id, current.app.name);
-  });
-  const travel = el("button", { className: "card-export", type: "button", title: "Export", textContent: "📤" });
-  travel.addEventListener("click", async (event) => {
-    event.stopPropagation();
-    try {
-      const result = await window.homestead.exportApp(current.app.id);
-      if (!result?.canceled) toast(`Exported ${current.app.card.title}`);
-    } catch (caught) {
-      toast(caught?.message || "Could not export.");
+  const menuId = `card-menu-${app.id}`;
+  const menu = el("div", { className: "card-menu", role: "menu", id: menuId });
+  menu.hidden = true;
+  menu.addEventListener("click", (event) => event.stopPropagation());
+  const item = (icon, label, action) => {
+    const button = el("button", { className: "card-menu-item", type: "button", role: "menuitem" });
+    const iconSpan = el("span", { className: "card-menu-icon", textContent: icon });
+    iconSpan.setAttribute("aria-hidden", "true");
+    button.append(iconSpan, el("span", { className: "card-menu-label", textContent: label }));
+    button.addEventListener("click", async (event) => {
+      event.stopPropagation();
+      closeCardMenus();
+      await action();
+    });
+    return button;
+  };
+  menu.append(
+    item("🔑", "Permissions", () => openPermissions(current.app.id)),
+    item("✎", "Edit card", () => openCardEditor(current, node)),
+    item("☁️", "Publish to site", () => openPublish(current.app.id, current.app.name)),
+    item("📤", "Export .egg", async () => {
+      try {
+        const result = await window.homestead.exportApp(current.app.id);
+        if (!result?.canceled) toast(`Exported ${current.app.card.title}`);
+      } catch (caught) {
+        toast(caught?.message || "Could not export.");
+      }
+    }),
+    item("📦", "Archive", async () => {
+      await window.homestead.archiveApp(current.app.id, true);
+      await render();
+    }),
+  );
+  menu.addEventListener("keydown", (event) => {
+    const items = Array.from(menu.querySelectorAll(".card-menu-item"));
+    const index = items.indexOf(document.activeElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      items[(index + 1) % items.length]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      items[(index - 1 + items.length) % items.length]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
     }
   });
-  const archive = el("button", { className: "card-archive", type: "button", title: "Archive", textContent: "📦" });
-  archive.addEventListener("click", async (event) => {
-    event.stopPropagation();
-    await window.homestead.archiveApp(app.id, true);
-    await render();
-  });
-  const permissions = el("button", {
-    className: "card-permissions",
+  const menuButton = el("button", {
+    className: "card-menu-button",
     type: "button",
-    title: "Permissions",
-    textContent: "🔑",
+    title: "More actions",
+    textContent: "⋯",
   });
-  permissions.addEventListener("click", (event) => {
+  menuButton.setAttribute("aria-label", "More actions");
+  menuButton.setAttribute("aria-haspopup", "menu");
+  menuButton.setAttribute("aria-expanded", "false");
+  menuButton.setAttribute("aria-controls", menuId);
+  menuButton.addEventListener("click", (event) => {
     event.stopPropagation();
-    openPermissions(current.app.id);
+    const willOpen = menu.hidden;
+    closeCardMenus();
+    if (willOpen) {
+      menu.hidden = false;
+      node.classList.add("menu-open");
+      menuButton.setAttribute("aria-expanded", "true");
+      menu.querySelector(".card-menu-item")?.focus();
+    }
   });
-  node.append(el("span", { className: "card-actions" }, [permissions, edit, publish, travel, archive]));
+  node.append(menuButton, menu);
   const open = () => window.homestead.openApp(current.app.id);
   node.addEventListener("click", open);
   node.addEventListener("keydown", (event) => {
+    if (event.target !== node) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       open();
