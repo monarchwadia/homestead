@@ -32,9 +32,11 @@ serves the app's files from its own storage and sends the app content policy
 with inline-script hashes. App files are frameable because an embed page on any
 site may be their ancestor; the boot page remains frameable only by the site. A
 path that escapes the app folder is rejected with 404. On `/a/<id>`, a signed-out visitor gets an in-memory anonymous session: the
-preflight sheet offers allow-once or deny-once for declared capabilities, and
-those choices vanish when the page closes. An app that declares connect requires
-sign-in. A signed-in app with any declared capability not yet granted, denied,
+preflight sheet offers “Allow for this visit” or “Deny for this visit” for
+declared capabilities, explains that choices are not saved, and those choices
+vanish when the page closes. Anonymous connect may be allowed after that prompt
+as an advisory choice; the app then receives a connect token for its declared
+origins without an account. A signed-in app with any declared capability not yet granted, denied,
 or temporarily granted opens a preflight permissions sheet before the app
 loads; the app loads only after the viewer answers each unresolved capability. An HTML file that loads
 `homestead://sdk/sdk.js` has that address rewritten to the same-origin

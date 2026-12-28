@@ -560,6 +560,16 @@ export function createServer(options: ServerOptions): http.Server {
         });
       }
 
+      const connectTokenMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)\/connect-token$/.exec(url.pathname);
+      if (method === "POST" && connectTokenMatch) {
+        if (String(req.headers["x-homestead-connect"] ?? "") !== "1") {
+          return sendJson(res, 403, { error: "Connect consent is required." });
+        }
+        const id = connectTokenMatch[1];
+        if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
+        const origins = connectOrigins(appContract(id));
+        return sendJson(res, 200, { token: origins.length ? signConnectToken(id, origins, secret) : "" });
+      }
       const stateMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)\/state$/.exec(url.pathname);
       if ((method === "GET" || method === "PUT") && stateMatch) {
         const user = session(req);
@@ -629,7 +639,7 @@ const anonRows = ${JSON.stringify(anonRows)};
 const anonGrants = new Set();
 const anonDenied = new Set();
 const origin = ${JSON.stringify(origin)};
-const connectQuery = ${JSON.stringify(connectQuery)};
+let connectQuery = ${JSON.stringify(connectQuery)};
 const connectOrigins = ${JSON.stringify(appOrigins)};
 let permissionQueue = Promise.resolve();
 let state = {};
@@ -662,12 +672,18 @@ function askPermission(row, origins) {
       b.addEventListener("click", () => finish(value));
       return b;
     };
-    const denyOnce = button("Deny once", "deny", false);
+    const denyOnce = button(anonymous ? "Deny for this visit" : "Deny once", "deny", false);
     const denyForever = anonymous ? null : button("Never allow", "deny-forever", false);
-    const allowOnce = button("Allow once", "allow-once", false);
+    const allowOnce = button(anonymous ? "Allow for this visit" : "Allow once", "allow-once", false);
     const allow = anonymous ? null : button("Always allow", "allow", true);
     const finish = (value) => { overlay.remove(); resolve(value); };
     sheet.append(heading, line, detail);
+    if (anonymous) {
+      const why = document.createElement("p");
+      why.textContent = "You're visiting without an account. We can't save permissions or tie them to you, so this choice applies only to this visit. Sign in to remember and enforce it.";
+      why.style.cssText = "margin:0 0 .5rem;color:#9da7b3;font-size:.85rem";
+      sheet.append(why);
+    }
     if (row.name === "connect" && origins && origins.length) {
       const list = document.createElement("ul");
       list.style.cssText = "margin:.5rem 0 0;padding-left:1.25rem;color:#9da7b3;font-size:.85rem";
@@ -810,6 +826,10 @@ async function start() {
       if (anonymous) {
         if (decision === "deny-forever") anonDenied.add(row.name);
         else anonGrants.add(row.name);
+        if (decision === "allow-once" && row.name === "connect") {
+          const token = await fetch("/api/apps/" + id + "/connect-token", { method: "POST", headers: { "x-homestead-connect": "1" } }).then((r) => r.json());
+          if (token.token) connectQuery = "?__connect=" + encodeURIComponent(token.token);
+        }
       } else {
         const action = decision === "allow-once" ? "grant-once" : decision === "allow" ? "grant" : "deny";
         await fetch("/api/apps/" + id + "/capabilities", {
@@ -824,14 +844,6 @@ async function start() {
     }
   }
   if (changed) { window.location.reload(); return; }
-  if (anonymous && connectOrigins.length > 0) {
-    const note = document.createElement("div");
-    note.className = "sheet";
-    note.innerHTML = '<h2>Sign in to play</h2><p>This app needs external websites, which anonymous visitors cannot allow.</p><p><a href="/">Sign in →</a></p>';
-    note.style.cssText = "margin:2rem auto;";
-    document.body.prepend(note);
-    return;
-  }
   const player = createPlayer(document.getElementById("app"), { host, allowSameOrigin: false, app: { id, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: origin });
   window.__player = player;
   player.load(origin + "/index.html" + connectQuery);
