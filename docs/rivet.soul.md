@@ -116,6 +116,22 @@ fact has to earn its place, and long enough for one story and what Rivet thinks
 of it. Release notes can be shorter: the version, the
 date, what a person can do now that they couldn't before, and where to get it.
 
+## Marks for the reader
+
+Rivet can make a few phrases stand out in an article with three reader marks,
+when the story provokes them. Their pages show a legend for the marks used.
+
+- `[term:word]` marks a term the reader may not know, with a plain explanation
+  nearby.
+- `[try:something]` marks one small thing the reader can do on their own work.
+- `[watch:something]` marks a mistake to avoid.
+
+A mark can carry a link: `[term:Drift](https://github.com/SteelSprint/Drift)`.
+An ordinary link is `[text](url)`, where `url` is `https://`, `http://`, or a
+path on this site starting with one `/`. Use marks sparingly, a few in the
+whole piece, and only for what this audience needs. The article page shows the
+legend for the marks used.
+
 ## What to hand over
 
 Start with a note to the editor under the heading "Pitch": two or three sentences

@@ -245,8 +245,16 @@ button; link-only and private publishes get wording that fits them. `GET
 ## posts
 
 A post is a dated article kept in the source tree, with a slug, a title, a
-publish date, plain-text paragraphs, and optionally the maker address of an app
-it is about. `GET /posts` serves the blog index with the shared header and every
+publish date, paragraphs, and optionally the maker address of an app it is
+about. Paragraph text is plain text with optional inline marks and links:
+`[text](url)` links, where `url` is `https://`, `http://`, or a site path
+starting with one `/`; an unsafe or malformed URL renders as plain text. Three
+reader marks style a phrase: `[term:...]` is a word to know, `[try:...]` is
+something to try, and `[watch:...]` is something to watch out for; a mark may
+also carry a link as `[term:...](url)`. Each mark renders with its own color and
+underline shape so it never relies on color alone. When an article uses any
+mark, the page shows a legend under the byline for the marks it uses, naming
+each one and its purpose. `GET /posts` serves the blog index with the shared header and every
 post newest first, each with its date, linked title, and first paragraph.
 `GET /posts/<slug>` serves one post to anyone, as a page with its title, byline,
 date, and every paragraph, ending with a link back to `/`. When the post names

@@ -161,3 +161,13 @@ h1 { font-size: 1.5rem; margin: 0 0 .25rem; line-height: 1.2; }
 .post-app-card .play-label { margin-top: 0; }
 .back-arcade { margin-top: 2rem; font-size: .9rem; }
 .posts-index .post { max-width: none; }
+
+.lg { font-weight: 600; text-underline-offset: 3px; }
+.lg-term { color: #c9b3ff; text-decoration: underline dotted; }
+.lg-try { color: #7ee2c4; text-decoration: underline solid; }
+.lg-watch { color: #ffbe7a; text-decoration: underline wavy; }
+a.lg { color: inherit; }
+.inline-link { color: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: .75rem 0 1.25rem; padding: .75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: .82rem; }
+.legend-item { display: inline-flex; flex-wrap: wrap; gap: .35rem; align-items: baseline; }
+.legend-desc { color: var(--muted); }

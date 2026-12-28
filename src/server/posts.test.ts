@@ -143,7 +143,9 @@ test("the blog index and an article link a public app and the game links back", 
     assert.match(index.body, /href="\/posts"/);
     assert.doesNotMatch(String(index.headers["content-security-policy"]), /script-src/);
 
-    const article = await get(port, "/posts/the-man-who-broke-the-code");
+    const oldArticle = await get(port, "/posts/the-man-who-broke-the-code");
+    assert.doesNotMatch(oldArticle.body, /class="post-app-card"/);
+    const article = await get(port, "/posts/initials-on-the-checklist");
     assert.match(article.body, /class="post-app-card"/);
     assert.match(article.body, /href="\/monarchwadia\/space-opera-simulator"/);
     assert.match(article.body, /A galaxy to poke\./);
@@ -152,7 +154,8 @@ test("the blog index and an article link a public app and the game links back", 
     const game = await get(port, "/monarchwadia/space-opera-simulator");
     assert.equal(game.status, 200);
     assert.match(game.body, /Rivet wrote about this/);
-    assert.match(game.body, /href="\/posts\/the-man-who-broke-the-code"/);
+    assert.match(game.body, /href="\/posts\/initials-on-the-checklist"/);
+    assert.doesNotMatch(game.body, /href="\/posts\/the-man-who-broke-the-code"/);
 
     const home = await get(port, "/");
     assert.match(home.body, /href="\/posts"/);
@@ -160,8 +163,61 @@ test("the blog index and an article link a public app and the game links back", 
     const list = await (await fetch(`${base}/api/apps`, { headers: { cookie } })).json() as Array<{ id: string }>;
     const hide = await fetch(`${base}/api/apps/${list[0].id}/hide`, { method: "POST", headers: { cookie } });
     assert.equal(hide.status, 200);
-    const afterHide = await get(port, "/posts/the-man-who-broke-the-code");
+    const afterHide = await get(port, "/posts/initials-on-the-checklist");
     assert.doesNotMatch(afterHide.body, /class="post-app-card"/);
+  });
+});
+
+test("post marks render with a legend, safe links, and escaped text", () => {
+  const marked: Post = {
+    slug: "marked",
+    title: "Marked",
+    date: "2026-12-28",
+    paragraphs: [
+      "A [term:widget] and [try:do this](/make) and [watch:bad](javascript:alert(1)).",
+      "A [link](https://example.test/page) and [other](/posts) and <script>alert(1)</script> and [term:broken](data:text/html,x).",
+    ],
+  };
+  const html = renderPost(marked);
+  assert.match(html, /<strong class="lg lg-term">widget<\/strong>/);
+  assert.match(html, /<a class="lg lg-try" href="\/make">do this<\/a>/);
+  assert.match(html, /<strong class="lg lg-watch">bad<\/strong>/);
+  assert.doesNotMatch(html, /javascript:/);
+  assert.doesNotMatch(html, /data:text/);
+  assert.match(html, /<a class="inline-link" href="https:\/\/example\.test\/page">link<\/a>/);
+  assert.match(html, /href="\/posts">other<\/a>/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.match(html, /class="legend"/);
+  assert.match(html, /Word to know/);
+  assert.match(html, /Something to try/);
+  assert.match(html, /Something to watch out for/);
+  assert.doesNotMatch(html, /<script/);
+  const plain = renderPost({ slug: "plain", title: "Plain", date: "2026-12-28", paragraphs: ["Nothing marked."] });
+  assert.doesNotMatch(plain, /class="legend"/);
+  const onlyTerm = renderPost({ slug: "one", title: "One", date: "2026-12-28", paragraphs: ["Only a [term:word]."] });
+  assert.match(onlyTerm, /Word to know/);
+  assert.doesNotMatch(onlyTerm, /Something to try/);
+});
+
+test("the new article links Drift, explains rubberstamping, and is newest", async () => {
+  await withServer(async (port) => {
+    const index = await get(port, "/posts");
+    assert.equal(index.status, 200);
+    assert.match(index.body, /href="\/posts\/initials-on-the-checklist"/);
+    assert.ok(index.body.indexOf("/posts/initials-on-the-checklist") < index.body.indexOf("/posts/the-man-who-broke-the-code"));
+    const page = await get(port, "/posts/initials-on-the-checklist");
+    assert.equal(page.status, 200);
+    assert.match(page.body, /<h1>Initials on the Checklist<\/h1>/);
+    assert.match(page.body, /href="https:\/\/github\.com\/SteelSprint\/Drift"/);
+    assert.match(page.body, /class="legend"/);
+    const paragraphs = [...page.body.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((match) => match[1]);
+    assert.ok(paragraphs.length >= 4);
+    assert.match(paragraphs[2], /^Rubberstamping is signing off on work without reading it/);
+    assert.match(page.body, /class="lg lg-term"/);
+    assert.match(page.body, /class="lg lg-try"/);
+    assert.match(page.body, /class="lg lg-watch"/);
+    assert.match(page.body, /By Rivet, a robot/);
+    assert.doesNotMatch(page.body, /<script/);
   });
 });
 // d~end(+server_posts_test)
