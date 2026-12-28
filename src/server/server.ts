@@ -15,6 +15,7 @@ import {
 } from "../sandbox/capability.ts";
 import type { Capability } from "../sandbox/capability.ts";
 import { POSTS, renderPost, renderPostList } from "./posts.ts";
+import { openDatabase, type AppMeta, type Store, type Visibility } from "./database.ts";
 
 const USERNAME = /^[a-zA-Z0-9_-]{3,32}$/;
 const PASSWORD_MIN = 8;
@@ -96,17 +97,6 @@ export function verifyToken(
 }
 // d~end(+server_accounts)
 
-type Visibility = "public" | "link" | "private";
-
-type AppMeta = {
-  id: string;
-  name: string;
-  owner: string;
-  createdAt: string;
-  card?: AppCard;
-  visibility?: Visibility;
-};
-
 function appVisibility(meta: AppMeta): Visibility {
   return meta.visibility === "link" || meta.visibility === "private" ? meta.visibility : "public";
 }
@@ -120,19 +110,6 @@ type ServerOptions = {
   scheme?: string;
   publicPort?: number;
 };
-
-function readJson<T>(file: string, fallback: T): T {
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf-8")) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeJson(file: string, value: unknown): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
-}
 
 function readBody(req: http.IncomingMessage): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -228,8 +205,7 @@ function replaceAppDir(appDirBase: string, appEntries: EggContents["appEntries"]
 
 function publishApp(
   appsRoot: string,
-  appsFile: string,
-  metadata: Record<string, AppMeta>,
+  store: Store,
   owner: string,
   egg: Buffer,
   visibility: Visibility = "public",
@@ -238,37 +214,34 @@ function publishApp(
   const id = uniqueId(appsRoot, slugify(contents.name));
   const base = path.join(appsRoot, id, "app");
   replaceAppDir(base, contents.appEntries);
-  metadata[id] = {
+  store.putApp({
     id,
     name: contents.name,
     owner,
     createdAt: new Date().toISOString(),
     visibility,
     ...(contents.card ? { card: contents.card } : {}),
-  };
-  writeJson(appsFile, metadata);
+  });
   return { id, name: contents.name };
 }
 
 function updateApp(
   appsRoot: string,
-  appsFile: string,
-  metadata: Record<string, AppMeta>,
+  store: Store,
   owner: string,
   id: string,
   egg: Buffer,
 ): { id: string; name: string } {
-  const existing = metadata[id];
+  const existing = store.getApp(id);
   if (!existing) throw new Error("Unknown application.");
   if (existing.owner !== owner) throw new Error("Only the owner can update this application.");
   const contents = unpackEgg(egg);
   replaceAppDir(path.join(appsRoot, id, "app"), contents.appEntries);
-  metadata[id] = {
+  store.putApp({
     ...existing,
     name: contents.name,
     ...(contents.card ? { card: contents.card } : {}),
-  };
-  writeJson(appsFile, metadata);
+  });
   return { id, name: contents.name };
 }
 // d~end(+server_publish)
@@ -315,19 +288,6 @@ async function fetchReleases(): Promise<Release[]> {
 function appCsp(html: string | undefined, origins: string[] = []): string {
   const base = cspWithInlineScripts(cspWithOrigins(WEB_APP_CSP, origins), html ?? "");
   return base;
-}
-
-type CapabilityStore = { granted: Capability[]; denied: Capability[] };
-
-function readCapabilityStore(file: string): CapabilityStore {
-  const raw = readJson<Record<string, unknown>>(file, {});
-  const granted = Array.isArray(raw.granted) ? raw.granted.filter(isCapability) : [];
-  const denied = Array.isArray(raw.denied) ? raw.denied.filter(isCapability) : [];
-  return { granted: [...new Set(granted)], denied: [...new Set(denied)] };
-}
-
-function writeCapabilityStore(file: string, store: CapabilityStore): void {
-  writeJson(file, store);
 }
 
 function signAccessToken(id: string, secret: string): string {
@@ -379,17 +339,12 @@ export function createServer(options: ServerOptions): http.Server {
   const scheme = options.scheme ?? "http";
   const portSuffix = options.publicPort ? `:${options.publicPort}` : "";
   const siteOrigin = `${scheme}://${siteHost}${portSuffix}`;
-  const usersFile = path.join(dataDir, "users.json");
-  const appsFile = path.join(dataDir, "apps.json");
   const appsRoot = path.join(dataDir, "apps");
   fs.mkdirSync(dataDir, { recursive: true });
+  const store = openDatabase(dataDir);
 
   function appOrigin(id: string): string {
     return `${scheme}://${id}.${appDomain}${portSuffix}`;
-  }
-
-  function capabilityFile(username: string, id: string): string {
-    return path.join(dataDir, "capabilities", username, `${id}.json`);
   }
 
   function appContract(id: string): unknown {
@@ -440,7 +395,7 @@ export function createServer(options: ServerOptions): http.Server {
       if (appDomain && host.endsWith(`.${appDomain}`)) {
         const id = host.slice(0, -(appDomain.length + 1));
         if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || method !== "GET") return sendJson(res, 404, { error: "Not found." });
-        const originMeta = readJson<Record<string, AppMeta>>(appsFile, {})[id];
+        const originMeta = store.getApp(id);
         const isPrivateOrigin = Boolean(originMeta && appVisibility(originMeta) === "private");
         let privateCookie = "";
         if (isPrivateOrigin) {
@@ -507,11 +462,11 @@ export function createServer(options: ServerOptions): http.Server {
         `sid=${token}; HttpOnly; SameSite=Lax; Path=/${secure ? "; Secure" : ""}`;
 
       if (method === "GET" && url.pathname === "/api/explore") {
-        const list = readJson<Record<string, AppMeta>>(appsFile, {});
+        const list = store.listApps();
         return sendJson(
           res,
           200,
-          Object.values(list)
+          list
             .filter((app) => app.owner && appVisibility(app) === "public")
             .map((app) => ({
               id: app.id,
@@ -539,18 +494,16 @@ export function createServer(options: ServerOptions): http.Server {
         if (typeof body.password !== "string" || body.password.length < PASSWORD_MIN) {
           return sendJson(res, 400, { error: `Password must be at least ${PASSWORD_MIN} characters.` });
         }
-        const users = readJson<Record<string, string>>(usersFile, {});
-        if (users[body.username]) return sendJson(res, 409, { error: "That username is taken." });
-        users[body.username] = hashPassword(body.password);
-        writeJson(usersFile, users);
+        if (store.getUserHash(body.username)) return sendJson(res, 409, { error: "That username is taken." });
+        store.putUser(body.username, hashPassword(body.password));
         const token = signToken({ username: body.username }, secret);
         return sendJson(res, 201, { username: body.username, token }, { "Set-Cookie": cookieHeader(token) });
       }
 
       if (method === "POST" && url.pathname === "/api/login") {
         const body = JSON.parse((await readBody(req)).toString("utf-8") || "{}") as { username?: unknown; password?: unknown };
-        const users = readJson<Record<string, string>>(usersFile, {});
-        if (typeof body.username !== "string" || typeof body.password !== "string" || !users[body.username] || !verifyPassword(body.password, users[body.username])) {
+        const storedHash = typeof body.username === "string" ? store.getUserHash(body.username) : undefined;
+        if (typeof body.username !== "string" || typeof body.password !== "string" || !storedHash || !verifyPassword(body.password, storedHash)) {
           return sendJson(res, 401, { error: "Wrong username or password." });
         }
         const token = signToken({ username: body.username }, secret);
@@ -566,11 +519,11 @@ export function createServer(options: ServerOptions): http.Server {
       if (method === "GET" && url.pathname === "/api/apps") {
         const user = session(req);
         if (!user) return sendJson(res, 401, { error: "Sign in first." });
-        const list = readJson<Record<string, AppMeta>>(appsFile, {});
+        const list = store.listApps();
         return sendJson(
           res,
           200,
-          Object.values(list)
+          list
             .filter((app) => app.owner === user.username)
             .map((app) => ({
               id: app.id,
@@ -592,8 +545,7 @@ export function createServer(options: ServerOptions): http.Server {
           return sendJson(res, 400, { error: "Visibility must be public, link, or private." });
         }
         try {
-          const metadata = readJson<Record<string, AppMeta>>(appsFile, {});
-          const published = publishApp(appsRoot, appsFile, metadata, user.username, egg, mode);
+          const published = publishApp(appsRoot, store, user.username, egg, mode);
           return sendJson(res, 201, {
             id: published.id,
             name: published.name,
@@ -605,17 +557,16 @@ export function createServer(options: ServerOptions): http.Server {
         }
       }
 
-      const metadata = readJson<Record<string, AppMeta>>(appsFile, {});
       const updateMatch = /^\/api\/apps\/([a-z0-9][a-z0-9-]*)$/.exec(url.pathname);
       if (method === "PUT" && updateMatch) {
         const user = session(req);
         if (!user) return sendJson(res, 401, { error: "Sign in first." });
         const id = updateMatch[1];
-        if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
-        if (metadata[id].owner !== user.username) return sendJson(res, 404, { error: "Unknown application." });
+        const existing = store.getApp(id);
+        if (!existing || existing.owner !== user.username) return sendJson(res, 404, { error: "Unknown application." });
         const egg = await readBody(req);
         try {
-          const updated = updateApp(appsRoot, appsFile, metadata, user.username, id, egg);
+          const updated = updateApp(appsRoot, store, user.username, id, egg);
           return sendJson(res, 200, {
             id: updated.id,
             name: updated.name,
@@ -630,19 +581,12 @@ export function createServer(options: ServerOptions): http.Server {
         const user = session(req);
         if (!user) return sendJson(res, 401, { error: "Sign in first." });
         const id = updateMatch[1];
-        if (!metadata[id] || metadata[id].owner !== user.username) {
+        const existing = store.getApp(id);
+        if (!existing || existing.owner !== user.username) {
           return sendJson(res, 404, { error: "Unknown application." });
         }
-        delete metadata[id];
-        writeJson(appsFile, metadata);
+        store.deleteApp(id);
         fs.rmSync(path.join(appsRoot, id), { recursive: true, force: true });
-        for (const kind of ["states", "capabilities"]) {
-          const root = path.join(dataDir, kind);
-          if (!fs.existsSync(root)) continue;
-          for (const username of fs.readdirSync(root)) {
-            fs.rmSync(path.join(root, username, `${id}.json`), { force: true });
-          }
-        }
         for (const key of temporaryGrants.keys()) {
           if (key.endsWith(`:${id}`)) temporaryGrants.delete(key);
         }
@@ -655,9 +599,12 @@ export function createServer(options: ServerOptions): http.Server {
         const user = session(req);
         if (!user) return sendJson(res, 401, { error: "Sign in first." });
         const id = capMatch[1];
-        if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
-        const file = capabilityFile(user.username, id);
-        const store = readCapabilityStore(file);
+        if (!store.getApp(id)) return sendJson(res, 404, { error: "Unknown application." });
+        const capRecord = store.getCapabilities(user.username, id);
+        const capStore = {
+          granted: [...new Set(capRecord.granted.filter(isCapability))],
+          denied: [...new Set(capRecord.denied.filter(isCapability))],
+        };
         if (method === "POST") {
           const body = JSON.parse((await readBody(req)).toString("utf-8") || "{}") as { capability?: unknown; action?: unknown };
           if (!isCapability(body.capability)) return sendJson(res, 400, { error: "Unknown capability." });
@@ -667,30 +614,30 @@ export function createServer(options: ServerOptions): http.Server {
           const capability = body.capability;
           const temporary = temporaryFor(user.username, id);
           if (body.action === "reset") {
-            store.granted = store.granted.filter((item) => item !== capability);
-            store.denied = store.denied.filter((item) => item !== capability);
+            capStore.granted = capStore.granted.filter((item) => item !== capability);
+            capStore.denied = capStore.denied.filter((item) => item !== capability);
             setTemporary(user.username, id, temporary.filter((item) => item !== capability));
           } else if (body.action === "grant-once") {
-            store.denied = store.denied.filter((item) => item !== capability);
+            capStore.denied = capStore.denied.filter((item) => item !== capability);
             if (!temporary.includes(capability)) temporary.push(capability);
             setTemporary(user.username, id, temporary);
-            writeCapabilityStore(file, store);
+            store.putCapabilities(user.username, id, capStore);
           } else if (body.action === "deny" || body.action === "revoke") {
-            store.granted = store.granted.filter((item) => item !== capability);
+            capStore.granted = capStore.granted.filter((item) => item !== capability);
             setTemporary(user.username, id, temporary.filter((item) => item !== capability));
-            if (!store.denied.includes(capability)) store.denied.push(capability);
-            writeCapabilityStore(file, store);
+            if (!capStore.denied.includes(capability)) capStore.denied.push(capability);
+            store.putCapabilities(user.username, id, capStore);
           } else {
-            store.denied = store.denied.filter((item) => item !== capability);
+            capStore.denied = capStore.denied.filter((item) => item !== capability);
             setTemporary(user.username, id, temporary.filter((item) => item !== capability));
-            if (!store.granted.includes(capability)) store.granted.push(capability);
-            writeCapabilityStore(file, store);
+            if (!capStore.granted.includes(capability)) capStore.granted.push(capability);
+            store.putCapabilities(user.username, id, capStore);
           }
-          writeCapabilityStore(file, store);
+          store.putCapabilities(user.username, id, capStore);
         }
         const contract = appContract(id);
         return sendJson(res, 200, {
-          rows: permissionRows(declaredCapabilities(contract), store.granted, store.denied, temporaryFor(user.username, id)),
+          rows: permissionRows(declaredCapabilities(contract), capStore.granted, capStore.denied, temporaryFor(user.username, id)),
           origins: connectOrigins(contract),
           description: appDescription(contract),
         });
@@ -702,7 +649,7 @@ export function createServer(options: ServerOptions): http.Server {
           return sendJson(res, 403, { error: "Connect consent is required." });
         }
         const id = connectTokenMatch[1];
-        if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
+        if (!store.getApp(id)) return sendJson(res, 404, { error: "Unknown application." });
         const origins = connectOrigins(appContract(id));
         return sendJson(res, 200, { token: origins.length ? signConnectToken(id, origins, secret) : "" });
       }
@@ -711,31 +658,36 @@ export function createServer(options: ServerOptions): http.Server {
         const user = session(req);
         if (!user) return sendJson(res, 401, { error: "Sign in first." });
         const id = stateMatch[1];
-        if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
-        const stateFile = path.join(dataDir, "states", user.username, `${id}.json`);
+        if (!store.getApp(id)) return sendJson(res, 404, { error: "Unknown application." });
         if (method === "GET") {
-          return sendJson(res, 200, { state: readJson<Record<string, unknown>>(stateFile, {}) });
+          return sendJson(res, 200, { state: store.getState(user.username, id) });
         }
         const body = JSON.parse((await readBody(req)).toString("utf-8") || "{}") as { state?: unknown };
         if (!body || typeof body.state !== "object" || Array.isArray(body.state) || body.state === null) {
           return sendJson(res, 400, { error: "State must be an object." });
         }
-        writeJson(stateFile, body.state);
-        return sendJson(res, 200, { state: body.state });
+        const state = body.state as Record<string, unknown>;
+        store.putState(user.username, id, state);
+        return sendJson(res, 200, { state });
       }
       const appMatch = /^\/a\/([a-z0-9][a-z0-9-]*)$/.exec(url.pathname);
       if (method === "GET" && appMatch) {
         const id = appMatch[1];
-        if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
+        const appMeta = store.getApp(id);
+        if (!appMeta) return sendJson(res, 404, { error: "Unknown application." });
         const userForApp = session(req);
-        if (appVisibility(metadata[id]) === "private" && userForApp?.username !== metadata[id].owner) {
+        if (appVisibility(appMeta) === "private" && userForApp?.username !== appMeta.owner) {
           return sendJson(res, 404, { error: "Unknown application." });
         }
         // d~start(+server_app_page, :server.homepage_state)
         const origin = appOrigin(id);
         const frame = `<iframe id="app" class="frame" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allowfullscreen allow="display-capture; microphone" style="flex:1;min-height:0;width:100%;border:0"></iframe>`;
-        const accessQuery = appVisibility(metadata[id]) === "private" ? `?__access=${encodeURIComponent(signAccessToken(id, secret))}` : "";
-        const capStore = userForApp ? readCapabilityStore(capabilityFile(userForApp.username, id)) : { granted: [], denied: [] };
+        const accessQuery = appVisibility(appMeta) === "private" ? `?__access=${encodeURIComponent(signAccessToken(id, secret))}` : "";
+        const rawCapabilities = userForApp ? store.getCapabilities(userForApp.username, id) : { granted: [], denied: [] };
+        const capStore = {
+          granted: [...new Set(rawCapabilities.granted.filter(isCapability))],
+          denied: [...new Set(rawCapabilities.denied.filter(isCapability))],
+        };
         const tempForApp = userForApp ? temporaryFor(userForApp.username, id) : [];
         const contractForApp = appContract(id);
         const grantedOrigins = capStore.granted.includes("connect") || tempForApp.includes("connect") ? connectOrigins(contractForApp) : [];
@@ -746,7 +698,7 @@ export function createServer(options: ServerOptions): http.Server {
         const appScript = `<script type="module">
 import { createPlayer } from "/player.js";
 const id = ${JSON.stringify(id)};
-const appName = ${JSON.stringify(metadata[id].name)};
+const appName = ${JSON.stringify(appMeta.name)};
 const anonymous = ${!signedIn};
 const anonRows = ${JSON.stringify(anonRows)};
 const anonGrants = new Set();
@@ -958,7 +910,7 @@ async function start() {
     }
   }
   if (changed) { window.location.reload(); return; }
-  const player = createPlayer(document.getElementById("app"), { host, allowSameOrigin: false, app: { id, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: origin });
+  const player = createPlayer(document.getElementById("app"), { host, allowSameOrigin: false, app: { id, name: ${JSON.stringify(appMeta.name)} }, appOrigin: origin });
   window.__player = player;
   player.load(origin + "/index.html" + accessQuery + (connectQuery ? (accessQuery ? "&" : "?") + connectQuery.slice(1) : ""));
 }
@@ -968,12 +920,12 @@ start().catch((error) => console.error(String(error)));
         const user = userForApp;
         const bar = `<header class="bar">
   <a class="home-link" href="/homestead">← Homestead</a>
-  <span class="app-name">${metadata[id].name.replace(/[<>&]/g, "")}</span>
+  <span class="app-name">${appMeta.name.replace(/[<>&]/g, "")}</span>
   <span class="badge">Hosted</span>
   <button id="permissions" class="permissions" type="button" title="Permissions">🔑</button>
   ${user ? `<span class="who">${user.username}</span>` : ""}
 </header>`;
-        const html = `<!doctype html><html><head><meta charset="utf-8"><title>${metadata[id].name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>
+        const html = `<!doctype html><html><head><meta charset="utf-8"><title>${appMeta.name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>
 html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font-family:system-ui,sans-serif}
 body{display:flex;flex-direction:column}
 .app-name{font-weight:600}
@@ -1133,6 +1085,7 @@ iframe{display:block}
       sendJson(res, 400, { error: String((error as { message?: string })?.message || error) });
     }
   });
+  server.on("close", () => store.close());
   return server;
 }
 // d~end(+server_serving)

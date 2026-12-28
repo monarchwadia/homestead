@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { packArchive } from "../store/archive.ts";
+import { DatabaseSync } from "node:sqlite";
 import { createServer, hashPassword, mapReleases, signToken, verifyPassword, verifyToken } from "./server.ts";
 // d~start(+server_accounts_test, :server.accounts)
 
@@ -294,10 +295,12 @@ test("only the owner can delete an app, and its files, state, and grants go with
     assert.equal(explore.some((app) => app.id === id), false);
     assert.equal(explore.some((app) => app.id === other.id), true);
     assert.equal(fs.existsSync(path.join(dir, "apps", id)), false);
-    assert.equal(fs.existsSync(path.join(dir, "states", "alice", `${id}.json`)), false);
-    assert.equal(fs.existsSync(path.join(dir, "states", "bob", `${id}.json`)), false);
-    assert.equal(fs.existsSync(path.join(dir, "capabilities", "alice", `${id}.json`)), false);
-    assert.equal(fs.existsSync(path.join(dir, "capabilities", "bob", `${id}.json`)), false);
+    const db = new DatabaseSync(path.join(dir, "homestead.sqlite"));
+    const count = (table: string) => (db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE app_id = ?`).get(id) as { n: number }).n;
+    assert.equal(count("states"), 0);
+    assert.equal(count("capabilities"), 0);
+    assert.equal((db.prepare("SELECT COUNT(*) AS n FROM apps WHERE id = ?").get(id) as { n: number }).n, 0);
+    db.close();
     assert.equal((await call(port, site, "GET", "/api/apps", undefined, { cookie: alice })).body.toString(), "[]");
     assert.equal((await call(port, site, "GET", `/a/${other.id}`)).status, 200);
   } finally {
@@ -362,3 +365,60 @@ test("publish takes public, link, or private visibility and gates private apps",
   }
 });
 // d~end(+server_visibility_test)
+
+// d~start(+server_database_test, :server.database)
+test("the first start imports legacy JSON and data survives a restart", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
+  try {
+    const site = "geekandrobot.localhost";
+    const id = "legacy-app";
+    fs.mkdirSync(path.join(dir, "apps", id, "app"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "apps", id, "app", "index.html"), "<h1>legacy</h1>");
+    fs.writeFileSync(path.join(dir, "apps", id, "app", "homestead.json"), JSON.stringify({ id, name: "Legacy" }));
+    fs.writeFileSync(path.join(dir, "users.json"), JSON.stringify({ alice: hashPassword("password123") }));
+    fs.writeFileSync(path.join(dir, "apps.json"), JSON.stringify({
+      [id]: { id, name: "Legacy", owner: "alice", createdAt: "2026-01-01T00:00:00.000Z" },
+    }));
+    fs.mkdirSync(path.join(dir, "states", "alice"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "states", "alice", `${id}.json`), JSON.stringify({ count: 4 }));
+    fs.mkdirSync(path.join(dir, "capabilities", "alice"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "capabilities", "alice", `${id}.json`), JSON.stringify({ granted: ["connect"], denied: ["capture.mic"] }));
+
+    const first = await start(dir);
+    const login = await call(first.port, site, "POST", "/api/login", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" });
+    assert.equal(login.status, 200);
+    const cookie = String(login.headers["set-cookie"] ?? "").split(";")[0];
+    const explore = JSON.parse((await call(first.port, site, "GET", "/api/explore")).body.toString()) as Array<{ id: string }>;
+    assert.deepEqual(explore.map((app) => app.id), [id]);
+    assert.match((await call(first.port, `${id}.uprising.localhost`, "GET", "/index.html")).body.toString(), /<h1>legacy<\/h1>/);
+    assert.deepEqual(JSON.parse((await call(first.port, site, "GET", `/api/apps/${id}/state`, undefined, { cookie })).body.toString()), { state: { count: 4 } });
+    const caps = JSON.parse((await call(first.port, site, "GET", `/api/apps/${id}/capabilities`, undefined, { cookie })).body.toString()) as { rows: Array<{ name: string; granted: boolean; denied: boolean }> };
+    assert.ok(caps.rows.some((row) => row.name === "connect" && row.granted));
+    assert.ok(caps.rows.some((row) => row.name === "capture.mic" && row.denied));
+    const published = JSON.parse((await call(first.port, site, "POST", "/api/apps", egg(), { cookie })).body.toString()) as { id: string };
+    first.server.close();
+    await new Promise((resolve) => first.server.on("close", resolve));
+
+    const dbFile = path.join(dir, "homestead.sqlite");
+    assert.equal(fs.existsSync(dbFile), true);
+    const db = new DatabaseSync(dbFile);
+    assert.ok((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version >= 1);
+    db.close();
+    fs.writeFileSync(path.join(dir, "apps.json"), JSON.stringify({}));
+
+    const second = await start(dir);
+    try {
+      const again = await call(second.port, site, "POST", "/api/login", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" });
+      assert.equal(again.status, 200);
+      const cookie2 = String(again.headers["set-cookie"] ?? "").split(";")[0];
+      const list = JSON.parse((await call(second.port, site, "GET", "/api/apps", undefined, { cookie: cookie2 })).body.toString()) as Array<{ id: string }>;
+      assert.ok(list.some((app) => app.id === published.id));
+      assert.equal((await call(second.port, site, "GET", `/a/${published.id}`)).status, 200);
+    } finally {
+      second.server.close();
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+// d~end(+server_database_test)
