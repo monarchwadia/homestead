@@ -23,6 +23,8 @@ test("app contract: web homepage and embed outcomes match the matrix", { timeout
     assert.ok(line, `harness produced no result (exit ${code}):\n${output}`);
     const result = JSON.parse(line.slice("CONTRACT_WEB=".length));
     assert.equal(result.error, undefined);
+    assert.equal(result.homeStatePersisted, true);
+    assert.equal(result.embedStateUnchanged, true);
     assert.deepEqual(result.webHome, EXPECTED.webHome);
     assert.deepEqual(result.webEmbed, EXPECTED.webEmbed);
   } finally {

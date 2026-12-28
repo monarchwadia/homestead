@@ -1,6 +1,8 @@
 // d~start(+contract_probes, :app-contract.browser_contract, :app-contract.sdk_contract)
 const timeout = (ms, value) => new Promise((resolve) => setTimeout(() => resolve(value), ms));
 
+window.homestead.action("ping", () => "pong");
+window.homestead.action("echo", (input) => input);
 window.__probe = {
   sdk: () => Boolean(window.homestead && window.homestead.onReady),
   popup: () => String(window.open("https://example.com/")),
@@ -116,6 +118,68 @@ window.__probe = {
       document.head.appendChild(link);
       setTimeout(() => finish("blocked"), 1200);
     }),
+  identity: () => String(window.homestead.app && window.homestead.app.id) + ":" + String(window.homestead.app && window.homestead.app.name),
+  ready: () => new Promise((resolve) => window.homestead.onReady(() => resolve(true))),
+  state_set: () => { window.homestead.state.set("count", 7); return "set"; },
+  state_get: () => window.homestead.state.get("count") ?? null,
+  save: () => Promise.race([window.homestead.saveFile("out.txt", "text/plain", new Uint8Array([1]).buffer).then(() => "allowed", () => "denied"), timeout(1500, "denied")]),
+  confirm: () => Promise.race([window.homestead.confirm("Title", "Content").then(() => "ok", () => "denied"), timeout(1500, "denied")]),
+  request_capability: () =>
+    Promise.race([
+      window.homestead.requestCapability("capture.mic").then((state) => state, () => "denied"),
+      timeout(2000, "denied"),
+    ]),
+  external_font: () =>
+    new Promise((resolve) => {
+      if (!document.fonts) return resolve("blocked");
+      const style = document.createElement("style");
+      style.textContent = "@font-face { font-family: ProbeFont; src: url('https://example.com/x.woff'); }";
+      document.head.appendChild(style);
+      let settled = false;
+      const finish = (value) => { if (!settled) { settled = true; resolve(value); } };
+      document.fonts.load("16px ProbeFont").then(() => finish("allowed"), () => finish("blocked"));
+      setTimeout(() => finish("blocked"), 1200);
+    }),
+  clipboard: () =>
+    Promise.race([
+      navigator.clipboard ? navigator.clipboard.writeText("x").then(() => "allowed", () => "blocked") : Promise.resolve("blocked"),
+      timeout(800, "blocked"),
+    ]),
+  alert: () => {
+    window.alert("probe");
+    return "blocked";
+  },
+  download: () => {
+    const a = document.createElement("a");
+    a.href = "data:text/plain,download";
+    a.download = "probe.txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return "clicked";
+  },
+  fullscreen: () =>
+    Promise.race([
+      document.documentElement.requestFullscreen().then(() => "allowed", () => "blocked"),
+      timeout(1200, "blocked"),
+    ]),
+  pointer_lock: () =>
+    new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => { if (!settled) { settled = true; resolve(value); } };
+      document.addEventListener("pointerlockchange", () => {
+        if (document.pointerLockElement) {
+          document.exitPointerLock();
+          finish("allowed");
+        }
+      });
+      try { document.body.requestPointerLock(); } catch { finish("blocked"); }
+      setTimeout(() => finish("blocked"), 800);
+    }),
+  capture_screen_grant: () => Promise.race([window.homestead.requestCapability("capture.screen").then((s) => s, () => "denied"), timeout(2000, "denied")]),
+  audio_system_grant: () => Promise.race([window.homestead.requestCapability("capture.audio.system").then((s) => s, () => "denied"), timeout(2000, "denied")]),
+  storage_persist_grant: () => Promise.race([window.homestead.requestCapability("storage.persist").then((s) => s, () => "denied"), timeout(2000, "denied")]),
+  backend: () => (window.homestead.backend === undefined ? "not available" : "available"),
   webrtc: () =>
     new Promise((resolve) => {
       if (typeof window.RTCPeerConnection === "undefined") return resolve("blocked");

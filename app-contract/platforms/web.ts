@@ -1,5 +1,5 @@
 // Electron harness: real server with the contract fixture on /a and /embed.
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, session } from "electron";
 import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
@@ -58,6 +58,12 @@ async function waitFor<T>(label: string, fn: () => Promise<T | undefined | false
 async function runPage(id: string, appOrigin: string, pathName: string) {
   const win = new BrowserWindow({ show: false, width: 900, height: 700 });
   await win.loadURL(`${SITE_ORIGIN}${pathName}`);
+  await win.webContents.executeJavaScript("window.confirm = () => true; true");
+  let downloaded = false;
+  win.webContents.session.on("will-download", (event) => {
+    downloaded = true;
+    event.preventDefault();
+  });
   const frame = await waitFor("app frame", async () => {
     const candidate = win.webContents.mainFrame.frames.find((item) => item.url.startsWith(appOrigin + "/"));
     if (!candidate) return undefined;
@@ -69,8 +75,11 @@ async function runPage(id: string, appOrigin: string, pathName: string) {
   });
   const out: Record<string, unknown> = {};
   for (const probe of PROBES) {
-    out[probe] = await frame.executeJavaScript(`window.__probe[${JSON.stringify(probe)}]()`);
+    out[probe] = await frame.executeJavaScript(`window.__probe[${JSON.stringify(probe)}]()`, true);
   }
+  await sleep(200);
+  out.download = downloaded ? "allowed" : "blocked";
+  out.action = await win.webContents.executeJavaScript('window.__player.invoke("ping")');
   return out;
 }
 
@@ -88,11 +97,17 @@ async function main() {
   try {
     const signup = await call("POST", "/api/signup", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" });
     const cookie = String(signup.headers["set-cookie"] ?? "").split(";")[0];
+    const sid = cookie.split("=")[1];
+    await session.defaultSession.cookies.set({ url: SITE_ORIGIN, name: "sid", value: sid, httpOnly: true });
     const published = await call("POST", "/api/apps", makeEgg(), { cookie });
     const info = JSON.parse(published.body.toString());
     const appOrigin = `http://${info.id}.uprising.localhost:${PORT}`;
     output.webHome = await runPage(info.id, appOrigin, `/a/${info.id}`);
+    const afterHome = await call("GET", `/api/apps/${info.id}/state`, undefined, { cookie });
+    output.homeStatePersisted = JSON.parse(afterHome.body.toString()).state.count === 7;
     output.webEmbed = await runPage(info.id, appOrigin, `/embed/${info.id}`);
+    const afterEmbed = await call("GET", `/api/apps/${info.id}/state`, undefined, { cookie });
+    output.embedStateUnchanged = JSON.parse(afterEmbed.body.toString()).state.count === 7;
   } catch (error) {
     output.error = String((error as { message?: string })?.message || error);
   }

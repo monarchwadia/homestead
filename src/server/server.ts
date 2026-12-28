@@ -360,6 +360,7 @@ const host = {
   onError: (message) => console.error(String(message)),
 };
 const player = createPlayer(frame, { host, app: { id: ${JSON.stringify(id)}, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: ${JSON.stringify(origin)} });
+window.__player = player;
 player.load(${JSON.stringify(origin + "/index.html")});
 </script>`;
         const appScript = `<script type="module">
@@ -379,11 +380,15 @@ const host = {
     fetch("/api/apps/" + id + "/state", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ state }) }).catch(() => {});
   },
   confirm: async (title, content) => ({ ok: window.confirm(title + "\\n\\n" + content) }),
-  requestCapability: async () => { throw new Error("Capabilities are not available here."); },
+  requestCapability: async (name) => {
+    if (name !== "capture.screen" && name !== "capture.mic") throw new Error("Unknown capability.");
+    return window.confirm("Allow this app to use " + name + "?") ? "approved" : "denied";
+  },
   saveFile: async () => { throw new Error("Saving files is not available here."); },
   onError: (message) => console.error(String(message)),
 };
 const player = createPlayer(document.getElementById("app"), { host, app: { id, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: origin });
+window.__player = player;
 player.load(origin + "/index.html");
 </script>`;
         const script = kind === "embed" ? embedScript : appScript;

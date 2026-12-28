@@ -23,7 +23,9 @@ test("app contract: desktop outcomes match the matrix", { timeout: 90000 }, asyn
     assert.ok(line, `harness produced no result (exit ${code}):\n${output}`);
     const result = JSON.parse(line.slice("CONTRACT_DESKTOP=".length));
     assert.equal(result.error, undefined);
-    assert.deepEqual(result, EXPECTED.desktop);
+    assert.equal(result.statePersisted, true);
+    const probes = Object.fromEntries(Object.entries(result).filter(([key]) => key !== "statePersisted"));
+    assert.deepEqual(probes, EXPECTED.desktop);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
