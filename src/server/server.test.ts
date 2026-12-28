@@ -301,6 +301,9 @@ test("only the owner can delete an app, and its files, state, and grants go with
     assert.equal(count("capabilities"), 0);
     assert.equal((db.prepare("SELECT COUNT(*) AS n FROM apps WHERE id = ?").get(id) as { n: number }).n, 0);
     db.close();
+    fs.mkdirSync(path.join(dir, "apps", "orphan", "app"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "apps", "orphan", "app", "index.html"), "<h1>orphan</h1>");
+    assert.equal((await call(port, `orphan.uprising.localhost`, "GET", "/index.html")).status, 404);
     assert.equal((await call(port, site, "GET", "/api/apps", undefined, { cookie: alice })).body.toString(), "[]");
     assert.equal((await call(port, site, "GET", `/a/${other.id}`)).status, 200);
   } finally {

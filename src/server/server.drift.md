@@ -27,8 +27,9 @@ rejected egg leaves the existing app and listing unchanged.
 On the site origin, `/a/<id>` serves the app page. Every site page sends
 `frame-ancestors 'self'`. The app page sets `frame-src` to the app origin and
 plays the app through the shared player. On `<id>.<app-domain>`, the server
-serves the app's files from its own storage and sends the app content policy
-with inline-script hashes. A path that escapes the app folder is rejected with
+serves the app's files from its own storage only when the app exists in the app
+list, and sends the app content policy with inline-script hashes. An app id with
+no app entry is 404 even if a folder with that name is left on disk. A path that escapes the app folder is rejected with
 404. On `/a/<id>`, a signed-out visitor gets an in-memory anonymous session: the
 preflight sheet offers “Allow for this visit” or “Deny for this visit” for
 declared capabilities, explains that choices are not saved, and those choices

@@ -396,7 +396,8 @@ export function createServer(options: ServerOptions): http.Server {
         const id = host.slice(0, -(appDomain.length + 1));
         if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || method !== "GET") return sendJson(res, 404, { error: "Not found." });
         const originMeta = store.getApp(id);
-        const isPrivateOrigin = Boolean(originMeta && appVisibility(originMeta) === "private");
+        if (!originMeta) return sendJson(res, 404, { error: "Not found." });
+        const isPrivateOrigin = appVisibility(originMeta) === "private";
         let privateCookie = "";
         if (isPrivateOrigin) {
           const supplied = url.searchParams.get("__access") ?? parseCookies(req.headers.cookie).__access ?? "";
