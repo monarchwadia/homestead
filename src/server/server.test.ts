@@ -169,6 +169,7 @@ test("publish requires a session, strips data, and serves the app on its origin"
     assert.equal((await call(port, site, "GET", "/site.js")).status, 200);
     assert.equal((await call(port, site, "GET", "/site.css")).status, 200);
     assert.match(home.body.toString(), /alice/);
+    assert.match(home.body.toString(), /"\?\\n\\n" \+ row\.description/);
     assert.doesNotMatch(embed.body.toString(), /alice/);
   } finally {
     server.close();

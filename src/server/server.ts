@@ -503,8 +503,8 @@ const host = {
     if (!row) throw new Error("Unknown or undeclared capability.");
     if (row.granted) return "approved";
     if (row.denied) return "permanently-denied";
-    let prompt = "Allow this app to " + row.label.toLowerCase() + "?\n\n" + row.description;
-    if (name === "connect" && connectOrigins.length) prompt += "\n\n" + connectOrigins.join("\n");
+    let prompt = "Allow this app to " + row.label.toLowerCase() + "?\\n\\n" + row.description;
+    if (name === "connect" && connectOrigins.length) prompt += "\\n\\n" + connectOrigins.join("\\n");
     const allow = window.confirm(prompt);
     await fetch("/api/apps/" + id + "/capabilities", {
       method: "POST",
