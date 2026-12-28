@@ -96,13 +96,20 @@ export function verifyToken(
 }
 // d~end(+server_accounts)
 
+type Visibility = "public" | "link" | "private";
+
 type AppMeta = {
   id: string;
   name: string;
   owner: string;
   createdAt: string;
   card?: AppCard;
+  visibility?: Visibility;
 };
+
+function appVisibility(meta: AppMeta): Visibility {
+  return meta.visibility === "link" || meta.visibility === "private" ? meta.visibility : "public";
+}
 
 type ServerOptions = {
   dataDir: string;
@@ -225,6 +232,7 @@ function publishApp(
   metadata: Record<string, AppMeta>,
   owner: string,
   egg: Buffer,
+  visibility: Visibility = "public",
 ): { id: string; name: string } {
   const contents = unpackEgg(egg);
   const id = uniqueId(appsRoot, slugify(contents.name));
@@ -235,6 +243,7 @@ function publishApp(
     name: contents.name,
     owner,
     createdAt: new Date().toISOString(),
+    visibility,
     ...(contents.card ? { card: contents.card } : {}),
   };
   writeJson(appsFile, metadata);
@@ -319,6 +328,25 @@ function readCapabilityStore(file: string): CapabilityStore {
 
 function writeCapabilityStore(file: string, store: CapabilityStore): void {
   writeJson(file, store);
+}
+
+function signAccessToken(id: string, secret: string): string {
+  const payload = Buffer.from(JSON.stringify({ id, kind: "access", exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
+  const signature = crypto.createHmac("sha256", secret).update(payload).digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+function verifyAccessToken(token: string, secret: string, id: string): boolean {
+  const [payload, signature] = token.split(".");
+  if (!payload || !signature) return false;
+  const expected = crypto.createHmac("sha256", secret).update(payload).digest("base64url");
+  if (signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return false;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf-8")) as { id?: unknown; kind?: unknown; exp?: unknown };
+    return data.id === id && data.kind === "access" && typeof data.exp === "number" && data.exp > Math.floor(Date.now() / 1000);
+  } catch {
+    return false;
+  }
 }
 
 function signConnectToken(id: string, origins: string[], secret: string): string {
@@ -412,6 +440,17 @@ export function createServer(options: ServerOptions): http.Server {
       if (appDomain && host.endsWith(`.${appDomain}`)) {
         const id = host.slice(0, -(appDomain.length + 1));
         if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || method !== "GET") return sendJson(res, 404, { error: "Not found." });
+        const originMeta = readJson<Record<string, AppMeta>>(appsFile, {})[id];
+        const isPrivateOrigin = Boolean(originMeta && appVisibility(originMeta) === "private");
+        let privateCookie = "";
+        if (isPrivateOrigin) {
+          const supplied = url.searchParams.get("__access") ?? parseCookies(req.headers.cookie).__access ?? "";
+          if (!verifyAccessToken(supplied, secret, id)) return sendJson(res, 404, { error: "Not found." });
+          if (url.searchParams.has("__access")) {
+            privateCookie = `__access=${supplied}; HttpOnly; SameSite=None; Path=/${secure ? "; Secure" : ""}`;
+          }
+        }
+        const privateHeaders = privateCookie ? { "Set-Cookie": privateCookie } : {};
         if (url.pathname === "/__guard.js") {
           const guard = fs.readFileSync(path.join(import.meta.dirname, "..", "player", "guard.js"));
           res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "X-Content-Type-Options": "nosniff" });
@@ -424,6 +463,7 @@ export function createServer(options: ServerOptions): http.Server {
             "Content-Type": "text/javascript; charset=utf-8",
             "Content-Security-Policy": appCsp(undefined),
             "X-Content-Type-Options": "nosniff",
+            ...privateHeaders,
           });
           res.end(sdk);
           return;
@@ -457,6 +497,7 @@ export function createServer(options: ServerOptions): http.Server {
           "Content-Security-Policy": csp,
           "X-Content-Type-Options": "nosniff",
           "Cache-Control": "no-store",
+          ...privateHeaders,
         });
         res.end(body);
         return;
@@ -471,7 +512,7 @@ export function createServer(options: ServerOptions): http.Server {
           res,
           200,
           Object.values(list)
-            .filter((app) => app.owner)
+            .filter((app) => app.owner && appVisibility(app) === "public")
             .map((app) => ({
               id: app.id,
               name: app.name,
@@ -537,6 +578,7 @@ export function createServer(options: ServerOptions): http.Server {
               url: `${siteOrigin}/a/${app.id}`,
               card: resolveCard(app),
               description: appDescription(appContract(app.id)),
+              visibility: appVisibility(app),
             })),
         );
       }
@@ -545,13 +587,18 @@ export function createServer(options: ServerOptions): http.Server {
         const user = session(req);
         if (!user) return sendJson(res, 401, { error: "Sign in first." });
         const egg = await readBody(req);
+        const mode = url.searchParams.get("visibility") ?? "public";
+        if (mode !== "public" && mode !== "link" && mode !== "private") {
+          return sendJson(res, 400, { error: "Visibility must be public, link, or private." });
+        }
         try {
           const metadata = readJson<Record<string, AppMeta>>(appsFile, {});
-          const published = publishApp(appsRoot, appsFile, metadata, user.username, egg);
+          const published = publishApp(appsRoot, appsFile, metadata, user.username, egg, mode);
           return sendJson(res, 201, {
             id: published.id,
             name: published.name,
             url: `${siteOrigin}/a/${published.id}`,
+            visibility: mode,
           });
         } catch (error) {
           return sendJson(res, 400, { error: String((error as { message?: string })?.message || error) });
@@ -680,18 +727,21 @@ export function createServer(options: ServerOptions): http.Server {
       if (method === "GET" && appMatch) {
         const id = appMatch[1];
         if (!metadata[id]) return sendJson(res, 404, { error: "Unknown application." });
+        const userForApp = session(req);
+        if (appVisibility(metadata[id]) === "private" && userForApp?.username !== metadata[id].owner) {
+          return sendJson(res, 404, { error: "Unknown application." });
+        }
         // d~start(+server_app_page, :server.homepage_state)
         const origin = appOrigin(id);
         const frame = `<iframe id="app" class="frame" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allowfullscreen allow="display-capture; microphone" style="flex:1;min-height:0;width:100%;border:0"></iframe>`;
-
-        const userForApp = session(req);
+        const accessQuery = appVisibility(metadata[id]) === "private" ? `?__access=${encodeURIComponent(signAccessToken(id, secret))}` : "";
         const capStore = userForApp ? readCapabilityStore(capabilityFile(userForApp.username, id)) : { granted: [], denied: [] };
         const tempForApp = userForApp ? temporaryFor(userForApp.username, id) : [];
         const contractForApp = appContract(id);
         const grantedOrigins = capStore.granted.includes("connect") || tempForApp.includes("connect") ? connectOrigins(contractForApp) : [];
         const connectQuery = grantedOrigins.length ? `?__connect=${encodeURIComponent(signConnectToken(id, grantedOrigins, secret))}` : "";
         const appOrigins = connectOrigins(contractForApp);
-        const signedIn = session(req);
+        const signedIn = userForApp;
         const anonRows = signedIn ? [] : permissionRows(declaredCapabilities(contractForApp), [], []);
         const appScript = `<script type="module">
 import { createPlayer } from "/player.js";
@@ -703,6 +753,7 @@ const anonGrants = new Set();
 const anonDenied = new Set();
 const origin = ${JSON.stringify(origin)};
 let connectQuery = ${JSON.stringify(connectQuery)};
+const accessQuery = ${JSON.stringify(accessQuery)};
 const connectOrigins = ${JSON.stringify(appOrigins)};
 let permissionQueue = Promise.resolve();
 let state = {};
@@ -909,7 +960,7 @@ async function start() {
   if (changed) { window.location.reload(); return; }
   const player = createPlayer(document.getElementById("app"), { host, allowSameOrigin: false, app: { id, name: ${JSON.stringify(metadata[id].name)} }, appOrigin: origin });
   window.__player = player;
-  player.load(origin + "/index.html" + connectQuery);
+  player.load(origin + "/index.html" + accessQuery + (connectQuery ? (accessQuery ? "&" : "?") + connectQuery.slice(1) : ""));
 }
 start().catch((error) => console.error(String(error)));
 </script>`;
@@ -1048,6 +1099,12 @@ iframe{display:block}
   <p>Signed in as <strong id="who"></strong></p>
   <form id="publish-form" class="sheet"><h2>Publish an egg</h2>
     <input id="publish-file" type="file" accept=".egg" />
+    <label for="publish-mode">Visibility</label>
+    <select id="publish-mode">
+      <option value="public">Public — listed on geekandrobot</option>
+      <option value="link">Private link — anyone with the link</option>
+      <option value="private">Private only — only you</option>
+    </select>
     <button type="submit">Publish</button>
   </form>
   <h2>Your apps</h2>

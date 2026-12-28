@@ -306,3 +306,59 @@ test("only the owner can delete an app, and its files, state, and grants go with
   }
 });
 // d~end(+server_delete_test)
+
+// d~start(+server_visibility_test, :server.visibility)
+test("publish takes public, link, or private visibility and gates private apps", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
+  const { server, port } = await start(dir);
+  try {
+    const site = "geekandrobot.localhost";
+    const signUp = async (username: string) => {
+      const response = await call(port, site, "POST", "/api/signup", JSON.stringify({ username, password: "password123" }), { "content-type": "application/json" });
+      return String(response.headers["set-cookie"] ?? "").split(";")[0];
+    };
+    const alice = await signUp("alice");
+    const bob = await signUp("bob");
+    const publish = async (visibility?: string) => {
+      const query = visibility === undefined ? "" : `?visibility=${visibility}`;
+      const response = await call(port, site, "POST", `/api/apps${query}`, egg(), { cookie: alice });
+      return { status: response.status, body: JSON.parse(response.body.toString()) as { id?: string } };
+    };
+    assert.equal((await publish("secret")).status, 400);
+    const pub = await publish("public");
+    const link = await publish("link");
+    const priv = await publish("private");
+    assert.equal(pub.status, 201);
+    assert.equal(link.status, 201);
+    assert.equal(priv.status, 201);
+    const ids = [pub.body.id!, link.body.id!, priv.body.id!];
+    assert.equal(new Set(ids).size, 3);
+    const explore = JSON.parse((await call(port, site, "GET", "/api/explore")).body.toString()) as Array<{ id: string }>;
+    assert.deepEqual(explore.map((app) => app.id), [pub.body.id]);
+    const listed = JSON.parse((await call(port, site, "GET", "/api/apps", undefined, { cookie: alice })).body.toString()) as Array<{ id: string; visibility: string }>;
+    assert.deepEqual(Object.fromEntries(listed.map((app) => [app.id, app.visibility])), {
+      [pub.body.id!]: "public",
+      [link.body.id!]: "link",
+      [priv.body.id!]: "private",
+    });
+    assert.equal((await call(port, site, "GET", `/a/${link.body.id}`)).status, 200);
+    assert.equal((await call(port, `${link.body.id}.uprising.localhost`, "GET", "/index.html")).status, 200);
+    assert.equal((await call(port, site, "GET", `/a/${priv.body.id}`)).status, 404);
+    assert.equal((await call(port, site, "GET", `/a/${priv.body.id}`, undefined, { cookie: bob })).status, 404);
+    assert.equal((await call(port, `${priv.body.id}.uprising.localhost`, "GET", "/index.html")).status, 404);
+    const ownerPage = await call(port, site, "GET", `/a/${priv.body.id}`, undefined, { cookie: alice });
+    assert.equal(ownerPage.status, 200);
+    const access = /__access=([^&"']+)/.exec(ownerPage.body.toString())?.[1];
+    assert.ok(access, "owner page should give the frame an access token");
+    assert.equal((await call(port, `${priv.body.id}.uprising.localhost`, "GET", "/index.html")).status, 404);
+    assert.equal((await call(port, `${priv.body.id}.uprising.localhost`, "GET", `/index.html?__access=${access}`)).status, 200);
+    assert.equal((await call(port, `${priv.body.id}.uprising.localhost`, "GET", "/index.html?__access=bad")).status, 404);
+    await call(port, site, "PUT", `/api/apps/${priv.body.id}`, egg(), { cookie: alice });
+    assert.equal((await call(port, site, "GET", `/a/${priv.body.id}`)).status, 404);
+    assert.equal((await call(port, site, "GET", `/a/${priv.body.id}`, undefined, { cookie: alice })).status, 200);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+// d~end(+server_visibility_test)

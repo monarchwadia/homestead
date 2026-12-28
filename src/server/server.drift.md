@@ -78,6 +78,22 @@ origins to the content policy only when the token verifies and names the app's
 declared origins. Without the grant, the token is absent and the policy stays
 self-only.
 
+## visibility
+
+Publishing takes a visibility mode: `public`, `link`, or `private`, sent as
+`?visibility=` on `POST /api/apps`. With no parameter the app is public. Any
+other value is rejected with 400 and nothing is written. An app is listed in
+`/api/explore` only when it is public; `link` and `private` apps are omitted.
+Any visitor can open `/a/<id>` and the app origin files for a public or `link`
+app. A `private` app's `/a/<id>` page is 404 to a signed-out visitor and to any
+signed-in user who is not its owner; the owner can open it. For a private app
+the app origin files are also 404 unless the request carries a valid signed
+access token, which the owner's app page supplies, or the cookie that token
+sets. Replacing an app's contents with `PUT /api/apps/<id>` keeps its visibility.
+The signed-in owner's list from `GET /api/apps` includes the app's `visibility`.
+The publish form on `/homestead` has a Visibility selector offering Public,
+Private link, and Private only, defaulting to Public, and sends the chosen mode.
+
 ## delete
 
 The owner of an app can delete it with `DELETE /api/apps/<id>`. A request

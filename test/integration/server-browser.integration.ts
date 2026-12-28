@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 
 // d~start(+server_browser_test, :server.homepage_state, :server.homepage_capabilities,
-// d~      :server.homepage, :server.delete)
+// d~      :server.homepage, :server.delete, :server.visibility)
 test("server: a published app saves on the homepage and resolves permissions", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-it-"));
   try {
@@ -38,6 +38,8 @@ test("server: a published app saves on the homepage and resolves permissions", {
       anonymousConnectLoaded?: boolean;
       frontEmpty?: string;
       frontFailed?: string;
+      publishModes?: string[];
+      privateHidden?: boolean;
       deleteCancelled?: boolean;
       deleteMessage?: string;
       deleteList?: string;
@@ -75,6 +77,8 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.equal(result.signupName, "bob");
     assert.equal(result.signupMessage, "Account created.");
     assert.match(result.formPublishedApps ?? "", /Probe/);
+    assert.deepEqual(result.publishModes, ["public", "link", "private"]);
+    assert.equal(result.privateHidden, true);
     assert.equal(result.deleteCancelled, true);
     assert.match(result.deleteMessage ?? "", /Deleted Probe/);
     assert.doesNotMatch(result.deleteList ?? "", /Probe/);

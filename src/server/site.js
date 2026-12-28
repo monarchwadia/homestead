@@ -184,7 +184,7 @@ if ($("publish-form")) $("publish-form").addEventListener("submit", async (event
   const file = $("publish-file").files[0];
   if (!file) return show("Choose an .egg file first.");
   try {
-    const response = await fetch("/api/apps", { method: "POST", body: await file.arrayBuffer() });
+    const response = await fetch(`/api/apps?visibility=${encodeURIComponent($("publish-mode")?.value || "public")}`, { method: "POST", body: await file.arrayBuffer() });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Publish failed.");
     show("Published: " + data.url);

@@ -109,6 +109,8 @@ async function sitePages(result: Record<string, unknown>): Promise<void> {
   await submitForm(signup, "signup", "bob", "password123");
   result.signupName = await settled(signup, "who");
   result.signupMessage = await text(signup, "message");
+  result.publishModes = await signup.webContents.executeJavaScript(`Array.from(document.getElementById("publish-mode").options).map((o) => o.value)`);
+  await signup.webContents.executeJavaScript(`document.getElementById("publish-mode").value = "private"; true`);
   await signup.webContents.executeJavaScript(`{
     const bytes = Uint8Array.from(atob(${JSON.stringify(egg().toString("base64"))}), (c) => c.charCodeAt(0));
     const files = new DataTransfer();
@@ -120,6 +122,7 @@ async function sitePages(result: Record<string, unknown>): Promise<void> {
   result.formPublishedApps = await text(signup, "apps");
   const publishedMessage = await text(signup, "message");
   const publishedId = publishedMessage.split("/").pop();
+  result.privateHidden = await signup.webContents.executeJavaScript(`fetch("/api/explore").then((r) => r.json()).then((a) => !a.some((x) => x.id === ${JSON.stringify(publishedId)}))`);
   const deleteButton = `Array.from(document.querySelectorAll("#apps li button")).find((b) => b.textContent === "Delete")`;
   await signup.webContents.executeJavaScript(`window.confirm = () => false; ${deleteButton}.click(); true`);
   await sleep(400);
