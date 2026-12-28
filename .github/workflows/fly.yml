@@ -29,6 +29,6 @@ jobs:
 
       - name: Remove legacy JSON after SQLite migration
         run: |
-          flyctl ssh console -a homestead-cjnvig -C "sh -c 'rm -f /var/lib/homestead/users.json /var/lib/homestead/apps.json && rm -rf /var/lib/homestead/states /var/lib/homestead/capabilities && echo legacy-json-removed'"
+          flyctl ssh console -a homestead-cjnvig -C "rm -rf /var/lib/homestead/users.json /var/lib/homestead/apps.json /var/lib/homestead/states /var/lib/homestead/capabilities"
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

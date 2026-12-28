@@ -10,6 +10,10 @@ import { createServer } from "./server.ts";
 import { POSTS, renderPost, renderPostList } from "./posts.ts";
 import type { Post } from "./posts.ts";
 
+function closeServer(server: import("node:http").Server): Promise<void> {
+  return new Promise((resolve) => server.close(() => resolve()));
+}
+
 // d~start(+server_posts_test, :server.posts)
 const SITE = "geekandrobot.localhost";
 
@@ -33,7 +37,7 @@ async function withServer(run: (port: number) => Promise<void>): Promise<void> {
   try {
     await run((server.address() as AddressInfo).port);
   } finally {
-    server.close();
+    await closeServer(server);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }

@@ -7,6 +7,10 @@ import path from "node:path";
 import { packArchive } from "../store/archive.ts";
 import { DatabaseSync } from "node:sqlite";
 import { createServer, hashPassword, mapReleases, signToken, verifyPassword, verifyToken } from "./server.ts";
+
+function closeServer(server: import("node:http").Server): Promise<void> {
+  return new Promise((resolve) => server.close(() => resolve()));
+}
 // d~start(+server_accounts_test, :server.accounts)
 
 test("a password hash verifies the right password and rejects another", () => {
@@ -97,7 +101,7 @@ test("signup, login, and me use a session", async () => {
     assert.ok(JSON.parse(login.body.toString()).token);
     assert.equal((await call(port, site, "GET", "/api/me")).status, 401);
   } finally {
-    server.close();
+    await closeServer(server);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -170,7 +174,7 @@ test("publish requires a session, strips data, and serves the app on its origin"
     assert.match(home.body.toString(), /alice/);
     assert.match(home.body.toString(), /function askPermission/);
   } finally {
-    server.close();
+    await closeServer(server);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -228,7 +232,7 @@ test("web capabilities are per-user, grant connect, and add origins only with a 
     const otherGet = await call(port, site, "GET", `/api/apps/${id}/capabilities`, undefined, { cookie: otherCookie });
     assert.equal(JSON.parse(otherGet.body.toString()).rows[0].granted, false);
   } finally {
-    server.close();
+    await closeServer(server);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -307,7 +311,7 @@ test("only the owner can delete an app, and its files, state, and grants go with
     assert.equal((await call(port, site, "GET", "/api/apps", undefined, { cookie: alice })).body.toString(), "[]");
     assert.equal((await call(port, site, "GET", `/a/${other.id}`)).status, 200);
   } finally {
-    server.close();
+    await closeServer(server);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -363,7 +367,7 @@ test("publish takes public, link, or private visibility and gates private apps",
     assert.equal((await call(port, site, "GET", `/a/${priv.body.id}`)).status, 404);
     assert.equal((await call(port, site, "GET", `/a/${priv.body.id}`, undefined, { cookie: alice })).status, 200);
   } finally {
-    server.close();
+    await closeServer(server);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -399,8 +403,7 @@ test("the first start imports legacy JSON and data survives a restart", async ()
     assert.ok(caps.rows.some((row) => row.name === "connect" && row.granted));
     assert.ok(caps.rows.some((row) => row.name === "capture.mic" && row.denied));
     const published = JSON.parse((await call(first.port, site, "POST", "/api/apps", egg(), { cookie })).body.toString()) as { id: string };
-    first.server.close();
-    await new Promise((resolve) => first.server.on("close", resolve));
+    await closeServer(first.server);
 
     const dbFile = path.join(dir, "homestead.sqlite");
     assert.equal(fs.existsSync(dbFile), true);
@@ -424,7 +427,7 @@ test("the first start imports legacy JSON and data survives a restart", async ()
       const explore2 = JSON.parse((await call(second.port, site, "GET", "/api/explore")).body.toString()) as Array<{ id: string }>;
       assert.equal(explore2.some((app) => app.id === "late-app"), false);
     } finally {
-      second.server.close();
+      await closeServer(second.server);
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

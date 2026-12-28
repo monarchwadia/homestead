@@ -7,6 +7,10 @@ import path from "node:path";
 import { packArchive } from "../../src/store/archive.ts";
 import { createServer } from "../../src/server/server.ts";
 
+function closeServer(server: import("node:http").Server): Promise<void> {
+  return new Promise((resolve) => server.close(() => resolve()));
+}
+
 function start(dataDir: string): Promise<{ server: http.Server; port: number }> {
   return new Promise((resolve) => {
     const server = createServer({
@@ -106,7 +110,7 @@ test("journey: publish, play, and update keep one app and URL", async () => {
     const connectId = JSON.parse(connect.body.toString()).id;
     assert.equal((await call(port, site, "GET", `/embed/${connectId}`)).status, 404);
   } finally {
-    server.close();
+    await closeServer(server);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -195,7 +199,7 @@ test("journey edges: bad eggs, bad cards, collisions, and ownership stay safe", 
     assert.equal(connect.status, 201);
     assert.equal((await call(port, site, "GET", `/embed/${JSON.parse(connect.body.toString()).id}`)).status, 404);
   } finally {
-    server.close();
+    await closeServer(server);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
