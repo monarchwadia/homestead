@@ -14,6 +14,7 @@ import {
   permissionRows,
 } from "../sandbox/capability.ts";
 import type { Capability } from "../sandbox/capability.ts";
+import { POSTS, renderPost, renderPostList } from "./posts.ts";
 
 const USERNAME = /^[a-zA-Z0-9_-]{3,32}$/;
 const PASSWORD_MIN = 8;
@@ -934,6 +935,19 @@ iframe{display:block}
         return;
       }
 
+      // d~start(+server_post_page, :server.posts)
+      const post = POSTS.find((candidate) => url.pathname === `/posts/${candidate.slug}`);
+      if (method === "GET" && post) {
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'self'",
+          "X-Content-Type-Options": "nosniff",
+        });
+        res.end(renderPost(post));
+        return;
+      }
+      // d~end(+server_post_page)
+
       if (method === "GET" && url.pathname === "/") {
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
@@ -949,6 +963,7 @@ iframe{display:block}
 </header>
 <div class="site-layout">
   <aside class="blog-rail">
+    ${renderPostList(POSTS)}
     <article class="post">
       <h2>Documenting the renaissance</h2>
       <p class="post-meta">Notes from the present</p>

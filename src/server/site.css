@@ -90,6 +90,10 @@ dialog h2 { margin: 0 0 1rem; font-size: 1.1rem; }
 .post { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
 .post h2 { margin: 0 0 .2rem; font-size: 1.2rem; }
 .post p { line-height: 1.55; }
+.post h2 a { color: inherit; }
+.post-page { max-width: 42rem; margin: 1.5rem auto; }
+.post-page h1 { margin: 0 0 .4rem; font-size: 1.7rem; line-height: 1.2; }
+.post-page p:not(.post-meta) { font-size: 1.05rem; line-height: 1.7; }
 .post-meta { margin: 0 0 .75rem; color: var(--dim); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
 #releases { margin: .75rem 0; padding-left: 1.25rem; }
 #releases li { margin: .35rem 0; }

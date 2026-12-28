@@ -94,6 +94,17 @@ connect calls. `GET /api/apps` requires a session and returns only the signed-in
 user's apps, each with `id`, `name`, and `url`. An unauthenticated request is
 401. A signed-in user's name appears on `/a/<id>`.
 
+## posts
+
+A post is a dated article kept in the source tree, with a slug, a title, a
+publish date, and plain-text paragraphs. `GET /posts/<slug>` serves one post to
+anyone, as a page with its title, byline, date, and every paragraph, and a link
+back to `/`. Post text is escaped, so it cannot add markup to the page. The page
+runs no scripts: its CSP allows only the site's own styles and images and sends
+`frame-ancestors 'self'`. An unknown slug is 404. The blog rail on `/` lists
+every post, newest first, with its date, its title linked to its page, and its
+first paragraph.
+
 ## releases
 
 `GET /api/releases` lists the latest GitHub Releases for the installer builds,

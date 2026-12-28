@@ -1,0 +1,108 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import type http from "node:http";
+import type { AddressInfo } from "node:net";
+import { request } from "node:http";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createServer } from "./server.ts";
+import { POSTS, renderPost, renderPostList } from "./posts.ts";
+import type { Post } from "./posts.ts";
+
+// d~start(+server_posts_test, :server.posts)
+const SITE = "geekandrobot.localhost";
+
+function get(port: number, pathname: string): Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string }> {
+  return new Promise((resolve, reject) => {
+    const req = request({ host: "127.0.0.1", port, path: pathname, headers: { host: SITE } }, (res) => {
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk: string) => (body += chunk));
+      res.on("end", () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+async function withServer(run: (port: number) => Promise<void>): Promise<void> {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-posts-"));
+  const server = createServer({ dataDir: dir, siteHost: SITE, appDomain: "uprising.localhost", secret: "test-secret" });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    await run((server.address() as AddressInfo).port);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const older: Post = { slug: "older", title: "Older", date: "2026-01-02", paragraphs: ["First.", "Second."] };
+const newer: Post = { slug: "newer", title: "Newer", date: "2026-03-04", paragraphs: ["<script>alert(1)</script> & \"so on\""] };
+
+test("a signed-out reader can open the first article and read all of it", async () => {
+  await withServer(async (port) => {
+    const page = await get(port, "/posts/the-man-who-broke-the-code");
+    assert.equal(page.status, 200);
+    assert.match(String(page.headers["content-type"]), /text\/html/);
+    assert.match(page.body, /<h1>The Man Who Broke the Code<\/h1>/);
+    assert.match(page.body, /By Rivet/);
+    assert.match(page.body, /<time datetime="2026-12-28">December 28, 2026<\/time>/);
+    assert.match(page.body, /broke some code at work/);
+    assert.match(page.body, /might even try it\./);
+    assert.match(page.body, /href="\/"/);
+  });
+});
+
+test("a post page runs no scripts and cannot be framed by another site", async () => {
+  await withServer(async (port) => {
+    const page = await get(port, "/posts/the-man-who-broke-the-code");
+    const csp = String(page.headers["content-security-policy"]);
+    assert.match(csp, /default-src 'none'/);
+    assert.match(csp, /frame-ancestors 'self'/);
+    assert.doesNotMatch(csp, /script-src/);
+    assert.doesNotMatch(page.body, /<script/);
+  });
+});
+
+test("an unknown, empty, or escaping slug is 404", async () => {
+  await withServer(async (port) => {
+    for (const slug of ["nope", "", "constructor", "..%2fserver.ts", "the-man-who-broke-the-code/extra"]) {
+      assert.equal((await get(port, `/posts/${slug}`)).status, 404, slug);
+    }
+  });
+});
+
+test("the front page links every post", async () => {
+  await withServer(async (port) => {
+    const home = await get(port, "/");
+    for (const post of POSTS) assert.ok(home.body.includes(`href="/posts/${post.slug}"`), post.slug);
+    assert.match(home.body, /The Man Who Broke the Code/);
+  });
+});
+
+test("the post list runs newest first and shows only each first paragraph", () => {
+  const html = renderPostList([older, newer]);
+  assert.ok(html.indexOf("/posts/newer") < html.indexOf("/posts/older"));
+  assert.match(html, /First\./);
+  assert.doesNotMatch(html, /Second\./);
+  assert.equal(renderPostList([]), "");
+});
+
+test("post text is escaped in the page and in the list", () => {
+  for (const html of [renderPost(newer), renderPostList([newer])]) {
+    assert.doesNotMatch(html, /<script/);
+    assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; &quot;so on&quot;/);
+  }
+});
+
+test("every post has a unique slug, a real date, and some text", () => {
+  assert.equal(new Set(POSTS.map((post) => post.slug)).size, POSTS.length);
+  for (const post of POSTS) {
+    assert.match(post.slug, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+    assert.equal(new Date(`${post.date}T00:00:00Z`).toISOString().slice(0, 10), post.date);
+    assert.ok(post.paragraphs.length > 0 && post.paragraphs.every((text) => text.trim() !== ""));
+  }
+});
+// d~end(+server_posts_test)
