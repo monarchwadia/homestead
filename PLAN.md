@@ -64,7 +64,8 @@ its page exists.
   on this site; anything else goes to `/`.
 - Every public app shows a person, and that name links to all their public apps.
 - Never show a zero count or an empty section.
-- Names and descriptions are untrusted text and are always escaped.
+- Names and descriptions are untrusted text and are always escaped. New
+  usernames are 3 to 32 lowercase letters, digits, or `_`.
 - Private and link-only apps never appear on the arcade, on public maker pages,
   or in articles.
 - A missing app and a private app give the same page, so the page reveals nothing.
@@ -106,7 +107,6 @@ can sign in from a game without losing their place or progress.
   but its owner, who sees that it was hidden. Updating the app does not unhide it.
 - `/rules`, linked from the footer, signup, and publishing.
 - Signup says that usernames are public and that a lost password cannot be reset.
-- Signup rejects a name that differs from an existing one only by capital letters.
 
 **Done when** a stranger can report an app and the curator can hide it without
 touching the server.

@@ -6,7 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import { packArchive } from "../store/archive.ts";
 import { DatabaseSync } from "node:sqlite";
-import { createServer, hashPassword, mapReleases, signToken, verifyPassword, verifyToken } from "./server.ts";
+import { createServer, hashPassword, isValidUsername, mapReleases, signToken, verifyPassword, verifyToken } from "./server.ts";
+import { openDatabase } from "./database.ts";
 
 function closeServer(server: import("node:http").Server): Promise<void> {
   return new Promise((resolve) => server.close(() => resolve()));
@@ -18,6 +19,11 @@ test("a password hash verifies the right password and rejects another", () => {
   assert.notEqual(hash, "correct horse");
   assert.equal(verifyPassword("correct horse", hash), true);
   assert.equal(verifyPassword("wrong", hash), false);
+});
+
+test("a username is 3 to 32 lowercase letters, digits, or _", () => {
+  for (const good of ["bob", "bob_2", "a_".repeat(16).slice(0, 32)]) assert.equal(isValidUsername(good), true, good);
+  for (const bad of ["ab", "Alice", "bob-smith", "bob smith", "bob.smith", "a".repeat(33), 7]) assert.equal(isValidUsername(bad), false, String(bad));
 });
 
 test("a JWT round-trips and rejects tampering", () => {
@@ -81,6 +87,9 @@ function egg(): Buffer {
 
 test("signup, login, and me use a session", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
+  const seed = openDatabase(dir);
+  seed.putUser("Old-Name", hashPassword("password123"));
+  seed.close();
   const { server, port } = await start(dir);
   try {
     const site = "geekandrobot.localhost";
@@ -91,7 +100,14 @@ test("signup, login, and me use a session", async () => {
     assert.match(String(signup.headers["set-cookie"]), /HttpOnly/i);
     assert.equal((await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" })).status, 409);
     assert.equal((await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "x", password: "password123" }), { "content-type": "application/json" })).status, 400);
+    for (const bad of ["Alice", "bob-smith", "bob smith", "bob.smith"]) {
+      const rejected = await call(port, site, "POST", "/api/signup", JSON.stringify({ username: bad, password: "password123" }), { "content-type": "application/json" });
+      assert.equal(rejected.status, 400, bad);
+      assert.match(JSON.parse(rejected.body.toString()).error, /lowercase letters, digits, or _/);
+    }
+    assert.equal((await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "bob_2", password: "password123" }), { "content-type": "application/json" })).status, 201);
     assert.equal((await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "bob", password: "short" }), { "content-type": "application/json" })).status, 400);
+    assert.equal((await call(port, site, "POST", "/api/login", JSON.stringify({ username: "Old-Name", password: "password123" }), { "content-type": "application/json" })).status, 200);
     const me = await call(port, site, "GET", "/api/me", undefined, { cookie });
     assert.equal(me.status, 200);
     assert.equal(JSON.parse(me.body.toString()).username, "alice");

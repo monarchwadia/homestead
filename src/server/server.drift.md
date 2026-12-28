@@ -3,8 +3,9 @@
 ## accounts
 
 The server keeps accounts with a username and password hash. A username is 3
-to 32 characters of letters, digits, `_`, or `-`, and is unique. A password is
-at least 8 characters. Passwords are stored as a salted scrypt hash; the plain
+to 32 characters of lowercase letters, digits, or `_`, and is unique. A password
+is at least 8 characters. Login accepts any stored username, so accounts created
+before this rule still sign in. Passwords are stored as a salted scrypt hash; the plain
 password is never stored or returned. Signup returns a JWT session and sets an
 HttpOnly cookie scoped to the site origin. Login returns a token for a correct
 username and password and rejects a wrong one. A JWT is signed with HMAC-SHA256

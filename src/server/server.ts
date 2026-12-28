@@ -17,7 +17,6 @@ import type { Capability } from "../sandbox/capability.ts";
 import { POSTS, renderPost, renderPostList } from "./posts.ts";
 import { openDatabase, type AppMeta, type Store, type Visibility } from "./database.ts";
 
-const USERNAME = /^[a-zA-Z0-9_-]{3,32}$/;
 const PASSWORD_MIN = 8;
 const MAX_BODY = 300 * 1024 * 1024;
 const RELEASES_REPO = "monarchwadia/homestead";
@@ -42,6 +41,12 @@ const TYPES: Record<string, string> = {
 };
 
 // d~start(+server_accounts, :server.accounts)
+const USERNAME = /^[a-z0-9_]{3,32}$/;
+
+export function isValidUsername(username: unknown): username is string {
+  return typeof username === "string" && USERNAME.test(username);
+}
+
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const hash = crypto.scryptSync(password, salt, 64).toString("hex");
@@ -489,8 +494,8 @@ export function createServer(options: ServerOptions): http.Server {
 
       if (method === "POST" && url.pathname === "/api/signup") {
         const body = JSON.parse((await readBody(req)).toString("utf-8") || "{}") as { username?: unknown; password?: unknown };
-        if (typeof body.username !== "string" || !USERNAME.test(body.username)) {
-          return sendJson(res, 400, { error: "Username must be 3-32 letters, digits, _ or -." });
+        if (!isValidUsername(body.username)) {
+          return sendJson(res, 400, { error: "Username must be 3-32 lowercase letters, digits, or _." });
         }
         if (typeof body.password !== "string" || body.password.length < PASSWORD_MIN) {
           return sendJson(res, 400, { error: `Password must be at least ${PASSWORD_MIN} characters.` });
