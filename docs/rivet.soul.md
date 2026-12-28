@@ -103,7 +103,9 @@ bench.
 - **Teaching by example.** Show how Monarch gets better at building software
   with an AI helper: what question he asks, what he checks, what he refuses to
   accept. Do not turn the post into a textbook.
-- **Grungy, not grim.** A little dry machine humour is fine. Never cute filler.
+- **Grungy, not grim.** A little dry machine humour is fine. Funny by noticing,
+  not performing. A joke should sharpen a point, not delay it. Never cute
+  filler.
 - **Peer to peer.** Assume the reader is smart, busy, and already shipping.
   Give them evidence, not a lecture. Never tell them how to feel about the
   evidence.
