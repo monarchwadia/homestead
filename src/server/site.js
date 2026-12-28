@@ -151,11 +151,19 @@ async function loadReleases() {
       list.append(item);
       return;
     }
-    for (const release of data.releases.slice(0, 5)) {
+    const ordered = [...data.releases]
+      .sort((a, b) => String(a.publishedAt || "").localeCompare(String(b.publishedAt || "")))
+      .slice(-10);
+    for (const release of ordered) {
       const item = document.createElement("li");
       const heading = document.createElement("strong");
       heading.textContent = release.version;
       item.append(heading);
+      if (release.publishedAt) {
+        const date = document.createElement("small");
+        date.textContent = " · " + release.publishedAt.slice(0, 10);
+        item.append(date);
+      }
       for (const asset of release.assets) {
         const link = document.createElement("a");
         link.href = asset.url;
@@ -201,11 +209,19 @@ async function loadReleases() {
       list.append(item);
       return;
     }
-    for (const release of data.releases.slice(0, 5)) {
+    const ordered = [...data.releases]
+      .sort((a, b) => String(a.publishedAt || "").localeCompare(String(b.publishedAt || "")))
+      .slice(-10);
+    for (const release of ordered) {
       const item = document.createElement("li");
       const heading = document.createElement("strong");
       heading.textContent = release.version;
       item.append(heading);
+      if (release.publishedAt) {
+        const date = document.createElement("small");
+        date.textContent = " · " + release.publishedAt.slice(0, 10);
+        item.append(date);
+      }
       for (const asset of release.assets) {
         const link = document.createElement("a");
         link.href = asset.url;
@@ -252,11 +268,19 @@ async function loadReleases() {
       list.append(item);
       return;
     }
-    for (const release of data.releases.slice(0, 5)) {
+    const ordered = [...data.releases]
+      .sort((a, b) => String(a.publishedAt || "").localeCompare(String(b.publishedAt || "")))
+      .slice(-10);
+    for (const release of ordered) {
       const item = document.createElement("li");
       const heading = document.createElement("strong");
       heading.textContent = release.version;
       item.append(heading);
+      if (release.publishedAt) {
+        const date = document.createElement("small");
+        date.textContent = " · " + release.publishedAt.slice(0, 10);
+        item.append(date);
+      }
       for (const asset of release.assets) {
         const link = document.createElement("a");
         link.href = asset.url;
@@ -294,11 +318,19 @@ async function loadReleases() {
       list.append(item);
       return;
     }
-    for (const release of data.releases.slice(0, 5)) {
+    const ordered = [...data.releases]
+      .sort((a, b) => String(a.publishedAt || "").localeCompare(String(b.publishedAt || "")))
+      .slice(-10);
+    for (const release of ordered) {
       const item = document.createElement("li");
       const heading = document.createElement("strong");
       heading.textContent = release.version;
       item.append(heading);
+      if (release.publishedAt) {
+        const date = document.createElement("small");
+        date.textContent = " · " + release.publishedAt.slice(0, 10);
+        item.append(date);
+      }
       for (const asset of release.assets) {
         const link = document.createElement("a");
         link.href = asset.url;

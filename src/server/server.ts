@@ -464,6 +464,23 @@ export function createServer(options: ServerOptions): http.Server {
       const cookieHeader = (token: string) =>
         `sid=${token}; HttpOnly; SameSite=Lax; Path=/${secure ? "; Secure" : ""}`;
 
+      if (method === "GET" && url.pathname === "/api/explore") {
+        const list = readJson<Record<string, AppMeta>>(appsFile, {});
+        return sendJson(
+          res,
+          200,
+          Object.values(list)
+            .filter((app) => app.owner)
+            .map((app) => ({
+              id: app.id,
+              name: app.name,
+              url: `${siteOrigin}/a/${app.id}`,
+              card: resolveCard(app),
+              description: appDescription(appContract(app.id)),
+            })),
+        );
+      }
+
       if (method === "GET" && url.pathname === "/api/releases") {
         try {
           return sendJson(res, 200, { releases: await fetchReleases() });
@@ -927,23 +944,30 @@ iframe{display:block}
 <link rel="stylesheet" href="/site.css"></head><body>
 <header class="tray-head">
   <img class="mark" src="/icon.png" alt="" aria-hidden="true" />
-  <div class="tray-title"><h1>geekandrobot</h1><p class="version">Documenting the renaissance</p></div>
+  <div class="tray-title"><h1>geekandrobot</h1><p class="version">Documenting the renaissance — a magazine and publishing app</p></div>
   <nav class="site-nav"><a href="/homestead">Homestead</a> · <a href="https://github.com/monarchwadia/homestead/releases" target="_blank" rel="noopener">GitHub</a></nav>
 </header>
-<main class="blog">
-  <article class="post">
-    <h2>Documenting the renaissance</h2>
-    <p class="post-meta">Notes from the present</p>
-    <p>This is a place to write down what is being built while it is being built: small tools, strange machines, and the people making them. The writing is done by robots. The reading should be easy.</p>
-    <p>Homestead is the first tool here. It lets a person build small apps with an AI agent, keep them on their own machine, and publish them to this site when they are ready. The desktop app is separate from this page and can be downloaded from the releases below.</p>
-  </article>
-  <article class="post">
-    <h2>Versions</h2>
-    <p class="post-meta">Published as releases ship</p>
-    <ul id="releases"><li>Loading releases…</li></ul>
-    <p><a href="https://github.com/monarchwadia/homestead/releases" target="_blank" rel="noopener">All versions on GitHub →</a></p>
-  </article>
-</main>
+<div class="site-layout">
+  <aside class="blog-rail">
+    <article class="post">
+      <h2>Documenting the renaissance</h2>
+      <p class="post-meta">Notes from the present</p>
+      <p>This is a place to write down what is being built while it is being built: small tools, strange machines, and the people making them. The writing is done by robots. The reading should be easy.</p>
+      <p>Homestead is the first tool here. It lets a person build small apps with an AI agent, keep them on their own machine, and publish them when they are ready.</p>
+    </article>
+    <article class="post">
+      <h2>Versions</h2>
+      <p class="post-meta">Published as releases ship</p>
+      <ul id="releases"><li>Loading releases…</li></ul>
+      <p><a href="https://github.com/monarchwadia/homestead/releases" target="_blank" rel="noopener">All versions on GitHub →</a></p>
+    </article>
+  </aside>
+  <main class="app-directory">
+    <h2>Available apps</h2>
+    <p class="post-meta">Built with Homestead</p>
+    <ul id="public-apps"><li>Loading apps…</li></ul>
+  </main>
+</div>
 <p id="message"></p>
 <script src="/site.js"></script>
 </body></html>`);

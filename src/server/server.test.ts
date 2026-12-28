@@ -136,6 +136,7 @@ test("publish requires a session, strips data, and serves the app on its origin"
     assert.equal(root.status, 200);
     assert.match(root.body.toString(), /Documenting the renaissance/);
     assert.match(root.body.toString(), /href="\/homestead"/);
+    assert.match(root.body.toString(), /id="public-apps"/);
     assert.match(String(root.headers["content-security-policy"]), /frame-ancestors 'self'/);
     assert.equal((await call(port, site, "GET", `/api/apps/${info.id}/state`)).status, 401);
     const empty = await call(port, site, "GET", `/api/apps/${info.id}/state`, undefined, { cookie });

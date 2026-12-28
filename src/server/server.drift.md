@@ -80,9 +80,12 @@ self-only.
 
 ## homepage
 
-`GET /` serves the public blog page: the geekandrobot name, the slogan
-"Documenting the renaissance", static blog posts, the release list, and links to
-`/homestead` and GitHub. `GET /homestead` serves the Homestead page with the
+`GET /` serves the public page: the geekandrobot name, the slogan "Documenting
+the renaissance", a public list of published apps as the main view, and a
+de-emphasized blog rail on the left containing static posts and the release
+list in chronological order. On narrow screens the blog rail moves above the app list and is further
+de-emphasized. The page links to `/homestead` and GitHub; `GET /api/explore`
+lists published apps publicly. `GET /homestead` serves the Homestead page with the
 signup and login forms, the publish form, the user's app list, and the download
 links; `/a/<id>` links back to `/homestead`. The pages use `/site.js` plus
 `/site.css`. The page sends
