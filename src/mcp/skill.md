@@ -72,10 +72,12 @@ An app declares the capabilities it needs in `homestead.json`:
 "capabilities": ["capture.screen"]
 ```
 
-A declaration is a request, not a grant. The app still asks at runtime, and the
-human decides in the launcher. An app can never grant itself, and grants are
-machine-local: they are not carried by an `.egg`, and an imported app starts
-with none.
+A declaration is a request, not a grant. An app with declared capabilities shows
+a preflight prompt before loading; the human chooses Allow once (temporary for
+this app window), Always allow (saved), Deny once (not recorded), or Never allow
+(permanent). The prompt cannot be dismissed. An app can never grant itself, and
+grants are machine-local: they are not carried by an `.egg`, and an imported app
+starts with none.
 
 ```js
 const state = await homestead.requestCapability("capture.screen");
@@ -86,11 +88,19 @@ The states:
 
 - `waiting` — the prompt is open. `homestead.capability(name)` reports it while
   the request is in flight.
-- `approved` — allowed on this machine.
+- `approved` — allowed for this window or saved on this machine.
 - `denied` — the human chose deny once. The app may ask again later.
-- `permanently-denied` — the human denied it, or disabled it in Permissions. Do
-  not re-prompt or redirect. Point the human at Permissions (the key button in
-  the app bar).
+- `permanently-denied` — the human chose Never allow, or disabled it in
+  Permissions. Do not re-prompt or redirect. Point the human at Permissions
+  (the key button in the app bar).
+
+For external origins, declare `"connect": ["https://example.com"]` in
+`homestead.json`. The human grants it like any other capability; while granted,
+those origins are added to the app policy. Embeds block apps that declare any
+capability, so provide a full-page fallback. On the website, signed-in grants
+are saved to the account; signed-out visitors may allow a capability for the
+visit only, with an explicit explanation that it is not saved or enforced like
+an account grant.
 
 Helpers:
 

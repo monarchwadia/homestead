@@ -43,11 +43,18 @@ Spec: `splash.drift.md#privacy_dashboard`.
 
 ## Permission prompt
 
-A launcher modal naming the app and what it wants to do, with Allow and Deny.
-Deny is a permanent denial until the human turns it back on in Permissions;
-the prompt cannot be dismissed; one of the four choices is required. The app cannot answer its own prompt.
+A launcher modal naming the app and what it wants to do, with four choices:
+"Allow once", "Always allow", "Deny once", and "Never allow". The prompt cannot
+be dismissed. Allow once is temporary for that app window; Always allow is
+saved; Deny once is not recorded; Never allow is a permanent denial until the
+human turns it back on in Permissions. The app cannot answer its own prompt.
+When an app declares capabilities, a preflight prompt opens before the app frame
+loads. The website uses the same four choices for signed-in users; signed-out
+visitors get visit-only allow/deny with a sign-in explanation, and apps with
+declared capabilities are blocked in embeds.
 
-Spec: `sandbox.drift.md#capability_consent`.
+Spec: `sandbox.drift.md#capability_consent`, `sandbox.connect_declaration`,
+`sandbox.connect_policy`.
 
 ## Source picker
 
