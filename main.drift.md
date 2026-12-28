@@ -35,6 +35,19 @@ machine unless they publish an app to geekandrobot.com; and where to find
 install instructions. It explains any technical word
 it uses, and assumes no developer background.
 
+## release_builds
+
+A release tag does not need to rebuild everything. CI computes a content
+checksum for each target from the files that target actually uses: the web
+checksum covers the server entry point, the files it imports, the runtime
+assets it serves, its Docker and Fly configuration, and the module type from
+`package.json`; the desktop checksum covers the Electron entry point, the files
+it imports, the interface directories it serves, its builder configuration,
+and its manifest and lockfile with the version fields removed. A target whose
+checksum matches the previous version tag is skipped, unless the workflow is
+started by hand. A version-only bump therefore deploys nothing; a web-only
+change deploys the web and skips the installers; shared code rebuilds both.
+
 ## human_control
 
 Some actions belong to the human alone: creating, deleting, opening, and closing

@@ -11,6 +11,7 @@
     <spec id="main.human_control" hash="01c6c931157298f36313c836092b85e5c3627e35" filepath="main.drift.md" line="0"></spec>
     <spec id="main.main_window" hash="1e4b0eea106acbb6de7a33db82b8f8de2f3ca2ef" filepath="main.drift.md" line="0"></spec>
     <spec id="main.purpose" hash="57489c351a96fe12b929ce128daeb6865a40a9c3" filepath="main.drift.md" line="0"></spec>
+    <spec id="main.release_builds" hash="2d228039e60e6d3aedf876ba118abc06e88dd296" filepath="main.drift.md" line="0"></spec>
     <spec id="main.test_isolation" hash="23e25ece490b3fa6b6f18f5bfe7e0b7c8739589f" filepath="main.drift.md" line="0"></spec>
     <spec id="main.welcome" hash="4e1cec93432821d2535015a8678618b0205acaf1" filepath="main.drift.md" line="0"></spec>
     <spec id="mcp.agent_status" hash="d998e8517d393d0e649faae420082d755a22aff9" filepath="src/mcp/mcp.drift.md" line="0"></spec>
@@ -174,6 +175,8 @@
     <marker id="harden_session" hash="fd379701b178e793bf98b2e3f8c5e55e37e1dd81" filepath="src/sandbox/security.ts" line="22" endline="41"></marker>
     <marker id="invoke_app_host" hash="71b6d92ef1ada34a9745bde488d7a0e0f5a3ae17" filepath="src/app/app.ts" line="166" endline="190"></marker>
     <marker id="invoke_timeout_test" hash="55797aab3a679b304b1f66ec77ac7e0354453f31" filepath="src/app/app.test.ts" line="169" endline="200"></marker>
+    <marker id="main_release_builds" hash="cb149cc6bcba3c48156d46d14f73e1c4cfb97735" filepath="scripts/build-check.mjs" line="2" endline="161"></marker>
+    <marker id="main_release_builds_test" hash="db5641e965bcbc20f1ca420050b136c7b6d6c346" filepath="src/dev/build_check.test.ts" line="23" endline="93"></marker>
     <marker id="mcp_app_debug" hash="f526a6e47f4de7e8ceada877752a216543de6739" filepath="src/mcp/tools.ts" line="407" endline="417"></marker>
     <marker id="mcp_app_describe" hash="1ad845ca48e8f3c8e082eec1cec4c8bcacb248e1" filepath="src/mcp/tools.ts" line="343" endline="355"></marker>
     <marker id="mcp_app_eval" hash="2792090a76a56cf119c97c4f12a153c95c84dee8" filepath="src/mcp/tools.ts" line="395" endline="405"></marker>
@@ -354,6 +357,8 @@
     <edge from="main.human_control" to="main.purpose"></edge>
     <edge from="main.main_window" to="main.purpose"></edge>
     <edge from="main.main_window" to="splash.launch_menu"></edge>
+    <edge from="main_release_builds" to="main.release_builds"></edge>
+    <edge from="main_release_builds_test" to="main.release_builds"></edge>
     <edge from="mcp.agent_status" to="splash.connection"></edge>
     <edge from="mcp.app_debug" to="sandbox.debug_capture"></edge>
     <edge from="mcp.app_eval" to="mcp.write_app_file"></edge>

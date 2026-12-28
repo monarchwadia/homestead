@@ -7,12 +7,18 @@ on:
   workflow_dispatch:
 
 jobs:
-  deploy:
-    name: Deploy app
+  check:
     runs-on: ubuntu-latest
-    concurrency: deploy-group
+    outputs:
+      changed: ${{ steps.target.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
       - name: Check tag matches version
         if: startsWith(github.ref, 'refs/tags/')
@@ -21,6 +27,31 @@ jobs:
           version="$(node -p "require('./package.json').version")"
           echo "tag=$tag version=$version"
           test "$tag" = "$version"
+
+      - name: Check whether the web changed
+        id: target
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            base="$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)"
+          else
+            base="$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)"
+          fi
+          if [ -z "$base" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "base=$base"
+            node scripts/build-check.mjs web "$base" HEAD
+          fi
+
+  deploy:
+    name: Deploy app
+    needs: check
+    if: needs.check.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    concurrency: deploy-group
+    steps:
+      - uses: actions/checkout@v4
 
       - uses: superfly/flyctl-actions/setup-flyctl@master
       - run: flyctl deploy --remote-only

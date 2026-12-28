@@ -13,9 +13,19 @@ npm version patch      # 0.0.2 -> 0.0.3
 git push --follow-tags
 ```
 
-Pushing the tag starts the build. The `spec` job first fails unless the tag
-equals `v<package.json version>`, then runs `drift check`; only then does the
-installer matrix build and publish the GitHub Release.
+Pushing the tag starts the workflows. The `spec` job first fails unless the tag
+equals `v<package.json version>`, then runs `drift check`; only then does CI
+decide what to build. Each workflow compares a content checksum of the files its
+target uses with the previous version tag: the installers are skipped when only
+the website changed, and the Fly deploy is skipped when only the desktop changed
+or only the version moved. Manual dispatch forces the build.
+
+Preview the decision locally:
+
+```sh
+node scripts/build-check.mjs web v0.1.20 HEAD
+node scripts/build-check.mjs desktop v0.1.20 HEAD
+```
 
 ## Rules
 

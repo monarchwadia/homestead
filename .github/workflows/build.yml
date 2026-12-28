@@ -34,8 +34,38 @@ jobs:
           touch .drift/drift-session.lock
           "$HOME/.local/bin/drift" check
 
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.target.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check whether the desktop changed
+        id: target
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            base="$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)"
+          else
+            base="$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)"
+          fi
+          if [ -z "$base" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "base=$base"
+            node scripts/build-check.mjs desktop "$base" HEAD
+          fi
+
   build:
-    needs: spec
+    needs: [spec, check]
+    if: needs.check.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
     permissions:
       contents: write
     strategy:
