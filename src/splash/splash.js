@@ -141,6 +141,8 @@ function publishedCard(app) {
     await window.homestead.copy(app.url);
     toast("Link copied.");
   });
+  const permissions = el("button", { type: "button", textContent: "Permissions" });
+  permissions.addEventListener("click", () => openPublishedPermissions(app));
   const remove = el("button", { type: "button", textContent: "Delete" });
   remove.addEventListener("click", async () => {
     if (!window.confirm(`Delete "${title}" for everyone? This removes its saved data and permissions and cannot be undone.`)) return;
@@ -152,7 +154,7 @@ function publishedCard(app) {
       toast(`Could not delete ${title}: ${ipcErrorMessage(caught, "Could not delete.")}`);
     }
   });
-  actions.append(open, copy, remove);
+  actions.append(open, copy, permissions, remove);
   node.append(actions);
   return node;
 }
@@ -184,6 +186,71 @@ async function renderPublished(account) {
   list.replaceChildren(...apps.map(publishedCard));
 }
 // d~end(+splash_published_apps)
+
+// d~start(+splash_published_permissions, :splash.published_permissions, :manage-apps.published_permissions)
+function openPublishedPermissions(app) {
+  openSheet(`Permissions — ${app.name}`, (sheet, close) => {
+    const list = el("div", { className: "permission-list" });
+    const error = el("p", { className: "error" });
+    const closeButton = el("button", { type: "button", textContent: "Close" });
+    closeButton.addEventListener("click", close);
+
+    const refresh = async () => {
+      let data;
+      try {
+        data = await window.homestead.publishedPermissions(app.id);
+      } catch (caught) {
+        error.textContent = ipcErrorMessage(caught, "Could not load permissions. Try again.");
+        return;
+      }
+      error.textContent = "";
+      list.replaceChildren();
+      if (data.description) list.append(el("p", { className: "permission-description", textContent: data.description }));
+      if (data.rows.length === 0) {
+        list.append(el("p", { textContent: "This app has not asked for any permissions." }));
+        return;
+      }
+      for (const row of data.rows) {
+        const text = el("div", { className: "permission-text" }, [
+          el("strong", { textContent: row.label }),
+          el("p", { textContent: row.description }),
+        ]);
+        if (row.name === "connect" && data.origins.length) {
+          const origins = el("ul", { className: "permission-origins" });
+          for (const origin of data.origins) origins.append(el("li", { textContent: origin }));
+          text.append(origins);
+        }
+        const reset = el("button", { className: "permission-reset", type: "button", textContent: "Reset" });
+        const toggle = el("button", { type: "button", textContent: row.granted ? "Allowed" : "Off" });
+        const change = async (action) => {
+          reset.disabled = true;
+          toggle.disabled = true;
+          try {
+            await window.homestead.setPublishedPermission(app.id, row.name, action);
+            await refresh();
+          } catch (caught) {
+            error.textContent = ipcErrorMessage(caught, "Could not change the permission. Try again.");
+            reset.disabled = false;
+            toggle.disabled = false;
+          }
+        };
+        reset.addEventListener("click", () => change("reset"));
+        toggle.addEventListener("click", () => change(row.granted ? "revoke" : "grant"));
+        list.append(
+          el("div", { className: "permission-row" }, [
+            el("span", { className: "permission-icon", textContent: row.icon }),
+            text,
+            el("div", { className: "permission-actions" }, [reset, toggle]),
+          ]),
+        );
+      }
+    };
+
+    sheet.append(list, error, el("div", { className: "row" }, [closeButton]));
+    refresh();
+  });
+}
+// d~end(+splash_published_permissions)
 
 // d~start(+splash_tray, :splash.launch_menu)
 const appCards = new Map();

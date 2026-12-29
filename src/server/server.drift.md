@@ -95,7 +95,8 @@ unknown capabilities, actions, and apps are rejected without changing state.
 expires after one hour. The site
 page lists a Permissions control per app that opens a dialog with each row's
 label, consequence, icon, declared state, and switch, matching the desktop
-surface.
+surface and following
+[published_permissions](../../manage-apps/manage-apps.drift.md#published_permissions).
 
 An app may include a bounded plain-text `description` in `homestead.json`; the
 homepage and permissions dialog show it as context, never as the security

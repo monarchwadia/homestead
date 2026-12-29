@@ -1,4 +1,4 @@
-export const OWN_APP_ACTIONS = ["Open", "Copy link", "Delete"] as const;
+export const OWN_APP_ACTIONS = ["Open", "Copy link", "Permissions", "Delete"] as const;
 
 export const VISIBILITY_LABELS = {
   public: "Public",
@@ -8,6 +8,14 @@ export const VISIBILITY_LABELS = {
 } as const;
 
 export const COPY_LINK_SUCCESS = "Link copied.";
+export const PERMISSION_RESET = "Reset";
+export const PERMISSION_ON = "Allowed";
+export const PERMISSION_OFF = "Off";
+export const PERMISSION_EMPTY = "This app has not asked for any permissions.";
+
+export function permissionsTitle(name: string): string {
+  return `Permissions — ${name}`;
+}
 
 export function visibilityLabel(app: { hidden?: boolean; visibility?: string }): string {
   if (app.hidden) return VISIBILITY_LABELS.hidden;

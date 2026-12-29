@@ -61,6 +61,13 @@ no apps it says "No published apps yet. Publish an app from its card menu."
 The list refreshes after signing in or out, after publishing, and after a
 delete.
 
+## published_permissions
+
+Permissions on a Published card opens a sheet using the
+[published_permissions](../../manage-apps/manage-apps.drift.md#published_permissions)
+contract. It has the same title, description, capability rows, declared origins,
+Reset action, and Allowed/Off toggle as the website, and closes with Close.
+
 ## card_editor
 
 Edit card in an application card's menu opens an editor for its title, emoji,

@@ -7,14 +7,19 @@ import path from "node:path";
 import {
   COPY_LINK_SUCCESS,
   OWN_APP_ACTIONS,
+  PERMISSION_EMPTY,
+  PERMISSION_OFF,
+  PERMISSION_ON,
+  PERMISSION_RESET,
   VISIBILITY_LABELS,
   clapLabel,
   deletePrompt,
   deleteSuccess,
+  permissionsTitle,
 } from "../../manage-apps/expectations.ts";
 
 // d~start(+account_desktop_test, :main.account_session, :splash.account_control, :splash.publish_sheet,
-// d~      :manage-apps.own_published_apps)
+// d~      :manage-apps.own_published_apps, :manage-apps.published_permissions)
 test("tray: signing in remembers the account and rejects a wrong password", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-account-it-"));
   try {
@@ -80,6 +85,22 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
       invalidOpenUrl?: string;
       invalidDeleteId?: string;
       publishedStillThere?: boolean;
+      permissionsSheetTitle?: string;
+      permissionsDescription?: string;
+      permissionsRows?: number;
+      permissionsRowText?: string;
+      permissionActionsBefore?: string[];
+      permissionActionsAfter?: string[];
+      permissionActionsReset?: string[];
+      permissionGrantedRemote?: boolean;
+      permissionResetRemote?: boolean;
+      forgedPublishedPermissions?: string;
+      forgedSetPublishedPermission?: string;
+      invalidPermissionId?: string;
+      invalidPermissionCapability?: string;
+      invalidPermissionAction?: string;
+      permissionStillOff?: boolean;
+      permissionsEmpty?: string;
     };
     assert.equal(result.error, undefined);
     assert.equal(result.startsSignedOut, "Sign in");
@@ -132,6 +153,22 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
     assert.equal(result.invalidOpenUrl, "The app's address is invalid.");
     assert.equal(result.invalidDeleteId, "Unknown application.");
     assert.equal(result.publishedStillThere, true);
+    assert.equal(result.permissionsSheetTitle, permissionsTitle("Alpha"));
+    assert.equal(result.permissionsDescription, "Grows food.");
+    assert.equal(result.permissionsRows, 1);
+    assert.match(String(result.permissionsRowText), /Microphone/);
+    assert.deepEqual(result.permissionActionsBefore, [PERMISSION_RESET, PERMISSION_OFF]);
+    assert.equal(result.permissionGrantedRemote, true);
+    assert.deepEqual(result.permissionActionsAfter, [PERMISSION_RESET, PERMISSION_ON]);
+    assert.equal(result.permissionResetRemote, true);
+    assert.deepEqual(result.permissionActionsReset, [PERMISSION_RESET, PERMISSION_OFF]);
+    assert.equal(result.forgedPublishedPermissions, "rejected");
+    assert.equal(result.forgedSetPublishedPermission, "rejected");
+    assert.equal(result.invalidPermissionId, "Unknown application.");
+    assert.equal(result.invalidPermissionCapability, "Unknown capability.");
+    assert.equal(result.invalidPermissionAction, "Unknown permission action.");
+    assert.equal(result.permissionStillOff, true);
+    assert.equal(result.permissionsEmpty, PERMISSION_EMPTY);
   } finally {
     fs.rmSync(testRoot, { recursive: true, force: true });
   }

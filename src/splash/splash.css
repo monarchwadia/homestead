@@ -132,6 +132,25 @@ body {
 }
 /* d~end(+published_apps_style) */
 
+/* d~start(+published_permissions_style, :manage-apps.published_permissions, :splash.published_permissions) */
+.sheet .permission-description {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.sheet .permission-icon {
+  font-size: 1.2rem;
+}
+
+.sheet .permission-origins {
+  margin: 0.3rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+/* d~end(+published_permissions_style) */
+
 .card {
   position: relative;
   min-height: 136px;

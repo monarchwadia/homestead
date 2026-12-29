@@ -115,6 +115,7 @@ follows [launch_menu](../splash/splash.drift.md#launch_menu),
 [account_control](../splash/splash.drift.md#account_control),
 [publish_sheet](../splash/splash.drift.md#publish_sheet),
 [published_apps](../splash/splash.drift.md#published_apps),
+[published_permissions](../splash/splash.drift.md#published_permissions),
 [main_window](../../main.drift.md#main_window),
 [confirmation](../sandbox/sandbox.drift.md#confirmation), and
 [broken](../store/store.drift.md#broken), so a screen change surfaces the docs.

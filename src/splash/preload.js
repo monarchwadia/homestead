@@ -17,6 +17,11 @@ contextBridge.exposeInMainWorld("homestead", {
   deletePublished: (id) => ipcRenderer.invoke("homestead:delete-published", id),
   openPublished: (url) => ipcRenderer.invoke("homestead:open-published", url),
   // d~end(+published_preload)
+  // d~start(+published_permissions_preload, :manage-apps.published_permissions, :splash.published_permissions)
+  publishedPermissions: (id) => ipcRenderer.invoke("homestead:published-permissions", id),
+  setPublishedPermission: (id, capability, action) =>
+    ipcRenderer.invoke("homestead:set-published-permission", id, capability, action),
+  // d~end(+published_permissions_preload)
   signIn: (username, password) => ipcRenderer.invoke("homestead:sign-in", username, password),
   signOut: () => ipcRenderer.invoke("homestead:sign-out"),
   openSignup: () => ipcRenderer.invoke("homestead:open-signup"),

@@ -7,14 +7,18 @@ import path from "node:path";
 import {
   COPY_LINK_SUCCESS,
   OWN_APP_ACTIONS,
+  PERMISSION_OFF,
+  PERMISSION_ON,
+  PERMISSION_RESET,
   VISIBILITY_LABELS,
   clapLabel,
   deletePrompt,
+  permissionsTitle,
 } from "../../manage-apps/expectations.ts";
 
 // d~start(+server_browser_test, :server.homepage_state, :server.homepage_capabilities,
 // d~      :server.homepage, :server.delete, :server.visibility, :server.make, :server.makers,
-// d~      :manage-apps.own_published_apps)
+// d~      :manage-apps.own_published_apps, :manage-apps.published_permissions)
 test("server: a published app saves on the homepage and resolves permissions", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-it-"));
   try {
@@ -39,7 +43,13 @@ test("server: a published app saves on the homepage and resolves permissions", {
       homeTitle?: string;
       homeSdk?: boolean;
       permissionsButton?: boolean;
+      permissionTitle?: string;
+      permissionDescription?: string;
       permissionRows?: number;
+      permissionRowText?: string;
+      permissionActionsBefore?: string[];
+      permissionActionsAfter?: string[];
+      permissionActionsReset?: string[];
       permissionGranted?: boolean;
       appPermissionSheet?: boolean;
       anonymousExplanation?: boolean;
@@ -112,8 +122,14 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.equal(result.homeTitle, "probe app");
     assert.equal(result.homeSdk, true);
     assert.equal(result.permissionsButton, true);
+    assert.equal(result.permissionTitle, permissionsTitle("Probe"));
+    assert.equal(result.permissionDescription, "Grows food.");
     assert.equal(result.permissionRows, 1);
+    assert.match(result.permissionRowText ?? "", /Microphone/);
+    assert.deepEqual(result.permissionActionsBefore, [PERMISSION_RESET, PERMISSION_OFF]);
     assert.equal(result.permissionGranted, true);
+    assert.deepEqual(result.permissionActionsAfter, [PERMISSION_RESET, PERMISSION_ON]);
+    assert.deepEqual(result.permissionActionsReset, [PERMISSION_RESET, PERMISSION_OFF]);
     assert.equal(result.appPermissionSheet, true);
     assert.equal(result.anonymousExplanation, true);
     assert.equal(result.anonymousConnectLoaded, true);

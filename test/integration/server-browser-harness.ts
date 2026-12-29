@@ -25,7 +25,7 @@ homestead.action("set_state", () => { homestead.state.set("count", 9); return "s
 </script></body></html>`;
   return packArchive([
     { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id: manifestId, name })) },
-    { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: manifestId, name, capabilities: ["capture.mic"] })) },
+    { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id: manifestId, name, description: "Grows food.", capabilities: ["capture.mic"] })) },
     { path: "app/index.html", type: "file", data: Buffer.from(html) },
   ]);
 }
@@ -303,13 +303,31 @@ homestead.onReady(async () => {
     result.permissionsButton = await site.webContents.executeJavaScript('Boolean(document.querySelector("#apps li button"))');
     await site.webContents.executeJavaScript('Array.from(document.querySelectorAll("#apps li button")).find((b) => b.textContent === "Permissions").click(); true');
     await waitFor("permissions dialog", () => site.webContents.executeJavaScript('document.getElementById("capabilities-dialog").open === true'));
+    result.permissionTitle = await site.webContents.executeJavaScript('document.getElementById("capabilities-title")?.textContent ?? ""');
+    result.permissionDescription = await site.webContents.executeJavaScript('document.querySelector("#capabilities-list .app-description")?.textContent ?? ""');
     result.permissionRows = await site.webContents.executeJavaScript('document.querySelectorAll("#capabilities-list .permission-row").length');
+    result.permissionRowText = await site.webContents.executeJavaScript('document.querySelector("#capabilities-list .permission-row")?.textContent ?? ""');
+    result.permissionActionsBefore = await site.webContents.executeJavaScript('Array.from(document.querySelectorAll("#capabilities-list .permission-row button")).map((b) => b.textContent)');
     await site.webContents.executeJavaScript('document.querySelector("#capabilities-list .permission-row button:last-child").click(); true');
+    await waitFor("permission grant button", () => site.webContents.executeJavaScript('document.querySelector("#capabilities-list .permission-row button:last-child")?.textContent === "Allowed"'));
     await waitFor("permission grant", async () => {
       const data = await site.webContents.executeJavaScript('fetch("/api/apps/" + ' + JSON.stringify(info.id) + ' + "/capabilities").then((r) => r.json())');
       return data.rows && data.rows[0] && data.rows[0].granted;
     });
     result.permissionGranted = true;
+    result.permissionActionsAfter = await site.webContents.executeJavaScript('Array.from(document.querySelectorAll("#capabilities-list .permission-row button")).map((b) => b.textContent)');
+    await site.webContents.executeJavaScript('document.querySelector("#capabilities-list .permission-row button:first-child").click(); true');
+    await waitFor("permission reset button", () => site.webContents.executeJavaScript('document.querySelector("#capabilities-list .permission-row button:last-child")?.textContent === "Off"'));
+    await waitFor("permission reset", async () => {
+      const data = await site.webContents.executeJavaScript('fetch("/api/apps/" + ' + JSON.stringify(info.id) + ' + "/capabilities").then((r) => r.json())');
+      return data.rows && data.rows[0] && !data.rows[0].granted && !data.rows[0].denied;
+    });
+    result.permissionActionsReset = await site.webContents.executeJavaScript('Array.from(document.querySelectorAll("#capabilities-list .permission-row button")).map((b) => b.textContent)');
+    await site.webContents.executeJavaScript('document.querySelector("#capabilities-list .permission-row button:last-child").click(); true');
+    await waitFor("permission grant again", async () => {
+      const data = await site.webContents.executeJavaScript('fetch("/api/apps/" + ' + JSON.stringify(info.id) + ' + "/capabilities").then((r) => r.json())');
+      return data.rows && data.rows[0] && data.rows[0].granted;
+    });
     await site.webContents.executeJavaScript('document.getElementById("capabilities-close").click(); true');
     await site.webContents.executeJavaScript('Array.from(document.querySelectorAll("#apps li a")).find((a) => a.textContent === "Open").click(); true');
     await sleep(300);

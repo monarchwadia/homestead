@@ -86,6 +86,21 @@ type PublishedApp = {
   claps: number;
   hidden: boolean;
 };
+type PublishedPermissionRow = {
+  name: Capability;
+  label: string;
+  description: string;
+  icon: string;
+  declared: boolean;
+  granted: boolean;
+  denied: boolean;
+  once: boolean;
+};
+type PublishedPermissions = {
+  description: string;
+  rows: PublishedPermissionRow[];
+  origins: string[];
+};
 
 export class Homestead {
   private readonly registry = new CapabilityRegistry();
@@ -159,6 +174,16 @@ export class Homestead {
     );
     ipcMain.handle("homestead:open-published", (event, url: unknown) => this.openPublished(event.sender, url));
     // d~end(+published_ipc)
+    // d~start(+published_permissions_ipc, :manage-apps.published_permissions, :splash.published_permissions)
+    ipcMain.handle("homestead:published-permissions", (event, id: unknown) =>
+      this.publishedPermissions(event.sender, id),
+    );
+    ipcMain.handle(
+      "homestead:set-published-permission",
+      (event, id: unknown, capability: unknown, action: unknown) =>
+        this.setPublishedPermission(event.sender, id, capability, action),
+    );
+    // d~end(+published_permissions_ipc)
     ipcMain.handle("homestead:import-app", (event) => this.importApp(BrowserWindow.fromWebContents(event.sender)));
     ipcMain.handle("homestead:archive-app", (_event, id: string, archived: boolean) => this.archiveApp(id, archived));
     ipcMain.handle("homestead:sign-in", (event, username: unknown, password: unknown) =>
@@ -747,6 +772,86 @@ export class Homestead {
     return { url: url.href };
   }
   // d~end(+published_apps_host)
+
+  // d~start(+published_permissions_host, :manage-apps.published_permissions, :main.account_session)
+  async publishedPermissions(sender: WebContents, id: unknown): Promise<PublishedPermissions> {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can read published app permissions.");
+    if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Error("Unknown application.");
+    const account = this.account;
+    if (!account) throw new Error("Sign in to manage published app permissions.");
+    return this.fetchPublishedPermissions(account, id);
+  }
+
+  async setPublishedPermission(
+    sender: WebContents,
+    id: unknown,
+    capability: unknown,
+    action: unknown,
+  ): Promise<{ ok: true }> {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can change published app permissions.");
+    if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Error("Unknown application.");
+    if (!isCapability(capability)) throw new Error("Unknown capability.");
+    if (action !== "grant" && action !== "revoke" && action !== "reset") throw new Error("Unknown permission action.");
+    const account = this.account;
+    if (!account) throw new Error("Sign in to manage published app permissions.");
+    const response = await this.requestForPublish(account, `/api/apps/${id}/capabilities`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ capability, action }),
+    });
+    if (!response.ok) {
+      const data = (await response.json().catch(() => ({}))) as { error?: unknown };
+      const reason = typeof data.error === "string" && data.error ? data.error : `The site rejected the permission change (${response.status}).`;
+      throw new Error(reason);
+    }
+    return { ok: true };
+  }
+
+  private async fetchPublishedPermissions(account: Account, id: string): Promise<PublishedPermissions> {
+    const response = await this.requestForPublish(account, `/api/apps/${id}/capabilities`);
+    if (!response.ok) {
+      const data = (await response.json().catch(() => ({}))) as { error?: unknown };
+      const reason = typeof data.error === "string" && data.error ? data.error : `Could not load permissions (${response.status}). Try again.`;
+      throw new Error(reason);
+    }
+    const raw: unknown = await response.json();
+    const invalid = () => new Error("The site sent invalid app permissions. Try again.");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw invalid();
+    const entry = raw as Record<string, unknown>;
+    if (!Array.isArray(entry.rows)) throw invalid();
+    if (entry.description !== undefined && typeof entry.description !== "string") throw invalid();
+    if (entry.origins !== undefined && (!Array.isArray(entry.origins) || entry.origins.some((origin) => typeof origin !== "string"))) throw invalid();
+    const rows = entry.rows.map((rawRow): PublishedPermissionRow => {
+      if (!rawRow || typeof rawRow !== "object" || Array.isArray(rawRow)) throw invalid();
+      const row = rawRow as Record<string, unknown>;
+      if (!isCapability(row.name)) throw invalid();
+      if (typeof row.label !== "string" || typeof row.description !== "string" || typeof row.icon !== "string") throw invalid();
+      if (
+        typeof row.declared !== "boolean" ||
+        typeof row.granted !== "boolean" ||
+        typeof row.denied !== "boolean" ||
+        typeof row.once !== "boolean"
+      ) {
+        throw invalid();
+      }
+      return {
+        name: row.name,
+        label: row.label,
+        description: row.description,
+        icon: row.icon,
+        declared: row.declared,
+        granted: row.granted,
+        denied: row.denied,
+        once: row.once,
+      };
+    });
+    return {
+      description: (entry.description as string | undefined) ?? "",
+      rows,
+      origins: (entry.origins as string[] | undefined) ?? [],
+    };
+  }
+  // d~end(+published_permissions_host)
 
   async exportApp(win: BrowserWindow | null, id: string): Promise<{ canceled: boolean; filePath?: string }> {
     const record = storeGetApp(id);

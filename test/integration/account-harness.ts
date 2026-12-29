@@ -70,7 +70,12 @@ app.whenReady().then(async () => {
     out.signedOutPublishedNote = await js('document.getElementById("published-note").textContent');
     out.signedOutPublishedCards = await js('document.querySelectorAll("#published-apps .published-card").length');
 
-    homestead.createApp("Alpha");
+    const alpha = homestead.createApp("Alpha");
+    const alphaContract = path.join(userData, "apps", alpha.id, "app", "homestead.json");
+    const alphaJson = JSON.parse(fs.readFileSync(alphaContract, "utf-8"));
+    alphaJson.capabilities = ["capture.mic"];
+    alphaJson.description = "Grows food.";
+    fs.writeFileSync(alphaContract, JSON.stringify(alphaJson, null, 2));
     await waitFor("the app card", () => js('document.querySelectorAll(".card.app").length === 1'));
     await js(`(() => {
       const card = document.querySelector(".card.app");
@@ -146,6 +151,34 @@ app.whenReady().then(async () => {
     out.publishedVisibility = await js('document.querySelector("#published-apps .published-visibility").textContent');
     out.publishedClapsBefore = await js('document.querySelector("#published-apps .published-claps").textContent');
     out.publishedActions = await js('Array.from(document.querySelectorAll("#published-apps .published-card button")).map((b) => b.textContent)');
+    const clickPublishedAction = (label: string) =>
+      js(`Array.from(document.querySelectorAll("#published-apps .published-card button")).find((b) => b.textContent === ${JSON.stringify(label)}).click(); true`);
+    const clickDialogButton = (label: string) =>
+      js(`Array.from(document.querySelectorAll("#dialog button")).find((b) => b.textContent === ${JSON.stringify(label)}).click(); true`);
+    await clickPublishedAction("Permissions");
+    await waitFor("the published permissions sheet", () => js('document.getElementById("dialog").open && document.querySelector("#dialog h2")?.textContent === "Permissions — Alpha"'));
+    out.permissionsSheetTitle = await js('document.querySelector("#dialog h2").textContent');
+    out.permissionsDescription = await js('document.querySelector("#dialog .permission-description")?.textContent ?? ""');
+    out.permissionsRows = await js('document.querySelectorAll("#dialog .permission-row").length');
+    out.permissionsRowText = await js('document.querySelector("#dialog .permission-row")?.textContent ?? ""');
+    out.permissionActionsBefore = await js('Array.from(document.querySelectorAll("#dialog .permission-row button")).map((b) => b.textContent)');
+    await js('document.querySelector("#dialog .permission-row button:last-child").click(); true');
+    await waitFor("the remote permission grant", () => js('document.querySelector("#dialog .permission-row button:last-child")?.textContent === "Allowed"'));
+    const remotePermissionGranted = async () => {
+      const response = await fetch(`http://127.0.0.1:${PORT}/api/apps/${remoteList[0].id}/capabilities`, {
+        headers: { authorization: `Bearer ${token}` },
+      });
+      const data = (await response.json()) as { rows: Array<{ granted: boolean; denied: boolean }> };
+      return data.rows[0];
+    };
+    out.permissionGrantedRemote = (await remotePermissionGranted()).granted;
+    out.permissionActionsAfter = await js('Array.from(document.querySelectorAll("#dialog .permission-row button")).map((b) => b.textContent)');
+    await js('document.querySelector("#dialog .permission-row button:first-child").click(); true');
+    await waitFor("the remote permission reset", () => js('document.querySelector("#dialog .permission-row button:last-child")?.textContent === "Off"'));
+    const resetRow = await remotePermissionGranted();
+    out.permissionResetRemote = !resetRow.granted && !resetRow.denied;
+    out.permissionActionsReset = await js('Array.from(document.querySelectorAll("#dialog .permission-row button")).map((b) => b.textContent)');
+    await clickDialogButton("Close");
     const openBefore = opened.length;
     await js('Array.from(document.querySelectorAll("#published-apps .published-card button")).find((b) => b.textContent === "Open").click(); true');
     await waitFor("the published app to open", async () => opened.length > openBefore);
@@ -177,6 +210,8 @@ app.whenReady().then(async () => {
       );
     out.forgedPublishedList = await forgedInvoke("homestead:published-apps");
     out.forgedPublishedDelete = await forgedInvoke("homestead:delete-published", remoteList[0].id);
+    out.forgedPublishedPermissions = await forgedInvoke("homestead:published-permissions", remoteList[0].id);
+    out.forgedSetPublishedPermission = await forgedInvoke("homestead:set-published-permission", remoteList[0].id, "capture.mic", "grant");
     const openedBeforeForged = opened.length;
     out.forgedPublishedOpen = await forgedInvoke("homestead:open-published", remoteList[0].url);
     out.forgedOpenedNothing = opened.length === openedBeforeForged;
@@ -187,6 +222,16 @@ app.whenReady().then(async () => {
     out.invalidDeleteId = await homestead
       .deletePublished(splash.webContents, "../alpha")
       .then(() => "allowed", (error: Error) => error.message);
+    out.invalidPermissionId = await homestead
+      .publishedPermissions(splash.webContents, "../alpha")
+      .then(() => "allowed", (error: Error) => error.message);
+    out.invalidPermissionCapability = await homestead
+      .setPublishedPermission(splash.webContents, "alpha", "camera", "grant")
+      .then(() => "allowed", (error: Error) => error.message);
+    out.invalidPermissionAction = await homestead
+      .setPublishedPermission(splash.webContents, "alpha", "capture.mic", "allow")
+      .then(() => "allowed", (error: Error) => error.message);
+    out.permissionStillOff = !(await remotePermissionGranted()).granted;
     out.publishedStillThere = await js('document.querySelectorAll("#published-apps .published-card").length === 1');
 
     await clickPublish();
@@ -213,6 +258,12 @@ app.whenReady().then(async () => {
     await homestead.publishApp(splash.webContents, doomed.id, "public");
     await js("renderPublished().then(() => true)");
     await waitFor("the second Published card", () => js('document.querySelectorAll("#published-apps .published-card").length === 1'));
+    await clickPublishedAction("Permissions");
+    await waitFor("the empty published permissions sheet", () => js('document.getElementById("dialog").open && document.querySelector("#dialog h2")?.textContent === "Permissions — Doomed"'));
+    out.permissionsEmpty = await waitFor("the empty permissions message", () =>
+      js('(() => { const value = document.querySelector("#dialog .permission-list p")?.textContent ?? ""; return value === "This app has not asked for any permissions." ? value : ""; })()'),
+    );
+    await clickDialogButton("Close");
     const doomedList = (await (await fetch(`http://127.0.0.1:${PORT}/api/apps`, { headers: { authorization: `Bearer ${token}` } })).json()) as Array<{ id: string }>;
     await fetch(`http://127.0.0.1:${PORT}/api/apps/${doomedList[0].id}`, { method: "DELETE", headers: { authorization: `Bearer ${token}` } });
     await js('window.confirm = () => true; true');
