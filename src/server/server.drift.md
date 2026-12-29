@@ -67,6 +67,19 @@ in plain words, such as “wants to use your microphone.” A missing app, unkno
 article, or unknown site address returns 404 as a friendly HTML page with the
 shared header and a link to `/`; `/api/` requests still return JSON.
 
+## app_egg
+
+`GET /<owner>/<manifest id>/egg` downloads a published app as an `.egg`: status
+200, `Content-Type: application/octet-stream`, and `Content-Disposition:
+attachment; filename="<manifest id>.egg"`. The egg contains `manifest.json`
+with the published manifest id, name, and card, plus the stored `app/` files;
+it omits saved state, grants, claps, and other `data/`. Visibility follows
+[serving](#serving): public and link apps download for anyone; private and
+hidden apps require the owner, a signed-in session with permission, or the
+signed `__access` token from the owner's app page; unknown or invisible apps
+are JSON 404. The app page shows an Edit this app handoff and instructions
+following [edit_app](../../manage-apps/manage-apps.drift.md#edit_app).
+
 ## homepage_state
 
 The homepage app page saves per-user state on the server. `GET` and `PUT` on

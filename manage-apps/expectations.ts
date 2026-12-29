@@ -8,6 +8,12 @@ export const VISIBILITY_LABELS = {
 } as const;
 
 export const COPY_LINK_SUCCESS = "Link copied.";
+export const EDIT_APP_ACTION = "Edit this app";
+export const EDIT_APP_TITLE = "Edit this app";
+export const OPEN_IN_HOMESTEAD_ACTION = "Open in Homestead";
+export const DOWNLOAD_EGG_ACTION = "Download .egg";
+export const DOWNLOAD_HOMESTEAD_ACTION = "Download Homestead";
+export const COPY_APP_LINK_ACTION = "Copy link";
 export const PERMISSION_RESET = "Reset";
 export const PERMISSION_ON = "Allowed";
 export const PERMISSION_OFF = "Off";

@@ -45,6 +45,7 @@ import {
 } from "../store/index.ts";
 import { readState } from "../store/state.ts";
 import { readAccount, saveAccount, clearAccount, signInToSite, createAccountOnSite, siteBaseUrl } from "./account.ts";
+import { importUrlFromLink } from "./deep_link.ts";
 import type { Account } from "./account.ts";
 import { exportApp as storeExportApp, importApp as storeImportApp } from "../store/archive.ts";
 import { createSplashWindow } from "../splash/window.ts";
@@ -185,6 +186,12 @@ export class Homestead {
     );
     // d~end(+published_permissions_ipc)
     ipcMain.handle("homestead:import-app", (event) => this.importApp(BrowserWindow.fromWebContents(event.sender)));
+    // d~start(+app_import_url_ipc, :manage-apps.edit_app, :main.app_links, :splash.launch_menu)
+    ipcMain.handle("homestead:import-app-url", (event, rawUrl: unknown) => {
+      if (!this.isLauncher(event.sender)) throw new Error("Only Homestead can import an app link.");
+      return this.importAppFromUrl(rawUrl);
+    });
+    // d~end(+app_import_url_ipc)
     ipcMain.handle("homestead:archive-app", (_event, id: string, archived: boolean) => this.archiveApp(id, archived));
     ipcMain.handle("homestead:sign-in", (event, username: unknown, password: unknown) =>
       this.signIn(event.sender, username, password),
@@ -652,7 +659,11 @@ export class Homestead {
     if (!account) throw new Error("Sign in to publish.");
     const response = await this.requestForPublish(account, "/api/apps");
     if (!response.ok) throw new Error(`Could not check publish status (${response.status}). Close this sheet and try again.`);
-    const address = `/${account.username}/${record.id}`;
+    const manifestId =
+      typeof record.publishedId === "string" && /^[a-z0-9][a-z0-9-]{0,47}$/.test(record.publishedId)
+        ? record.publishedId
+        : record.id;
+    const address = `/${account.username}/${manifestId}`;
     const apps = (await response.json()) as Array<{ url: string; visibility: unknown }>;
     const entry = apps.find((app) => new URL(app.url).pathname === address);
     if (!entry) return null;
@@ -873,8 +884,8 @@ export class Homestead {
     return { canceled: false, filePath: result.filePath };
   }
 
-  importAppFile(filePath: string) {
-    const record = storeImportApp(rootDir(), fs.readFileSync(filePath));
+  private importAppBuffer(buffer: Buffer) {
+    const record = storeImportApp(rootDir(), buffer);
     // A shared app never inherits a grant: start it with none, even if its id
     // happens to match an earlier install.
     this.registry.revokeAll(record.id);
@@ -882,6 +893,53 @@ export class Homestead {
     this.broadcastAppsChanged();
     return record;
   }
+
+  importAppFile(filePath: string) {
+    return this.importAppBuffer(fs.readFileSync(filePath));
+  }
+
+  // d~start(+app_import_url_host, :manage-apps.edit_app, :main.app_links, :splash.launch_menu)
+  async importAppFromUrl(rawUrl: unknown) {
+    if (typeof rawUrl !== "string" || !rawUrl.trim()) throw new Error("Paste a valid app link.");
+    let url: URL;
+    try {
+      url = new URL(rawUrl.trim());
+    } catch {
+      throw new Error("Paste a valid app link.");
+    }
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1"))) {
+      throw new Error("The app link must use HTTPS.");
+    }
+    if (url.origin !== new URL(siteBaseUrl()).origin) throw new Error("That app link is not from the Homestead site.");
+    if (!/^\/[a-zA-Z0-9_-]{3,32}\/[a-z0-9][a-z0-9-]{0,47}\/egg$/.test(url.pathname)) {
+      throw new Error("That is not a Homestead app link.");
+    }
+    const headers = new Headers();
+    if (this.account) headers.set("Authorization", `Bearer ${this.account.token}`);
+    let response: Response;
+    try {
+      response = await fetch(url.href, { headers });
+    } catch {
+      throw new Error("Could not download the app. Check your connection and try again.");
+    }
+    if (!response.ok) {
+      throw new Error(
+        response.status === 404
+          ? "Could not download the app. Check the link, or sign in if the app is private."
+          : `Could not download the app (${response.status}).`,
+      );
+    }
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (bytes.length > 300 * 1024 * 1024) throw new Error("That app file is too large to import.");
+    return this.importAppBuffer(bytes);
+  }
+
+  async importAppLink(rawLink: unknown) {
+    const url = importUrlFromLink(rawLink);
+    if (!url) throw new Error("That is not a Homestead import link.");
+    return this.importAppFromUrl(url);
+  }
+  // d~end(+app_import_url_host)
 
   async importApp(win: BrowserWindow | null) {
     const options: OpenDialogOptions = {

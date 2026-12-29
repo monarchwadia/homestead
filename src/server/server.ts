@@ -2,7 +2,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
-import { unpackArchive } from "../store/archive.ts";
+import { packArchive, unpackArchive } from "../store/archive.ts";
+import type { ArchiveEntry } from "../store/archive.ts";
 import { slugify, uniqueId } from "../store/ids.ts";
 import { normalizeCardPatch, resolveCard } from "../store/card.ts";
 import type { AppCard } from "../store/card.ts";
@@ -442,6 +443,36 @@ export function createServer(options: ServerOptions): http.Server {
     return typeof value === "string" ? value.trim().slice(0, 240) : "";
   }
 
+  // d~start(+server_published_egg_pack, :server.app_egg, :manage-apps.edit_app)
+  function packPublishedEgg(meta: AppMeta): Buffer | null {
+    const appDir = path.join(appsRoot, meta.id, "app");
+    if (!fs.existsSync(appDir)) return null;
+    const entries: ArchiveEntry[] = [
+      {
+        path: "manifest.json",
+        type: "file",
+        data: Buffer.from(
+          `${JSON.stringify({ id: meta.manifestId, name: meta.name, ...(meta.card ? { card: meta.card } : {}) }, null, 2)}\n`,
+        ),
+      },
+    ];
+    const walk = (dir: string, relative: string): void => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+        const full = path.join(dir, entry.name);
+        const rel = relative ? `${relative}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) {
+          entries.push({ path: `app/${rel}/`, type: "dir", data: Buffer.alloc(0) });
+          walk(full, rel);
+        } else if (entry.isFile()) {
+          entries.push({ path: `app/${rel}`, type: "file", data: fs.readFileSync(full) });
+        }
+      }
+    };
+    walk(appDir, "");
+    return packArchive(entries);
+  }
+  // d~end(+server_published_egg_pack)
+
   const temporaryGrants = new Map<string, { capabilities: Capability[]; expiresAt: number }>();
   const TEMPORARY_TTL_MS = 60 * 60 * 1000;
   const temporaryKey = (username: string, id: string) => `${username}:${id}`;
@@ -782,6 +813,28 @@ export function createServer(options: ServerOptions): http.Server {
         store.putState(user.username, id, state);
         return sendJson(res, 200, { state });
       }
+      // d~start(+server_published_egg_route, :server.app_egg, :manage-apps.edit_app)
+      const eggMatch = /^\/([a-zA-Z0-9_-]{3,32})\/([a-z0-9][a-z0-9-]{0,47})\/egg$/.exec(url.pathname);
+      if (method === "GET" && eggMatch && !RESERVED_USERNAMES.has(eggMatch[1])) {
+        const appMeta = store.getAppByAddress(eggMatch[1], eggMatch[2]);
+        if (!appMeta) return sendJson(res, 404, { error: "Not found." });
+        const viewer = session(req);
+        const access = url.searchParams.get("__access") ?? "";
+        const allowed = canSeeApp(appMeta, viewer) || (needsAccessToken(appMeta) && verifyAccessToken(access, secret, appMeta.id));
+        const egg = allowed ? packPublishedEgg(appMeta) : null;
+        if (!egg) return sendJson(res, 404, { error: "Not found." });
+        res.writeHead(200, {
+          "Content-Type": "application/octet-stream",
+          "Content-Disposition": `attachment; filename="${appMeta.manifestId}.egg"`,
+          "Content-Length": String(egg.length),
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "no-store",
+        });
+        res.end(egg);
+        return;
+      }
+      // d~end(+server_published_egg_route)
+
       const appMatch = /^\/a\/([a-z0-9][a-z0-9-]*)$/.exec(url.pathname);
       const addressMatch = /^\/([a-zA-Z0-9_-]{3,32})\/([a-z0-9][a-z0-9-]{0,47})$/.exec(url.pathname);
       if (method === "GET" && (appMatch || (addressMatch && !RESERVED_USERNAMES.has(addressMatch[1])))) {
@@ -797,10 +850,13 @@ export function createServer(options: ServerOptions): http.Server {
         appMeta = store.getAppByAddress(addressMatch![1], addressMatch![2]);
         if (!appMeta || !canSeeApp(appMeta, userForApp)) return siteNotFound();
         const id = appMeta.id;
-        // d~start(+server_app_page, :server.homepage_state, :server.makers, :server.posts, :server.claps)
+        // d~start(+server_app_page, :server.homepage_state, :server.makers, :server.posts, :server.claps,
+        // d~      :server.app_egg, :manage-apps.edit_app)
         const origin = appOrigin(id);
         const frame = `<iframe id="app" class="frame" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allowfullscreen allow="display-capture; microphone" style="flex:1;min-height:0;width:100%;border:0"></iframe>`;
         const accessQuery = needsAccessToken(appMeta) ? `?__access=${encodeURIComponent(signAccessToken(id, secret))}` : "";
+        const eggUrl = `${siteOrigin}/${encodeURIComponent(appMeta.owner)}/${encodeURIComponent(appMeta.manifestId)}/egg${accessQuery}`;
+        const openInHomestead = `homestead://import?url=${encodeURIComponent(eggUrl)}`;
         const clapCount = store.clapCount(id);
         const clapped = userForApp ? store.hasClapped(id, userForApp.username) : false;
         const rawCapabilities = userForApp ? store.getCapabilities(userForApp.username, id) : { granted: [], denied: [] };
@@ -828,6 +884,14 @@ let connectQuery = ${JSON.stringify(connectQuery)};
 const accessQuery = ${JSON.stringify(accessQuery)};
 const connectOrigins = ${JSON.stringify(appOrigins)};
 const capabilityPhrases = {"capture.screen":"record your screen","capture.mic":"use your microphone","capture.audio.system":"hear your computer's audio","storage.persist":"keep saved files",connect:"use other websites"};
+const editDialog = document.getElementById("edit-dialog");
+document.getElementById("edit-this-app")?.addEventListener("click", () => { if (editDialog && !editDialog.open) editDialog.showModal(); });
+document.getElementById("edit-close")?.addEventListener("click", () => editDialog?.close());
+document.getElementById("copy-edit-url")?.addEventListener("click", async () => {
+  const button = document.getElementById("copy-edit-url");
+  try { await navigator.clipboard.writeText(${JSON.stringify(eggUrl)}); if (button) button.textContent = "Copied!"; }
+  catch { if (button) button.textContent = "Copy failed"; }
+});
 ${curatorHideScript()}${clapScript()}let permissionQueue = Promise.resolve();
 const tabKey = "homestead:progress:" + id;
 function readTabState() {
@@ -1075,16 +1139,35 @@ start().catch((error) => console.error(String(error)));
   <span class="app-name">${appMeta.name.replace(/[<>&]/g, "")}</span>
   <span class="badge">Hosted</span>
   <a class="app-by" href="/by/${escapeHtml(appMeta.owner)}">by ${escapeHtml(appMeta.owner)}</a>
+  <a id="edit-this-app" class="edit-app" href="${escapeHtml(openInHomestead)}">Edit this app</a>
   ${user ? `<button id="permissions" class="permissions" type="button" title="Permissions">🔑</button>` : ""}
   ${hideControl(user, Boolean(appMeta.hidden))}
   ${clapControl(user, clapCount, clapped)}
   ${user ? `<span class="who">${user.username}</span>` : `<a class="keep-progress" href="/signin?next=${encodeURIComponent(`/a/${id}`)}">Sign in to keep your progress</a>`}
 </header>`;
+        const editPanel = `<dialog id="edit-dialog" class="edit-dialog">
+  <h2>Edit this app</h2>
+  <p>Open it in Homestead on your computer. Publishing it again updates this live app.</p>
+  <p><a id="open-in-homestead" class="button" href="${escapeHtml(openInHomestead)}">Open in Homestead</a></p>
+  <p>Nothing happened? Copy this app link and paste it into Homestead's Import app card.</p>
+  <p><code id="edit-app-url">${escapeHtml(eggUrl)}</code> <button id="copy-edit-url" type="button">Copy link</button></p>
+  <p><a id="download-egg" href="${escapeHtml(eggUrl)}">Download .egg</a> · <a id="download-homestead" href="/make#download">Download Homestead</a></p>
+  <p>Open the downloaded .egg file, or paste the link above into Import app. Edit with your AI, then publish again.</p>
+  <button id="edit-close" type="button">Close</button>
+</dialog>`;
         const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${appMeta.name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>
 html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font-family:system-ui,sans-serif}
 body{display:flex;flex-direction:column}
 .app-name{font-weight:600}
 .who{margin-left:auto;font-size:12px;color:var(--muted)}
+.edit-app{padding:2px 10px;font-family:inherit;font-size:12px;color:var(--ink);background:var(--surface-2);border:1px solid var(--border-soft);border-radius:8px;text-decoration:none}
+.edit-app:hover{border-color:var(--accent)}
+.edit-dialog{max-width:42rem;width:90vw;padding:1.25rem 1.5rem;border:0;border-radius:16px;background:#161b22;color:#e6edf3;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.edit-dialog::backdrop{background:rgba(0,0,0,.55)}
+.edit-dialog h2{margin:0 0 .75rem;font-size:1.1rem}
+.edit-dialog p{color:#9da7b3;font-size:.9rem;line-height:1.5}
+.edit-dialog code{display:block;margin:.35rem 0;padding:.5rem;border-radius:8px;background:#0d1117;color:#e6edf3;overflow-wrap:anywhere;font-size:.82rem}
+.edit-dialog button{padding:.5rem .9rem;border:0;border-radius:8px;background:#21262d;color:#e6edf3;font:inherit;cursor:pointer}
 .keep-progress{margin-left:auto;font-size:12px;color:var(--accent)}
 .hide-app{padding:2px 10px;font-family:inherit;font-size:12px;color:var(--muted);background:transparent;border:1px solid var(--border-soft);border-radius:8px;cursor:pointer}
 .hide-app:hover{color:var(--danger);border-color:var(--danger)}
@@ -1096,7 +1179,7 @@ body{display:flex;flex-direction:column}
 .rivet-note{margin:0;padding:.5rem 14px;background:#0d1f33;color:#9cc7ff;font-size:.82rem;border-bottom:1px solid var(--border)}
 .rivet-note a{color:#9cc7ff}
 iframe{display:block}
-</style></head><body>${bar}${backlink}${hiddenNotice(Boolean(appMeta.hidden))}${frame}${script}</body></html>`;
+</style></head><body>${bar}${backlink}${hiddenNotice(Boolean(appMeta.hidden))}${frame}${editPanel}${script}</body></html>`;
         const htmlBody = html;
         const pageCsp = cspWithInlineScripts(
           `default-src 'none'; script-src 'self'; connect-src 'self'; frame-src ${origin}; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'`,

@@ -78,7 +78,9 @@ that session and tells the human to sign in again, unless a newer session has
 replaced it; then the newer session stays and the human is asked to try again.
 
 Homestead checks published status in the signed-in owner's app list, matching
-the canonical address by account and manifest ID, not the display name. A
+the canonical address by account and manifest ID, not the display name. A local
+app's manifest ID is its remembered published id when it has one, otherwise its
+local id. A
 publish must name a [visibility](./src/server/server.drift.md#visibility).
 Homestead rejects an invalid visibility before it contacts the site.
 
@@ -114,6 +116,18 @@ creates an App for a record, and hands the App its session, data folder, code
 folder, saved state, registry, and window factory. Nothing inside the App
 reaches for a global. The IPC layer and the agent tools call the builder; the
 builder calls the App.
+
+## app_links
+
+Homestead registers the `homestead` protocol for `homestead://import?url=`
+links. A link received on launch, from a second launch, or from macOS `open-url`
+imports the egg from its `url` parameter through the same path as an app link
+pasted into Import app. The egg URL must be HTTPS (or local HTTP for
+development), on the configured site origin, and have the
+`/<owner>/<manifest id>/egg` path; anything else is rejected without an import.
+When an account is signed in, the request carries its bearer token. A failed
+download or invalid egg reports the reason and creates nothing. The protocol
+link is [edit_app](./manage-apps/manage-apps.drift.md#edit_app).
 
 ## how_we_link
 

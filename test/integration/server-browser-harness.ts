@@ -280,6 +280,7 @@ homestead.onReady(async () => {
     const info = JSON.parse(published.body.toString()) as { id: string; url: string };
     const appOrigin = `http://${info.id}.uprising.localhost:${PORT}`;
     result.published = published.status === 201;
+    result.publishedAppUrl = info.url;
 
     const home = new BrowserWindow({ show: false, width: 900, height: 700 });
     await home.loadURL(info.url);
@@ -351,6 +352,31 @@ homestead.onReady(async () => {
     await waitFor("app permissions sheet", () => appPage.webContents.executeJavaScript('document.body.textContent.includes("Permissions —")'));
     result.appPermissionSheet = true;
     await appPage.webContents.executeJavaScript('document.getElementById("capabilities-close")?.click(); true');
+    result.editActionText = await appPage.webContents.executeJavaScript('document.getElementById("edit-this-app")?.textContent ?? ""');
+    result.editCopyAction = await appPage.webContents.executeJavaScript('document.getElementById("copy-edit-url")?.textContent ?? ""');
+    result.editHref = await appPage.webContents.executeJavaScript('document.getElementById("edit-this-app")?.getAttribute("href") ?? ""');
+    await appPage.webContents.executeJavaScript(`(() => {
+      const link = document.getElementById("edit-this-app");
+      link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => { window.__copied = text; } } });
+      link.click();
+      return true;
+    })()`);
+    await waitFor("edit app dialog", () => appPage.webContents.executeJavaScript('document.getElementById("edit-dialog").open === true'));
+    result.editTitle = await appPage.webContents.executeJavaScript('document.querySelector("#edit-dialog h2")?.textContent ?? ""');
+    result.editUrl = await appPage.webContents.executeJavaScript('document.getElementById("edit-app-url")?.textContent ?? ""');
+    result.editOpenAction = await appPage.webContents.executeJavaScript('document.getElementById("open-in-homestead")?.textContent ?? ""');
+    result.editOpenHref = await appPage.webContents.executeJavaScript('document.getElementById("open-in-homestead")?.getAttribute("href") ?? ""');
+    result.editDownloadAction = await appPage.webContents.executeJavaScript('document.getElementById("download-egg")?.textContent ?? ""');
+    result.editDownloadHref = await appPage.webContents.executeJavaScript('document.getElementById("download-egg")?.getAttribute("href") ?? ""');
+    result.editHomesteadAction = await appPage.webContents.executeJavaScript('document.getElementById("download-homestead")?.textContent ?? ""');
+    result.editHomesteadHref = await appPage.webContents.executeJavaScript('document.getElementById("download-homestead")?.getAttribute("href") ?? ""');
+    await appPage.webContents.executeJavaScript('document.getElementById("copy-edit-url").click(); true');
+    await waitFor("edit app copy", () => appPage.webContents.executeJavaScript('Boolean(window.__copied)'));
+    result.editCopied = await appPage.webContents.executeJavaScript('window.__copied');
+    result.editCopyLabel = await appPage.webContents.executeJavaScript('document.getElementById("copy-edit-url")?.textContent ?? ""');
+    await appPage.webContents.executeJavaScript('document.getElementById("edit-close").click(); true');
+    result.editDialogClosed = await appPage.webContents.executeJavaScript('document.getElementById("edit-dialog").open === false');
     await waitFor("clap control", () => appPage.webContents.executeJavaScript('Boolean(document.getElementById("clap"))'));
     await appPage.webContents.executeJavaScript('document.getElementById("clap").click(); true');
     await waitFor("clap count", () => appPage.webContents.executeJavaScript('document.getElementById("clap-count")?.textContent === "1" ? true : document.body.dataset.hideError || false'));

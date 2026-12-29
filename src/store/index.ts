@@ -6,7 +6,7 @@ import { slugify, uniqueId } from "./ids.ts";
 import { resolveCard, normalizeCardPatch } from "./card.ts";
 import type { AppCard } from "./card.ts";
 
-type AppRecord = { id: string; name: string; createdAt?: string; broken?: boolean; archived?: boolean; card?: AppCard };
+type AppRecord = { id: string; name: string; createdAt?: string; broken?: boolean; archived?: boolean; card?: AppCard; publishedId?: string };
 
 function rootDir(): string {
   return path.join(app.getPath("userData"), "apps");

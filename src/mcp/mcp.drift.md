@@ -114,6 +114,8 @@ screen, so the agent can reason about what the user sees. The documentation
 follows [launch_menu](../splash/splash.drift.md#launch_menu),
 [account_control](../splash/splash.drift.md#account_control),
 [account_access](../../manage-account/manage-account.drift.md#account_access),
+[edit_app](../../manage-apps/manage-apps.drift.md#edit_app),
+[app_links](../../main.drift.md#app_links),
 [publish_sheet](../splash/splash.drift.md#publish_sheet),
 [published_apps](../splash/splash.drift.md#published_apps),
 [published_permissions](../splash/splash.drift.md#published_permissions),

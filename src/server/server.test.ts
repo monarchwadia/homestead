@@ -4,7 +4,14 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { packArchive } from "../store/archive.ts";
+import { packArchive, unpackArchive } from "../store/archive.ts";
+import {
+  COPY_APP_LINK_ACTION,
+  DOWNLOAD_EGG_ACTION,
+  DOWNLOAD_HOMESTEAD_ACTION,
+  EDIT_APP_ACTION,
+  OPEN_IN_HOMESTEAD_ACTION,
+} from "../../manage-apps/expectations.ts";
 import { DatabaseSync } from "node:sqlite";
 import { createServer, hashPassword, isValidUsername, mapReleases, signToken, verifyPassword, verifyToken } from "./server.ts";
 import { openDatabase } from "./database.ts";
@@ -319,6 +326,78 @@ test("home is an arcade first with a shared header, blog below, and friendly mis
 });
 // d~end(+server_site_test)
 
+// d~start(+server_app_egg_test, :server.app_egg, :manage-apps.edit_app)
+test("an app egg downloads with its manifest and app files and visibility rules", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
+  const { server, port } = await start(dir);
+  try {
+    const site = "geekandrobot.localhost";
+    const alice = await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" });
+    const aliceCookie = String(alice.headers["set-cookie"] ?? "").split(";")[0];
+    const bob = await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "bob", password: "password123" }), { "content-type": "application/json" });
+    const bobCookie = String(bob.headers["set-cookie"] ?? "").split(";")[0];
+    const login = await call(port, site, "POST", "/api/login", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" });
+    const token = JSON.parse(login.body.toString()).token as string;
+    const makeEgg = (id: string, name: string, card?: Record<string, string>) => packArchive([
+      { path: "manifest.json", type: "file", data: Buffer.from(JSON.stringify({ id, name, ...(card ? { card } : {}) })) },
+      { path: "app/homestead.json", type: "file", data: Buffer.from(JSON.stringify({ id, name })) },
+      { path: "app/index.html", type: "file", data: Buffer.from(`<h1>${name}</h1>`) },
+      { path: "data/secret.json", type: "file", data: Buffer.from("{\"secret\":true}") },
+    ]);
+    const card = { title: "Garden Card", emoji: "🥬", textColor: "#e6edf3", bgColor: "#161b22", borderColor: "#30363d" };
+    assert.equal((await call(port, site, "POST", "/api/apps", makeEgg("garden", "Garden", card), { cookie: aliceCookie })).status, 201);
+    assert.equal((await call(port, site, "POST", "/api/apps", makeEgg("secret", "Secret"), { cookie: aliceCookie, "content-type": "application/octet-stream" })).status, 201);
+    const secretPublished = await call(port, site, "POST", "/api/apps?visibility=private", makeEgg("hidden-gem", "Hidden Gem"), { cookie: aliceCookie });
+    assert.equal(secretPublished.status, 201);
+
+    const publicEgg = await call(port, site, "GET", "/alice/garden/egg");
+    assert.equal(publicEgg.status, 200);
+    assert.match(String(publicEgg.headers["content-type"]), /application\/octet-stream/);
+    assert.equal(publicEgg.headers["content-disposition"], 'attachment; filename="garden.egg"');
+    const entries = unpackArchive(publicEgg.body);
+    const paths = entries.map((entry) => entry.path);
+    assert.ok(paths.includes("manifest.json"));
+    assert.ok(paths.includes("app/index.html"));
+    assert.ok(paths.includes("app/homestead.json"));
+    assert.equal(paths.some((path) => path.startsWith("data/")), false);
+    const manifest = JSON.parse(entries.find((entry) => entry.path === "manifest.json")!.data.toString("utf-8"));
+    assert.equal(manifest.id, "garden");
+    assert.equal(manifest.name, "Garden");
+    assert.deepEqual(manifest.card, card);
+
+    const page = await call(port, site, "GET", "/alice/garden");
+    const html = page.body.toString();
+    const eggUrl = "http://geekandrobot.localhost/alice/garden/egg";
+    assert.match(html, new RegExp(EDIT_APP_ACTION));
+    assert.match(html, new RegExp(`href="homestead://import\\?url=${encodeURIComponent(eggUrl)}"`));
+    assert.match(html, new RegExp(`id="edit-app-url">${eggUrl.replace(/[/:.]/g, "\\$&")}<`));
+    assert.match(html, new RegExp(`id="download-egg"[^>]*href="${eggUrl.replace(/[/:.]/g, "\\$&")}"`));
+    assert.match(html, new RegExp(`id="download-homestead"[^>]*href="/make#download"`));
+    assert.ok(html.includes(OPEN_IN_HOMESTEAD_ACTION));
+    assert.ok(html.includes(DOWNLOAD_EGG_ACTION));
+    assert.ok(html.includes(DOWNLOAD_HOMESTEAD_ACTION));
+    assert.ok(html.includes(COPY_APP_LINK_ACTION));
+
+    assert.equal((await call(port, site, "GET", "/nobody/nope/egg")).status, 404);
+    assert.equal((await call(port, site, "GET", "/alice/hidden-gem/egg")).status, 404);
+    assert.equal((await call(port, site, "GET", "/alice/hidden-gem/egg", undefined, { cookie: bobCookie })).status, 404);
+    assert.equal((await call(port, site, "GET", "/alice/hidden-gem/egg", undefined, { authorization: `Bearer ${token}` })).status, 200);
+    const privatePage = await call(port, site, "GET", "/alice/hidden-gem", undefined, { cookie: aliceCookie });
+    assert.equal(privatePage.status, 200);
+    const accessMatch = /__access=([A-Za-z0-9_.-]+)/.exec(privatePage.body.toString());
+    assert.ok(accessMatch);
+    const access = decodeURIComponent(accessMatch[1]);
+    const privateEgg = await call(port, site, "GET", `/alice/hidden-gem/egg?__access=${encodeURIComponent(access)}`);
+    assert.equal(privateEgg.status, 200);
+    assert.match(unpackArchive(privateEgg.body).find((entry) => entry.path === "app/index.html")!.data.toString(), /Hidden Gem/);
+    const privateManifest = JSON.parse(unpackArchive(privateEgg.body).find((entry) => entry.path === "manifest.json")!.data.toString());
+    assert.equal(privateManifest.id, "hidden-gem");
+  } finally {
+    await closeServer(server);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+// d~end(+server_app_egg_test)
 // d~start(+server_moderation_test, :server.moderation, :server.publish, :server.accounts)
 test("the curator can hide an app without removing it for its owner", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
@@ -362,7 +441,7 @@ test("the curator can hide an app without removing it for its owner", async () =
     const ownerHidden = await call(port, site, "GET", "/alice/demo", undefined, { cookie: alice });
     assert.equal(ownerHidden.status, 200);
     assert.match(ownerHidden.body.toString(), /hidden from the arcade/);
-    const token = /__access=([^"&]+)/.exec(ownerHidden.body.toString());
+    const token = /__access=([A-Za-z0-9_.-]+)/.exec(ownerHidden.body.toString());
     assert.ok(token, "the owner's page should carry an access token");
     assert.equal((await call(port, appHost, "GET", `/index.html?__access=${token[1]}`)).status, 200);
 
@@ -608,7 +687,7 @@ test("publish takes public, link, or private visibility and gates private apps",
     assert.equal((await call(port, `${priv.body.id}.uprising.localhost`, "GET", "/index.html")).status, 404);
     const ownerPage = await call(port, site, "GET", "/alice/demo-private", undefined, { cookie: alice });
     assert.equal(ownerPage.status, 200);
-    const access = /__access=([^&"']+)/.exec(ownerPage.body.toString())?.[1];
+    const access = /__access=([A-Za-z0-9_.-]+)/.exec(ownerPage.body.toString())?.[1];
     assert.ok(access, "owner page should give the frame an access token");
     assert.equal((await call(port, `${priv.body.id}.uprising.localhost`, "GET", "/index.html")).status, 404);
     assert.equal((await call(port, `${priv.body.id}.uprising.localhost`, "GET", `/index.html?__access=${access}`)).status, 200);

@@ -100,7 +100,9 @@ and `data/` — as one [egg](#app_bundle) file. Export only reads the
 application; it never changes it.
 
 Export rejects an unknown application, an id that is not filesystem-safe, and
-an application folder that cannot be read. A rejection writes no file.
+an application folder that cannot be read. A rejection writes no file. When the
+app remembers a published id, the exported `manifest.json` uses that published
+id as its `id`.
 
 ## app_import
 
@@ -116,6 +118,12 @@ Every entry must sit at the top (`manifest.json`) or under `app/` or `data/`. A
 present tray card must pass the same validation as
 [app_card](#app_card). An egg that fails any check is rejected and no
 application folder is created.
+
+When the egg's `manifest.json` carries a valid manifest id, import remembers it
+as the app's published id in the new local `manifest.json`, while the local
+folder and `homestead.json` keep the fresh unique id. Exporting that app later
+writes the published id as the egg manifest id, so publishing it updates the
+same app URL.
 
 The imported application's `app/homestead.json` names the new id, so a healthy
 app's code and its folder agree. An unreadable contract is left untouched and

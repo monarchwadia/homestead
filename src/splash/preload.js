@@ -29,6 +29,9 @@ contextBridge.exposeInMainWorld("homestead", {
   // d~end(+account_signup_preload)
   account: () => ipcRenderer.invoke("homestead:account"),
   importApp: () => ipcRenderer.invoke("homestead:import-app"),
+  // d~start(+app_import_url_preload, :manage-apps.edit_app, :main.app_links, :splash.launch_menu)
+  importAppUrl: (url) => ipcRenderer.invoke("homestead:import-app-url", url),
+  // d~end(+app_import_url_preload)
   onAppsChanged: (handler) => {
     ipcRenderer.on("homestead:apps-changed", () => handler());
   },

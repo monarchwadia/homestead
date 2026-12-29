@@ -5,7 +5,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  COPY_APP_LINK_ACTION,
   COPY_LINK_SUCCESS,
+  DOWNLOAD_EGG_ACTION,
+  DOWNLOAD_HOMESTEAD_ACTION,
+  EDIT_APP_ACTION,
+  EDIT_APP_TITLE,
+  OPEN_IN_HOMESTEAD_ACTION,
   OWN_APP_ACTIONS,
   PERMISSION_OFF,
   PERMISSION_ON,
@@ -27,7 +33,7 @@ import {
 // d~start(+server_browser_test, :server.homepage_state, :server.homepage_capabilities,
 // d~      :server.homepage, :server.delete, :server.visibility, :server.make, :server.makers,
 // d~      :manage-apps.own_published_apps, :manage-apps.published_permissions,
-// d~      :manage-account.account_access)
+// d~      :manage-apps.edit_app, :server.app_egg, :manage-account.account_access)
 test("server: a published app saves on the homepage and resolves permissions", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-it-"));
   try {
@@ -61,6 +67,21 @@ test("server: a published app saves on the homepage and resolves permissions", {
       permissionActionsReset?: string[];
       permissionGranted?: boolean;
       appPermissionSheet?: boolean;
+      publishedAppUrl?: string;
+      editActionText?: string;
+      editCopyAction?: string;
+      editOpenAction?: string;
+      editDownloadAction?: string;
+      editHomesteadAction?: string;
+      editHref?: string;
+      editTitle?: string;
+      editUrl?: string;
+      editOpenHref?: string;
+      editDownloadHref?: string;
+      editHomesteadHref?: string;
+      editCopied?: string;
+      editCopyLabel?: string;
+      editDialogClosed?: boolean;
       anonymousExplanation?: boolean;
       anonymousConnectLoaded?: boolean;
       frontEmpty?: string;
@@ -146,6 +167,22 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.deepEqual(result.permissionActionsAfter, [PERMISSION_RESET, PERMISSION_ON]);
     assert.deepEqual(result.permissionActionsReset, [PERMISSION_RESET, PERMISSION_OFF]);
     assert.equal(result.appPermissionSheet, true);
+    assert.equal(result.editActionText, EDIT_APP_ACTION);
+    assert.equal(result.editCopyAction, COPY_APP_LINK_ACTION);
+    assert.equal(result.editOpenAction, OPEN_IN_HOMESTEAD_ACTION);
+    assert.equal(result.editDownloadAction, DOWNLOAD_EGG_ACTION);
+    assert.equal(result.editHomesteadAction, DOWNLOAD_HOMESTEAD_ACTION);
+    const eggUrl = `${result.publishedAppUrl}/egg`;
+    assert.equal(result.editUrl, eggUrl);
+    assert.equal(result.editHref, `homestead://import?url=${encodeURIComponent(eggUrl)}`);
+    assert.equal(result.editTitle, EDIT_APP_TITLE);
+    assert.equal(result.editOpenHref, result.editHref);
+    assert.equal(result.editDownloadHref, eggUrl);
+    assert.equal(result.editHomesteadHref, "/make#download");
+    assert.equal(result.editCopied, eggUrl);
+    assert.equal(result.editCopyLabel, "Copied!");
+    assert.equal(result.editDialogClosed, true);
+    assert.ok(result.siteErrors?.every((error) => !error.includes("Uncaught")));
     assert.equal(result.anonymousExplanation, true);
     assert.equal(result.anonymousConnectLoaded, true);
     assert.deepEqual(result.siteErrors, []);

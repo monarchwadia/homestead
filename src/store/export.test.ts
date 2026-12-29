@@ -51,6 +51,18 @@ test("export never includes the machine-local grant store", () => {
 
 // d~end(+capability_registry_export_test)
 
+test("export writes the remembered published id as the egg manifest id", () => {
+  const root = makeRoot();
+  makeApp(root, "garden-planner");
+  const manifestFile = path.join(root, "garden-planner", "manifest.json");
+  fs.writeFileSync(manifestFile, JSON.stringify({ id: "garden-planner", name: "Garden Planner", publishedId: "garden" }));
+  const exported = unpackArchive(exportApp(root, "garden-planner"));
+  const manifest = JSON.parse(exported.find((entry) => entry.path === "manifest.json")!.data.toString("utf-8"));
+  assert.equal(manifest.id, "garden");
+  assert.equal(manifest.publishedId, undefined);
+  assert.equal(JSON.parse(fs.readFileSync(manifestFile, "utf-8")).id, "garden-planner");
+});
+
 test("export rejects an unknown application", () => {
   assert.throws(() => exportApp(makeRoot(), "nope"), /unknown|not found/i);
 });

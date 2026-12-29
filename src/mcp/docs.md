@@ -16,8 +16,9 @@ published apps with Open, Copy link, Permissions, and Delete, matching the
 website's list; signed out it asks the human to sign in. Permissions opens the
 app's declared capabilities with Reset and an Allowed/Off toggle, saved for the
 signed-in account.
-Import also handles an `.egg` opened from
-the operating system. Archives lists archived apps and restores
+Import app opens a sheet to choose an `.egg` file or paste an app link from the
+site, and Homestead also imports an `.egg` opened from the operating system and
+the site's one-click Edit this app handoff. Archives lists archived apps and restores
 them. Connect helper shows the MCP endpoint and its port. The header shows the
 account — Sign in when signed out, or the username when signed in, which opens
 an account sheet with Sign out. The sign-in sheet offers Create account, which
@@ -41,7 +42,9 @@ Spec: `sandbox.drift.md#recording_indicator`, `#capture_iframe`.
 ## Website
 
 geekandrobot.com is a public blog; `/make` is the Homestead making and publishing
-publish page. `/a/<id>` is the full web app page. Signed-in viewers get the same permission
+publish page. `/a/<id>` is the full web app page. Every visible app page has
+Edit this app with an Open in Homestead handoff, a copyable app link, and a
+Download .egg link, plus download-Homestead instructions. Signed-in viewers get the same permission
 rows and four choices as desktop; signed-out viewers get visit-only choices with
 a warning that they are not saved. Every declared capability is resolved in a
 preflight sheet before the app loads. The app `description` from `homestead.json`

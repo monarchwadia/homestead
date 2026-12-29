@@ -58,6 +58,25 @@ test("import never overwrites an existing app", () => {
   );
 });
 
+test("import remembers the egg manifest id as the published id and export keeps it", () => {
+  const egg = packArchive([
+    file("manifest.json", JSON.stringify({ id: "garden", name: "Garden Planner" })),
+    file("app/homestead.json", JSON.stringify({ id: "garden" })),
+    file("app/index.html", "<h1>garden</h1>"),
+  ]);
+  const target = makeRoot();
+  const record = importApp(target, egg);
+  assert.equal(record.id, "garden-planner");
+  const local = JSON.parse(fs.readFileSync(path.join(target, record.id, "manifest.json"), "utf-8"));
+  assert.equal(local.id, "garden-planner");
+  assert.equal(local.publishedId, "garden");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(target, record.id, "app", "homestead.json"), "utf-8")).id, "garden-planner");
+  const exported = unpackArchive(exportApp(target, record.id));
+  const manifest = JSON.parse(exported.find((entry) => entry.path === "manifest.json")!.data.toString("utf-8"));
+  assert.equal(manifest.id, "garden");
+  assert.equal(manifest.publishedId, undefined);
+});
+
 test("import leaves an unreadable contract untouched", () => {
   const target = makeRoot();
   const egg = packArchive([

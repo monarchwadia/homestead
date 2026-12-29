@@ -35,3 +35,37 @@ and Reset clears both the grant and the denial back to unasked. An app with no
 declared capability says `This app has not asked for any permissions.` The
 choices are saved on the site for the signed-in account and apply when that
 account plays the published app.
+
+## edit_app
+
+Every hosted app page visible to a viewer shows Edit this app. Its link is a
+`homestead://import?url=<encoded egg URL>` handoff, so one click asks the
+computer to open Homestead and import the app. The same click opens an
+instructions panel with:
+
+- an Open in Homestead link with the same handoff;
+- the app link URL shown as text, with Copy link copying it;
+- a Download .egg link to that URL;
+- a Download Homestead link to `/make#download`;
+- the steps: open the link in Homestead or paste it into Import app, edit the
+  imported app with your AI, then publish it from Homestead, which updates the
+  same live app.
+
+The app link's egg URL is
+`<site>/<owner>/<manifest id>/egg`. Following the same visibility rule as the
+app page, a public or link app's egg downloads for anyone; a private or hidden
+app's egg downloads only for its owner or with the signed access token shown on
+that app page. Unknown or invisible apps are 404. A successful download is an
+`.egg` file named `<manifest id>.egg`, containing `manifest.json` (with the
+published manifest id, name, and card) and the stored `app/` files. It carries
+no saved state, grants, claps, or other top-level `data/` files.
+
+The import on either surface keeps the downloaded egg's manifest id as the
+app's published id while giving the local app its own fresh folder id. Exporting
+that local app writes the published id into the egg's `manifest.json`, so
+republishing updates the same live app URL. Importing an egg with no manifest
+id keeps the local id as the published id.
+
+The OS-level protocol handoff cannot be automated in the desktop test harness.
+Tests assert the handoff link, the Homestead link parser, and the Homestead
+import from a link.

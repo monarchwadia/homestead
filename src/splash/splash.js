@@ -585,16 +585,62 @@ function openNewApp() {
 }
 // d~end(+splash_new_app)
 
-// d~start(+splash_import, :splash.launch_menu)
+// d~start(+splash_import, :splash.launch_menu, :manage-apps.edit_app)
 function openImport() {
-  window.homestead
-    .importApp()
-    .then(async (result) => {
-      if (result?.canceled) return;
-      await render();
-      toast(`Imported ${result.app.name}`);
-    })
-    .catch((caught) => toast(caught?.message || "Could not import."));
+  openSheet("Import app", (sheet, close) => {
+    const note = el("p", { textContent: "Choose an .egg file, or paste an app link from the site." });
+    const choose = el("button", { className: "primary", type: "button", textContent: "Choose .egg file" });
+    const link = el("input", {
+      id: "import-link",
+      type: "url",
+      placeholder: "https://geekandrobot.com/you/app/egg",
+      autocomplete: "off",
+      spellcheck: false,
+    });
+    const label = el("label", { textContent: "App link" });
+    label.append(link);
+    const error = el("p", { className: "error" });
+    const importLink = el("button", { type: "button", textContent: "Import from link" });
+    const cancel = el("button", { type: "button", textContent: "Cancel" });
+
+    choose.addEventListener("click", async () => {
+      choose.disabled = true;
+      error.textContent = "";
+      try {
+        const result = await window.homestead.importApp();
+        if (result?.canceled) {
+          choose.disabled = false;
+          return;
+        }
+        close();
+        await render();
+        toast(`Imported ${result.app.name}`);
+      } catch (caught) {
+        error.textContent = ipcErrorMessage(caught, "Could not import that app.");
+        choose.disabled = false;
+      }
+    });
+    const runImportLink = async () => {
+      importLink.disabled = true;
+      error.textContent = "Importing…";
+      try {
+        const result = await window.homestead.importAppUrl(link.value);
+        close();
+        await render();
+        toast(`Imported ${result.name}`);
+      } catch (caught) {
+        error.textContent = ipcErrorMessage(caught, "Could not import that app.");
+        importLink.disabled = false;
+      }
+    };
+    importLink.addEventListener("click", runImportLink);
+    link.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !importLink.disabled) importLink.click();
+    });
+    cancel.addEventListener("click", close);
+    sheet.append(note, choose, label, error, el("div", { className: "row" }, [importLink, cancel]));
+    setTimeout(() => link.focus(), 0);
+  });
 }
 // d~end(+splash_import)
 

@@ -9,9 +9,11 @@ never empty and there is no separate empty state. The system cards are fixed;
 they cannot be edited.
 
 Selecting an application card opens that application's window. Selecting New app
-asks for a name and creates an application. Selecting Import app asks for an
-`.egg` file and creates a new application from it, then reports success, or the
-reason it failed. The tray shows the app's version under the title. Each
+asks for a name and creates an application. Selecting Import app opens an import
+sheet with Choose .egg file and an app link field. Choosing a file or pasting an
+app link from the configured site creates a new application from the egg, then
+reports success, or the reason it failed; an import from a link follows
+[edit_app](../../manage-apps/manage-apps.drift.md#edit_app). The tray shows the app's version under the title. Each
 application card has one visible `⋯` button at its top-right, labelled "More
 actions". It opens a menu of labelled items: Permissions, Edit card, Publish to
 site, Export .egg, and Archive. Choosing an item closes the menu and runs that

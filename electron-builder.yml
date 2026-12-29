@@ -31,6 +31,11 @@ fileAssociations:
     role: Editor
     icon: src/assets/icon.png
 
+protocols:
+  - name: Homestead App Link
+    schemes:
+      - homestead
+
 # Unsigned for now. Do not look for signing identities.
 mac:
   identity: null

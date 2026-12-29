@@ -156,7 +156,17 @@ export function exportApp(root: string, id: string): Buffer {
   if (!isSafeId(id)) throw new Error("Unknown application.");
   const base = path.join(root, id);
   if (!fs.existsSync(path.join(base, "manifest.json"))) throw new Error("Unknown application.");
-  return packArchive(readTree(base));
+  const entries = readTree(base);
+  const manifestEntry = entries.find((entry) => entry.path === "manifest.json");
+  if (manifestEntry) {
+    const manifest = JSON.parse(manifestEntry.data.toString("utf-8")) as Record<string, unknown>;
+    if (typeof manifest.publishedId === "string" && /^[a-z0-9][a-z0-9-]{0,47}$/.test(manifest.publishedId)) {
+      manifest.id = manifest.publishedId;
+    }
+    delete manifest.publishedId;
+    manifestEntry.data = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
+  }
+  return packArchive(entries);
 }
 // d~end(+app_export_host)
 
@@ -190,7 +200,7 @@ export function importApp(root: string, buffer: Buffer): ImportedApp {
   const manifestEntry = entries.find((entry) => entry.path === "manifest.json" && entry.type === "file");
   if (!manifestEntry) throw new Error("That egg has no manifest.json.");
 
-  let manifest: { name?: unknown; card?: unknown };
+  let manifest: { id?: unknown; name?: unknown; card?: unknown };
   try {
     manifest = JSON.parse(manifestEntry.data.toString("utf-8"));
   } catch {
@@ -214,6 +224,7 @@ export function importApp(root: string, buffer: Buffer): ImportedApp {
   }
 
   const name = manifest.name.trim();
+  const publishedId = typeof manifest.id === "string" && /^[a-z0-9][a-z0-9-]{0,47}$/.test(manifest.id) ? manifest.id : undefined;
   const id = uniqueId(root, slugify(name));
   const base = path.join(root, id);
   fs.mkdirSync(base, { recursive: true });
@@ -238,8 +249,9 @@ export function importApp(root: string, buffer: Buffer): ImportedApp {
     // An unreadable contract stays as it is; the app opens broken :-).
   }
 
-  const record: ImportedApp = { id, name, createdAt: new Date().toISOString() };
+  const record: ImportedApp & { publishedId?: string } = { id, name, createdAt: new Date().toISOString() };
   if (card !== undefined) record.card = card;
+  if (publishedId !== undefined) record.publishedId = publishedId;
   fs.writeFileSync(path.join(base, "manifest.json"), `${JSON.stringify(record, null, 2)}\n`);
   return record;
 }
