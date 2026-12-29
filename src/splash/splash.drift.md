@@ -34,9 +34,22 @@ page in the human's browser.
 ## publish_sheet
 
 Publish to site in an app card's menu publishes that app to the site. When
-signed in, it opens a sheet naming the account it publishes as and a Publish
-button; on success it closes, copies the app's URL, and reports it. When signed
-out, it opens the sign-in sheet instead and publishes nothing.
+signed in, it opens a sheet naming the account it publishes as, and asks the site
+whether this account already published the app.
+
+For a first publish the sheet offers the website's visibility choices, Public,
+Private link, and Private only, defaulting to Public, with the website's publish
+notice and a Publish button. For an app already published, the sheet is titled
+Update, names the current visibility as text because an update keeps it, says it
+replaces the live version, and has an Update button. On success the sheet closes,
+copies the app's URL, and reports it. While checking the status, the button is
+disabled. If the check fails, the button remains disabled and the sheet tells
+the human how to try again.
+
+When signed out, it opens the sign-in sheet instead and publishes nothing. When
+the sign-in has expired, it opens the sign-in sheet with that reason, and the
+header shows Sign in. Sign-in and publish failures show the reason alone,
+without Electron's wrapper text.
 
 ## card_editor
 

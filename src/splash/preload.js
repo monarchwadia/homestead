@@ -8,7 +8,10 @@ contextBridge.exposeInMainWorld("homestead", {
   setAppCard: (id, patch) => ipcRenderer.invoke("homestead:set-app-card", id, patch),
   archiveApp: (id, archived) => ipcRenderer.invoke("homestead:archive-app", id, archived),
   exportApp: (id) => ipcRenderer.invoke("homestead:export-app", id),
-  publishApp: (id) => ipcRenderer.invoke("homestead:publish-app", id),
+  // d~start(+publish_preload, :splash.publish_sheet)
+  publishStatus: (id) => ipcRenderer.invoke("homestead:publish-status", id),
+  publishApp: (id, visibility) => ipcRenderer.invoke("homestead:publish-app", id, visibility),
+  // d~end(+publish_preload)
   signIn: (username, password) => ipcRenderer.invoke("homestead:sign-in", username, password),
   signOut: () => ipcRenderer.invoke("homestead:sign-out"),
   openSignup: () => ipcRenderer.invoke("homestead:open-signup"),

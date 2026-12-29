@@ -42,6 +42,8 @@ test("tray: an app card's More actions menu opens its labelled actions", { timeo
     assert.equal(result.publishOpens, "Publish · Alpha");
     assert.equal(result.publishFields, 0);
     assert.match(String(result.publishNamesAccount), /alice/);
+    assert.equal(result.publishOffline, "Could not reach the site. Check your connection and try again.");
+    assert.equal(result.publishOfflineDisabled, true);
     assert.deepEqual(result.archiveRemoves, ["Alpha"]);
     assert.equal(result.exportItemPresent, true);
   } finally {

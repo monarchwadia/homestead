@@ -68,9 +68,16 @@ rejects, or a site Homestead cannot reach leaves any saved account unchanged and
 reports a plain reason. The site address is HTTPS, or local HTTP for
 development.
 
-Publishing an app reuses the saved session token, so the human does not sign in
-again. With no account signed in, publishing is refused and asks the human to
-sign in.
+Checking an app's published status and publishing reuse the saved session
+token. Only the tray can call these operations. With no account signed in,
+Homestead refuses the operation and asks the human to sign in. A site 401 clears
+that session and tells the human to sign in again, unless a newer session has
+replaced it; then the newer session stays and the human is asked to try again.
+
+Homestead checks published status in the signed-in owner's app list, matching
+the canonical address by account and manifest ID, not the display name. A
+publish must name a [visibility](./src/server/server.drift.md#visibility).
+Homestead rejects an invalid visibility before it contacts the site.
 
 Signing out forgets the account: Homestead clears it from memory and removes
 `account.json`, so Homestead is signed out again after a restart.

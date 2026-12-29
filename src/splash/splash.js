@@ -41,9 +41,14 @@ async function renderAccount() {
   accountButton.hidden = false;
   accountButton.textContent = account ? account.username : "Sign in";
   accountButton.title = account ? `Signed in as ${account.username}` : "Sign in to geekandrobot";
+  return account;
 }
 
-function openSignIn() {
+function ipcErrorMessage(error, fallback) {
+  return error?.message?.replace(/^Error invoking remote method '[^']+': Error: /, "") || fallback;
+}
+
+function openSignIn(reason = "") {
   openSheet("Sign in", (sheet, close) => {
     const user = el("input", { type: "text", placeholder: "username", autocomplete: "username", spellcheck: false });
     const userLabel = el("label", { textContent: "Site username" });
@@ -51,7 +56,7 @@ function openSignIn() {
     const pass = el("input", { type: "password", placeholder: "password", autocomplete: "current-password" });
     const passLabel = el("label", { textContent: "Site password" });
     passLabel.append(pass);
-    const error = el("p", { className: "error" });
+    const error = el("p", { className: "error", textContent: reason });
     const signIn = el("button", { className: "primary", type: "button", textContent: "Sign in" });
     signIn.addEventListener("click", async () => {
       signIn.disabled = true;
@@ -61,7 +66,7 @@ function openSignIn() {
         close();
         await renderAccount();
       } catch (caught) {
-        error.textContent = caught?.message || "Could not sign in.";
+        error.textContent = ipcErrorMessage(caught, "Could not sign in.");
         signIn.disabled = false;
       }
     });
@@ -295,6 +300,12 @@ function applyPermissions(node, rows) {
 // d~end(+splash_capability_tags)
 
 // d~start(+splash_publish_sheet, :splash.publish_sheet)
+const VISIBILITY_LABELS = {
+  public: "Public — listed on geekandrobot",
+  link: "Private link — anyone with the link",
+  private: "Private only — only you",
+};
+
 async function openPublish(id, name) {
   const account = await window.homestead.account();
   if (!account) {
@@ -302,25 +313,63 @@ async function openPublish(id, name) {
     return;
   }
   openSheet(`Publish · ${name}`, (sheet, close) => {
-    const note = el("p", { textContent: `Publishes to geekandrobot.com as ${account.username}. Existing published copies update in place.` });
+    const note = el("p", { textContent: `Publishes to geekandrobot.com as ${account.username}.` });
+    const details = el("div");
     const error = el("p", { className: "error" });
-    const publish = el("button", { className: "primary", type: "button", textContent: "Publish" });
-    publish.addEventListener("click", async () => {
-      publish.disabled = true;
-      error.textContent = "Publishing…";
-      try {
-        const result = await window.homestead.publishApp(id);
-        await window.homestead.copy(result.url);
-        close();
-        toast(`Published and link copied: ${result.url}`);
-      } catch (caught) {
-        error.textContent = caught?.message || "Could not publish.";
-        publish.disabled = false;
-      }
-    });
+    const status = el("p", { role: "status", textContent: "Checking publish status…" });
+    const publish = el("button", { className: "primary", type: "button", textContent: "Publish", disabled: true });
     const cancel = el("button", { type: "button", textContent: "Cancel" });
     cancel.addEventListener("click", close);
-    sheet.append(note, error, el("div", { className: "row" }, [cancel, publish]));
+    sheet.append(note, details, status, error, el("div", { className: "row" }, [cancel, publish]));
+
+    const isOpen = () => dialog.open && sheet.isConnected;
+    async function showFailure(caught, fallback) {
+      const message = ipcErrorMessage(caught, fallback);
+      if (message === "Your sign-in expired. Sign in again to continue.") {
+        const current = await renderAccount();
+        if (!current && isOpen()) {
+          close();
+          openSignIn(message);
+          return;
+        }
+      }
+      if (isOpen()) error.textContent = message;
+    }
+
+    window.homestead.publishStatus(id).then((visibility) => {
+      if (!isOpen()) return;
+      status.hidden = true;
+      let select;
+      if (visibility) {
+        sheet.querySelector("h2").textContent = `Update · ${name}`;
+        details.append(el("p", { textContent: `Visibility: ${VISIBILITY_LABELS[visibility]}. Replaces the live version.` }));
+        publish.textContent = "Update";
+      } else {
+        select = el("select", {}, Object.entries(VISIBILITY_LABELS).map(([value, textContent]) => el("option", { value, textContent })));
+        const label = el("label", { textContent: "Visibility" }, [select]);
+        details.append(label, el("p", { textContent: "Be kind. Do not publish spam, malware, or apps that collect data about visitors." }));
+      }
+      publish.disabled = false;
+      publish.addEventListener("click", async () => {
+        publish.disabled = true;
+        error.textContent = "";
+        status.textContent = visibility ? "Updating…" : "Publishing…";
+        status.hidden = false;
+        try {
+          const result = await window.homestead.publishApp(id, visibility ?? select.value);
+          await window.homestead.copy(result.url);
+          if (isOpen()) close();
+          toast(`Published and link copied: ${result.url}`);
+        } catch (caught) {
+          status.hidden = true;
+          await showFailure(caught, "Could not publish. Try again.");
+          publish.disabled = false;
+        }
+      });
+    }).catch((caught) => {
+      status.hidden = true;
+      return showFailure(caught, "Could not check publish status. Close this sheet and try again.");
+    });
   });
 }
 // d~end(+splash_publish_sheet)

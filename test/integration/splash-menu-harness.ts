@@ -15,6 +15,8 @@ const testRoot = process.env.HOMESTEAD_TEST_DIR || fs.mkdtempSync(path.join(os.t
 const userData = path.join(testRoot, "userdata");
 fs.mkdirSync(userData, { recursive: true });
 app.setPath("userData", userData);
+// Nothing listens here: the menu test must never call the real site.
+process.env.HOMESTEAD_SITE_URL = "http://127.0.0.1:1";
 fs.writeFileSync(
   path.join(userData, "account.json"),
   `${JSON.stringify({ username: "alice", token: "token-alice" })}\n`,
@@ -96,6 +98,8 @@ async function main() {
   out.publishOpens = await js('document.querySelector("#dialog h2")?.textContent ?? ""');
   out.publishFields = await js('document.querySelectorAll("#dialog input").length');
   out.publishNamesAccount = await js('document.querySelector("#dialog p")?.textContent ?? ""');
+  out.publishOffline = await waitFor("the unreachable-site reason", () => js('document.querySelector("#dialog .error")?.textContent ?? ""'));
+  out.publishOfflineDisabled = await js('document.querySelector("#dialog button.primary").disabled');
   await js('Array.from(document.querySelectorAll("#dialog button")).find((b) => b.textContent === "Cancel").click(); true');
 
   await clickMenu("Beta");

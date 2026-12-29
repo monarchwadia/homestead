@@ -37,13 +37,23 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
       headerAfterSignOut?: string;
       fileGone?: boolean;
       afterSignOutRestart?: string | null;
+      firstPublishTitle?: string;
+      visibilityOptions?: string[];
+      visibilityDefault?: string;
+      firstPublishText?: string;
+      remoteVisibility?: string[];
+      updateText?: string;
+      updateHasChoice?: boolean;
+      expiredHeaderBefore?: string;
+      expiredReason?: string;
+      expiredHeaderAfter?: string;
     };
     assert.equal(result.error, undefined);
     assert.equal(result.startsSignedOut, "Sign in");
     assert.equal(result.signedOutPublishTitle, "Sign in");
     assert.equal(result.sheetTitle, "Sign in");
     assert.match(String(result.signupUrl), /\/signin$/);
-    assert.match(String(result.wrongError), /Could not sign in/);
+    assert.equal(result.wrongError, "Could not sign in. Check your username and password.");
     assert.equal(result.stillSignedOut, "Sign in");
     assert.equal(result.headerAfter, "alice");
     assert.equal(result.sheetClosed, true);
@@ -53,6 +63,18 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
     assert.equal(result.headerAfterSignOut, "Sign in");
     assert.equal(result.fileGone, true);
     assert.equal(result.afterSignOutRestart, null);
+    assert.equal(result.firstPublishTitle, "Publish · Alpha");
+    assert.deepEqual(result.visibilityOptions, ["public", "link", "private"]);
+    assert.equal(result.visibilityDefault, "public");
+    assert.match(String(result.firstPublishText), /as alice/);
+    assert.match(String(result.firstPublishText), /Do not publish spam, malware, or apps that collect data about visitors/);
+    assert.deepEqual(result.remoteVisibility, ["link"]);
+    assert.match(String(result.updateText), /Private link/);
+    assert.match(String(result.updateText), /[Rr]eplaces the live version/);
+    assert.equal(result.updateHasChoice, false);
+    assert.equal(result.expiredHeaderBefore, "alice");
+    assert.equal(result.expiredReason, "Your sign-in expired. Sign in again to continue.");
+    assert.equal(result.expiredHeaderAfter, "Sign in");
   } finally {
     fs.rmSync(testRoot, { recursive: true, force: true });
   }

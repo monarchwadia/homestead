@@ -8,8 +8,9 @@ each application. New app asks for a name; Import app creates a new application
 from an `.egg` file. An application card shows tags for the capabilities it
 declares (a filled dot means allowed), opens that application, and offers edit,
 publish, export, archive, and Permissions. Publish uses the saved geekandrobot
-sign-in and updates the existing published copy in place when there is one;
-otherwise it creates a new URL. Signed out, Publish opens the sign-in sheet.
+sign-in. The first publish offers Public, Private link, and Private only.
+Update replaces the live version at the same URL and keeps its visibility.
+Publish opens the sign-in sheet if signed out or the sign-in has expired.
 Import also handles an `.egg` opened from
 the operating system. Archives lists archived apps and restores
 them. Connect helper shows the MCP endpoint and its port. The header shows the

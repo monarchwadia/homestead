@@ -267,7 +267,9 @@ dialog::backdrop {
   color: var(--muted);
 }
 
-.sheet input {
+/* d~start(+publish_visibility_style, :splash.publish_sheet) */
+.sheet input,
+.sheet select {
   width: 100%;
   box-sizing: border-box;
   margin-top: 0.25rem;
@@ -278,6 +280,7 @@ dialog::backdrop {
   color: var(--ink);
   font: inherit;
 }
+/* d~end(+publish_visibility_style) */
 
 .sheet .instructions {
   width: 100%;

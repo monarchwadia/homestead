@@ -135,7 +135,12 @@ export class Homestead {
     ipcMain.handle("homestead:export-app", (event, id: string) =>
       this.exportApp(BrowserWindow.fromWebContents(event.sender), id),
     );
-    ipcMain.handle("homestead:publish-app", (event, id: string) => this.publishApp(event.sender, id));
+    // d~start(+publish_ipc, :main.account_session)
+    ipcMain.handle("homestead:publish-status", (event, id: unknown) => this.publishStatus(event.sender, id));
+    ipcMain.handle("homestead:publish-app", (event, id: unknown, visibility: unknown) =>
+      this.publishApp(event.sender, id, visibility),
+    );
+    // d~end(+publish_ipc)
     ipcMain.handle("homestead:import-app", (event) => this.importApp(BrowserWindow.fromWebContents(event.sender)));
     ipcMain.handle("homestead:archive-app", (_event, id: string, archived: boolean) => this.archiveApp(id, archived));
     ipcMain.handle("homestead:sign-in", (event, username: unknown, password: unknown) =>
@@ -571,9 +576,13 @@ export class Homestead {
 
   signOut(sender: WebContents): { username: null } {
     if (!this.isLauncher(sender)) throw new Error("Only Homestead can sign out.");
+    this.forgetAccount();
+    return { username: null };
+  }
+
+  private forgetAccount(): void {
     this.account = null;
     clearAccount(this.accountFile());
-    return { username: null };
   }
   // d~end(+account_session_host)
 
@@ -587,16 +596,38 @@ export class Homestead {
   // d~end(+account_signup_link)
 
   // d~start(+publish_app_host, :server.publish, :main.account_session)
-  async publishApp(sender: WebContents, id: string): Promise<{ url: string }> {
+  async publishStatus(sender: WebContents, id: unknown): Promise<"public" | "link" | "private" | null> {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can check publish status.");
+    const record = typeof id === "string" ? storeGetApp(id) : null;
+    if (!record) throw new Error("Unknown application.");
+    const account = this.account;
+    if (!account) throw new Error("Sign in to publish.");
+    const response = await this.requestForPublish(account, "/api/apps");
+    if (!response.ok) throw new Error(`Could not check publish status (${response.status}). Close this sheet and try again.`);
+    const address = `/${account.username}/${record.id}`;
+    const apps = (await response.json()) as Array<{ url: string; visibility: unknown }>;
+    const entry = apps.find((app) => new URL(app.url).pathname === address);
+    if (!entry) return null;
+    const { visibility } = entry;
+    if (visibility !== "public" && visibility !== "link" && visibility !== "private") {
+      throw new Error("Could not read the app's visibility. Close this sheet and try again.");
+    }
+    return visibility;
+  }
+
+  async publishApp(sender: WebContents, id: unknown, visibility: unknown): Promise<{ url: string }> {
     if (!this.isLauncher(sender)) throw new Error("Only Homestead can publish an application.");
     if (typeof id !== "string" || !storeGetApp(id)) throw new Error("Unknown application.");
-    if (!this.account) throw new Error("Sign in to publish.");
+    if (visibility !== "public" && visibility !== "link" && visibility !== "private") {
+      throw new Error("Visibility must be public, link, or private.");
+    }
+    const account = this.account;
+    if (!account) throw new Error("Sign in to publish.");
     const egg = storeExportApp(rootDir(), id);
-    const auth = { Authorization: `Bearer ${this.account.token}` };
-    const post = await fetch(`${siteBaseUrl()}/api/apps`, {
+    const post = await this.requestForPublish(account, `/api/apps?visibility=${visibility}`, {
       method: "POST",
-      headers: { ...auth, "content-type": "application/octet-stream" },
       body: egg,
+      headers: { "content-type": "application/octet-stream" },
     });
     if (!post.ok) {
       const data = (await post.json().catch(() => ({}))) as { error?: string };
@@ -604,6 +635,25 @@ export class Homestead {
     }
     const result = (await post.json()) as { url: string };
     return { url: result.url };
+  }
+
+  private async requestForPublish(account: Account, path: string, init?: RequestInit): Promise<Response> {
+    const headers = new Headers(init?.headers);
+    headers.set("Authorization", `Bearer ${account.token}`);
+    let response: Response;
+    try {
+      response = await fetch(`${siteBaseUrl()}${path}`, { ...init, headers });
+    } catch {
+      throw new Error("Could not reach the site. Check your connection and try again.");
+    }
+    if (response.status === 401) {
+      if (this.account === account) {
+        this.forgetAccount();
+        throw new Error("Your sign-in expired. Sign in again to continue.");
+      }
+      throw new Error("Another account signed in while this request ran. Try again.");
+    }
+    return response;
   }
   // d~end(+publish_app_host)
 
