@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld("homestead", {
   publishApp: (id) => ipcRenderer.invoke("homestead:publish-app", id),
   signIn: (username, password) => ipcRenderer.invoke("homestead:sign-in", username, password),
   signOut: () => ipcRenderer.invoke("homestead:sign-out"),
+  openSignup: () => ipcRenderer.invoke("homestead:open-signup"),
   account: () => ipcRenderer.invoke("homestead:account"),
   importApp: () => ipcRenderer.invoke("homestead:import-app"),
   onAppsChanged: (handler) => {

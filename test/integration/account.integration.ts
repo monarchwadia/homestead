@@ -26,6 +26,7 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
       startsSignedOut?: string;
       signedOutPublishTitle?: string;
       sheetTitle?: string;
+      signupUrl?: string;
       wrongError?: string;
       stillSignedOut?: string;
       headerAfter?: string;
@@ -41,6 +42,7 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
     assert.equal(result.startsSignedOut, "Sign in");
     assert.equal(result.signedOutPublishTitle, "Sign in");
     assert.equal(result.sheetTitle, "Sign in");
+    assert.match(String(result.signupUrl), /\/signin$/);
     assert.match(String(result.wrongError), /Could not sign in/);
     assert.equal(result.stillSignedOut, "Sign in");
     assert.equal(result.headerAfter, "alice");

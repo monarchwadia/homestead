@@ -67,7 +67,9 @@ function openSignIn() {
     });
     const cancel = el("button", { type: "button", textContent: "Cancel" });
     cancel.addEventListener("click", close);
-    sheet.append(userLabel, passLabel, error, el("div", { className: "row" }, [cancel, signIn]));
+    const createAccount = el("button", { type: "button", textContent: "Create an account" });
+    createAccount.addEventListener("click", () => window.homestead.openSignup());
+    sheet.append(userLabel, passLabel, error, el("div", { className: "row" }, [cancel, signIn]), createAccount);
     setTimeout(() => user.focus(), 0);
   });
 }

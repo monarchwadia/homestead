@@ -1,5 +1,5 @@
 // Integration harness for signing in to a geekandrobot account from the tray.
-import { app, protocol } from "electron";
+import { app, protocol, shell } from "electron";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -17,6 +17,12 @@ const testRoot = process.env.HOMESTEAD_TEST_DIR || fs.mkdtempSync(path.join(os.t
 const userData = path.join(testRoot, "userdata");
 fs.mkdirSync(userData, { recursive: true });
 app.setPath("userData", userData);
+
+const opened: string[] = [];
+(shell as { openExternal: (url: string) => Promise<void> }).openExternal = (url) => {
+  opened.push(url);
+  return Promise.resolve();
+};
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -78,6 +84,9 @@ app.whenReady().then(async () => {
     await js('document.getElementById("account-button").click(); true');
     await waitFor("the sign-in sheet", () => js('document.getElementById("dialog").open === true'));
     out.sheetTitle = await js('document.querySelector("#dialog h2")?.textContent ?? ""');
+    await js('Array.from(document.querySelectorAll("#dialog button")).find((b) => b.textContent === "Create an account").click(); true');
+    await waitFor("the create-account link", async () => opened.length > 0);
+    out.signupUrl = opened[0] ?? "";
 
     await js(`(() => {
       const inputs = document.querySelectorAll("#dialog input");

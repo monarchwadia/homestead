@@ -6,6 +6,7 @@ import {
   dialog,
   ipcMain,
   session as electronSession,
+  shell,
 } from "electron";
 import type { OpenDialogOptions, Session, WebContents } from "electron";
 import fs from "node:fs";
@@ -141,6 +142,7 @@ export class Homestead {
       this.signIn(event.sender, username, password),
     );
     ipcMain.handle("homestead:sign-out", (event) => this.signOut(event.sender));
+    ipcMain.handle("homestead:open-signup", (event) => this.openSignUpPage(event.sender));
     ipcMain.handle("homestead:account", () => this.accountInfo());
     ipcMain.handle("homestead:open-app", (_event, id: string) => this.openApp(id));
     ipcMain.handle("homestead:request-capability", (event, name: unknown) =>
@@ -574,6 +576,15 @@ export class Homestead {
     return { username: null };
   }
   // d~end(+account_session_host)
+
+  // d~start(+account_signup_link, :splash.account_control)
+  async openSignUpPage(sender: WebContents): Promise<{ url: string }> {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can open the account page.");
+    const url = `${siteBaseUrl()}/signin`;
+    await shell.openExternal(url);
+    return { url };
+  }
+  // d~end(+account_signup_link)
 
   // d~start(+publish_app_host, :server.publish, :main.account_session)
   async publishApp(sender: WebContents, id: string): Promise<{ url: string }> {
