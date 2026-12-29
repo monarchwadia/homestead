@@ -208,6 +208,31 @@ test("publish requires a session, strips data, and serves the app on its origin"
 });
 // d~end(+server_publish_test)
 
+// d~start(+server_signout_test, :server.accounts, :server.site_chrome)
+test("signing out clears the session cookie and the header offers it", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
+  const { server, port } = await start(dir);
+  try {
+    const site = "geekandrobot.localhost";
+    const signup = await call(port, site, "POST", "/api/signup", JSON.stringify({ username: "alice", password: "password123" }), { "content-type": "application/json" });
+    const cookie = String(signup.headers["set-cookie"] ?? "").split(";")[0];
+    const signedIn = await call(port, site, "GET", "/", undefined, { cookie });
+    assert.equal(signedIn.status, 200);
+    assert.match(signedIn.body.toString(), /action="\/signout"/);
+    assert.match(signedIn.body.toString(), /Sign out/);
+    assert.doesNotMatch((await call(port, site, "GET", "/")).body.toString(), /Sign out/);
+    const signout = await call(port, site, "POST", "/signout", undefined, { cookie });
+    assert.equal(signout.status, 303);
+    assert.equal(signout.headers.location, "/");
+    assert.match(String(signout.headers["set-cookie"]), /sid=;/);
+    assert.match(String(signout.headers["set-cookie"]), /Max-Age=0/);
+  } finally {
+    await closeServer(server);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+// d~end(+server_signout_test)
+
 // d~start(+server_site_test, :server.site_chrome, :server.signin, :server.homepage, :server.serving, :server.posts, :server.make, :server.makers)
 test("home is an arcade first with a shared header, blog below, and friendly missing pages", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));

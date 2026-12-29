@@ -87,6 +87,18 @@ dialog h2 { margin: 0 0 1rem; font-size: 1.1rem; }
 
 .site-nav { margin-left: auto; font-size: .9rem; color: var(--muted); }
 .site-nav a { color: var(--accent); text-decoration: none; }
+form.signout { display: inline; }
+form.signout button {
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--accent);
+  font: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+form.signout button:hover { border: none; text-decoration: underline; }
 .blog { display: grid; gap: 1.25rem; }
 .post { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
 .post h2 { margin: 0 0 .2rem; font-size: 1.2rem; }

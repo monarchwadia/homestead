@@ -13,7 +13,9 @@ username and password and rejects a wrong one. A JWT is signed with HMAC-SHA256
 and the server rejects an invalid, expired, or tampered token. The signup form
 says usernames are public and a lost password cannot be reset, and shows: Be
 kind, and do not publish spam, malware, or apps that collect data about
-visitors.
+visitors. A signed-in visitor signs out with `POST /signout`, which clears the
+session cookie and answers a 303 redirect to `/`. The token itself stays valid
+until it expires; signing out only forgets it in the browser.
 
 ## publish
 
@@ -166,7 +168,9 @@ Every site page declares a viewport so a phone lays the site out at device
 width. Every site page except a game page shares one header: a brand link to
 `/` with the site icon, and navigation to the pages that exist. The navigation
 holds Arcade (`/`), Blog (`/posts`), Put your app here (`/make`), and either Sign
-in (`/signin`) when signed out or the signed-in username linked to `/make`.
+in (`/signin`) when signed out or the signed-in username linked to `/make` with
+a Sign out control when signed in. The Sign out control posts to `/signout` and
+works without scripts, so it works on every page that has the header.
 
 ## signin
 

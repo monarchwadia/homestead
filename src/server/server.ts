@@ -412,7 +412,8 @@ function verifyConnectToken(token: string, secret: string, id: string): string[]
 }
 
 // d~start(+server_serving, :server.serving,
-// d~      :server.homepage)
+// d~      :server.homepage,
+// d~      :server.accounts)
 export function createServer(options: ServerOptions): http.Server {
   const { dataDir, siteHost, appDomain, secret } = options;
   const secure = options.secureCookies === true;
@@ -551,6 +552,14 @@ export function createServer(options: ServerOptions): http.Server {
 
       const cookieHeader = (token: string) =>
         `sid=${token}; HttpOnly; SameSite=Lax; Path=/${secure ? "; Secure" : ""}`;
+      const clearCookieHeader = () =>
+        `sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}`;
+
+      if (method === "POST" && url.pathname === "/signout") {
+        res.writeHead(303, { Location: "/", "Set-Cookie": clearCookieHeader() });
+        res.end();
+        return;
+      }
 
       if (method === "GET" && url.pathname === "/api/explore") {
         const list = store.listApps();

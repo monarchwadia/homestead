@@ -10,7 +10,7 @@ export function escapeHtml(text: string): string {
 /** The header shared by every site page except a game page. */
 export function siteHeader(user: { username: string } | null): string {
   const account = user
-    ? `<a class="who" href="/make">${escapeHtml(user.username)}</a>`
+    ? `<a class="who" href="/make">${escapeHtml(user.username)}</a> <form class="signout" method="post" action="/signout"><button type="submit">Sign out</button></form>`
     : `<a href="/signin">Sign in</a>`;
   return `<header class="tray-head site-head">
   <a class="brand" href="/"><img class="mark" src="/icon.png" alt="" aria-hidden="true" /><span class="brand-name">geekandrobot</span></a>
