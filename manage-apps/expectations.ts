@@ -12,7 +12,14 @@ export const EDIT_APP_ACTION = "Edit this app";
 export const EDIT_APP_TITLE = "Edit this app";
 export const OPEN_IN_HOMESTEAD_ACTION = "Open in Homestead";
 export const DOWNLOAD_EGG_ACTION = "Download .egg";
-export const DOWNLOAD_HOMESTEAD_ACTION = "Download Homestead";
+export const DOWNLOAD_HOMESTEAD_ACTIONS = {
+  windows: "Download for Windows",
+  mac: "Download for macOS",
+  linux: "Download for Linux",
+} as const;
+export const EDIT_APP_STEPS = ["Get Homestead", "Open this app in Homestead", "Edit it with your AI", "Publish it"];
+export const PUBLISH_UPDATES_APP = "This updates the live app at the same address.";
+export const PUBLISH_MAKES_COPY = "This publishes your own copy under your name. The app on this page does not change.";
 export const COPY_APP_LINK_ACTION = "Copy link";
 export const PERMISSION_RESET = "Reset";
 export const PERMISSION_ON = "Allowed";

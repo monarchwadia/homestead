@@ -8,8 +8,9 @@ import {
   COPY_APP_LINK_ACTION,
   COPY_LINK_SUCCESS,
   DOWNLOAD_EGG_ACTION,
-  DOWNLOAD_HOMESTEAD_ACTION,
+  DOWNLOAD_HOMESTEAD_ACTIONS,
   EDIT_APP_ACTION,
+  EDIT_APP_STEPS,
   EDIT_APP_TITLE,
   OPEN_IN_HOMESTEAD_ACTION,
   OWN_APP_ACTIONS,
@@ -67,18 +68,22 @@ test("server: a published app saves on the homepage and resolves permissions", {
       permissionActionsReset?: string[];
       permissionGranted?: boolean;
       appPermissionSheet?: boolean;
+      permissionInMenu?: boolean;
+      noProgressPromptInitially?: boolean;
       publishedAppUrl?: string;
       editActionText?: string;
       editCopyAction?: string;
       editOpenAction?: string;
       editDownloadAction?: string;
-      editHomesteadAction?: string;
+      editPlatformActions?: string[];
+      editSteps?: string[];
+      editInstallHelp?: string[];
+      editFitsNarrow?: boolean;
       editHref?: string;
       editTitle?: string;
       editUrl?: string;
       editOpenHref?: string;
       editDownloadHref?: string;
-      editHomesteadHref?: string;
       editCopied?: string;
       editCopyLabel?: string;
       editDialogClosed?: boolean;
@@ -167,18 +172,22 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.deepEqual(result.permissionActionsAfter, [PERMISSION_RESET, PERMISSION_ON]);
     assert.deepEqual(result.permissionActionsReset, [PERMISSION_RESET, PERMISSION_OFF]);
     assert.equal(result.appPermissionSheet, true);
+    assert.equal(result.permissionInMenu, true);
+    assert.equal(result.noProgressPromptInitially, true);
     assert.equal(result.editActionText, EDIT_APP_ACTION);
     assert.equal(result.editCopyAction, COPY_APP_LINK_ACTION);
     assert.equal(result.editOpenAction, OPEN_IN_HOMESTEAD_ACTION);
     assert.equal(result.editDownloadAction, DOWNLOAD_EGG_ACTION);
-    assert.equal(result.editHomesteadAction, DOWNLOAD_HOMESTEAD_ACTION);
+    assert.deepEqual(result.editPlatformActions, Object.values(DOWNLOAD_HOMESTEAD_ACTIONS));
+    assert.deepEqual(result.editSteps, EDIT_APP_STEPS);
+    assert.deepEqual(result.editInstallHelp, ["Windows", "macOS (Apple Silicon)", "Linux"]);
+    assert.equal(result.editFitsNarrow, true);
     const eggUrl = `${result.publishedAppUrl}/egg`;
     assert.equal(result.editUrl, eggUrl);
-    assert.equal(result.editHref, `homestead://import?url=${encodeURIComponent(eggUrl)}`);
+    assert.equal(result.editHref, "");
     assert.equal(result.editTitle, EDIT_APP_TITLE);
-    assert.equal(result.editOpenHref, result.editHref);
+    assert.equal(result.editOpenHref, `homestead://import?url=${encodeURIComponent(eggUrl)}`);
     assert.equal(result.editDownloadHref, eggUrl);
-    assert.equal(result.editHomesteadHref, "/make#download");
     assert.equal(result.editCopied, eggUrl);
     assert.equal(result.editCopyLabel, "Copied!");
     assert.equal(result.editDialogClosed, true);

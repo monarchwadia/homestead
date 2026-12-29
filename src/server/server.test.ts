@@ -8,9 +8,12 @@ import { packArchive, unpackArchive } from "../store/archive.ts";
 import {
   COPY_APP_LINK_ACTION,
   DOWNLOAD_EGG_ACTION,
-  DOWNLOAD_HOMESTEAD_ACTION,
+  DOWNLOAD_HOMESTEAD_ACTIONS,
   EDIT_APP_ACTION,
+  EDIT_APP_STEPS,
   OPEN_IN_HOMESTEAD_ACTION,
+  PUBLISH_MAKES_COPY,
+  PUBLISH_UPDATES_APP,
 } from "../../manage-apps/expectations.ts";
 import { DatabaseSync } from "node:sqlite";
 import { createServer, hashPassword, isValidUsername, mapReleases, signToken, verifyPassword, verifyToken } from "./server.ts";
@@ -368,15 +371,30 @@ test("an app egg downloads with its manifest and app files and visibility rules"
     const page = await call(port, site, "GET", "/alice/garden");
     const html = page.body.toString();
     const eggUrl = "http://geekandrobot.localhost/alice/garden/egg";
-    assert.match(html, new RegExp(EDIT_APP_ACTION));
+    assert.match(html, /<button id="edit-this-app"[^>]*>Remix this app<\/button>/);
     assert.match(html, new RegExp(`href="homestead://import\\?url=${encodeURIComponent(eggUrl)}"`));
     assert.match(html, new RegExp(`id="edit-app-url">${eggUrl.replace(/[/:.]/g, "\\$&")}<`));
     assert.match(html, new RegExp(`id="download-egg"[^>]*href="${eggUrl.replace(/[/:.]/g, "\\$&")}"`));
-    assert.match(html, new RegExp(`id="download-homestead"[^>]*href="/make#download"`));
     assert.ok(html.includes(OPEN_IN_HOMESTEAD_ACTION));
     assert.ok(html.includes(DOWNLOAD_EGG_ACTION));
-    assert.ok(html.includes(DOWNLOAD_HOMESTEAD_ACTION));
     assert.ok(html.includes(COPY_APP_LINK_ACTION));
+
+    const panelOf = (body: string) => /<dialog id="edit-dialog"[\s\S]*?<\/dialog>/.exec(body)![0];
+    const panel = panelOf(html);
+    const hrefs = [...panel.matchAll(/href="([^"]*)"/g)].map((match) => match[1]);
+    assert.deepEqual(hrefs, [
+      `homestead://import?url=${encodeURIComponent(eggUrl)}`,
+      "/api/download/windows",
+      "/api/download/mac",
+      "/api/download/linux",
+      eggUrl,
+    ]);
+    for (const text of [...Object.values(DOWNLOAD_HOMESTEAD_ACTIONS), ...EDIT_APP_STEPS]) assert.ok(panel.includes(text), text);
+    assert.ok(panel.includes(PUBLISH_UPDATES_APP) && panel.includes(PUBLISH_MAKES_COPY));
+    const ownerPanel = panelOf((await call(port, site, "GET", "/alice/garden", undefined, { cookie: aliceCookie })).body.toString());
+    assert.ok(ownerPanel.includes(EDIT_APP_ACTION) && ownerPanel.includes(PUBLISH_UPDATES_APP) && !ownerPanel.includes(PUBLISH_MAKES_COPY));
+    const otherPanel = panelOf((await call(port, site, "GET", "/alice/garden", undefined, { cookie: bobCookie })).body.toString());
+    assert.ok(otherPanel.includes(PUBLISH_MAKES_COPY) && !otherPanel.includes(PUBLISH_UPDATES_APP));
 
     assert.equal((await call(port, site, "GET", "/nobody/nope/egg")).status, 404);
     assert.equal((await call(port, site, "GET", "/alice/hidden-gem/egg")).status, 404);
@@ -591,6 +609,27 @@ test("github releases map to version download links and drop metadata", () => {
   assert.deepEqual(mapped[0].assets.map((asset) => asset.label), ["Windows installer", "macOS", "Linux AppImage"]);
   assert.deepEqual(mapReleases(null), []);
   assert.deepEqual(mapReleases({}), []);
+});
+
+test("each platform download redirects to its latest installer", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-"));
+  const { server, port } = await start(dir);
+  try {
+    const files = { windows: "Homestead-Setup.exe", mac: "Homestead-arm64.dmg", linux: "Homestead.AppImage" };
+    for (const [platform, file] of Object.entries(files)) {
+      const response = await call(port, "geekandrobot.localhost", "GET", `/api/download/${platform}`);
+      assert.equal(response.status, 302);
+      assert.equal(response.headers.location, `https://github.com/monarchwadia/homestead/releases/latest/download/${file}`);
+    }
+    for (const platform of ["", "beos", "constructor", "windows/extra"]) {
+      const response = await call(port, "geekandrobot.localhost", "GET", `/api/download/${platform}`);
+      assert.equal(response.status, 404, platform);
+      assert.match(String(response.headers["content-type"]), /application\/json/);
+    }
+  } finally {
+    await closeServer(server);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 // d~end(+server_releases_test)

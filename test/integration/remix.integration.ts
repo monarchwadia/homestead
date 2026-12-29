@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 
 // d~start(+remix_desktop_test, :manage-apps.edit_app, :main.app_links, :splash.launch_menu,
-// d~      :store.app_import, :store.app_export)
+// d~      :store.app_import, :store.app_export, :manage-apps.desktop_first_edit)
 test("desktop: pasted and linked app URLs import and republish to the same live app", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-remix-it-"));
   try {
@@ -37,6 +37,9 @@ test("desktop: pasted and linked app URLs import and republish to the same live 
       updatedHtml?: string;
       deepLinkedId?: string;
       deepLinkedPublishedId?: string;
+      guideKeepsAppOpen?: boolean;
+      copiedFirstEdit?: string;
+      desktopActions?: string[];
       rejectedPath?: string;
       rejectedOrigin?: string;
       rejectedFileLink?: string;
@@ -59,6 +62,9 @@ test("desktop: pasted and linked app URLs import and republish to the same live 
     assert.match(String(result.updatedHtml), /Garden v2/);
     assert.equal(result.deepLinkedId, "star");
     assert.equal(result.deepLinkedPublishedId, "star");
+    assert.equal(result.guideKeepsAppOpen, true);
+    assert.equal(result.copiedFirstEdit, 'In the open Homestead app "Star", change the colors to a theme I choose. Ask me which colors first.');
+    assert.deepEqual(result.desktopActions, ["Permissions", "Developer tools"]);
     assert.equal(result.rejectedPath, "That is not a Homestead app link.");
     assert.equal(result.rejectedOrigin, "That app link is not from the Homestead site.");
     assert.equal(result.rejectedFileLink, "That is not a Homestead import link.");

@@ -91,9 +91,9 @@ for confirmations. Capability requests ask for the declared capability, record
 the answer, and reload the app; file saves are not offered.
 
 A signed-out visitor's app page keeps progress in the browser tab, keyed by the
-app, and saves each `state:set` to the tab instead of the server. The game bar
-offers a signed-out visitor “Sign in to keep your progress”, linking to
-`/signin` with the same game as the return address. When a signed-in visitor
+app, and saves each `state:set` to the tab instead of the server. Once there
+is tab progress, a notice outside the bar offers “Sign in to keep your
+progress”, linking to `/signin` with the same game as the return address. When a signed-in visitor
 opens an app and the account has no saved state for it, the app page saves the
 tab's progress to the account and uses it. When the account already has saved
 state, the account's state wins. Once sign-in is resolved the tab's copy is
@@ -247,7 +247,10 @@ maker's name, and their public non-hidden apps as cards linking to each game.
 Only public non-hidden apps appear; link-only and private apps never do. An
 unknown username is 404. A known maker with no public apps sees "No public apps
 yet." Public app cards and the game bar show "by <username>" linking to the
-maker page.
+maker page. The game bar keeps the Arcade link, app title and maker, claps,
+and the edit or remix action. Signed-in visitors find Permissions and, where
+allowed, moderation inside More actions. At narrow widths the maker and claps
+are hidden to keep the core navigation and actions on one row.
 
 ## make
 
@@ -297,6 +300,11 @@ labels identify Windows, macOS, and Linux builds; metadata files and blockmaps
 are omitted. The response is cached in server memory for five minutes. If GitHub
 is unavailable, the endpoint still returns 200 with an empty list and an error
 message, and the website links to GitHub Releases as a fallback.
+
+`GET /api/download/<platform>`, where the platform is `windows`, `mac`, or
+`linux`, redirects with 302 to that platform's installer in the latest release,
+so a page can offer the download from the site's own address. Any other platform
+is JSON 404.
 
 ## entrypoint
 

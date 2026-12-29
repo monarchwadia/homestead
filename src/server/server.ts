@@ -17,12 +17,20 @@ import {
 import type { Capability } from "../sandbox/capability.ts";
 import { POSTS, renderPost, renderPostList } from "./posts.ts";
 import { escapeHtml, safeNext, siteErrorPage, siteHeader } from "./site.ts";
+import { EDIT_PANEL_CSS, editAppPanel } from "./edit_panel.ts";
 import { openDatabase, type AppMeta, type Store, type Visibility } from "./database.ts";
 
 const PASSWORD_MIN = 8;
 const MAX_BODY = 300 * 1024 * 1024;
 const RELEASES_REPO = "monarchwadia/homestead";
 const RELEASES_URL = `https://api.github.com/repos/${RELEASES_REPO}/releases?per_page=10`;
+// d~start(+server_download_files, :server.releases)
+const INSTALLERS = new Map([
+  ["windows", "Homestead-Setup.exe"],
+  ["mac", "Homestead-arm64.dmg"],
+  ["linux", "Homestead.AppImage"],
+]);
+// d~end(+server_download_files)
 let releasesCache: { at: number; data: unknown } | null = null;
 const WEB_APP_CSP =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; worker-src 'none'; frame-src 'none'";
@@ -619,6 +627,16 @@ export function createServer(options: ServerOptions): http.Server {
         }
       }
 
+      // d~start(+server_download_route, :server.releases)
+      if (method === "GET" && url.pathname.startsWith("/api/download/")) {
+        const file = INSTALLERS.get(url.pathname.slice("/api/download/".length));
+        if (!file) return sendJson(res, 404, { error: "Unknown platform. Use windows, mac, or linux." });
+        res.writeHead(302, { Location: `https://github.com/${RELEASES_REPO}/releases/latest/download/${file}` });
+        res.end();
+        return;
+      }
+      // d~end(+server_download_route)
+
       if (method === "POST" && url.pathname === "/api/signup") {
         const body = JSON.parse((await readBody(req)).toString("utf-8") || "{}") as { username?: unknown; password?: unknown };
         if (!isValidUsername(body.username)) {
@@ -884,6 +902,10 @@ let connectQuery = ${JSON.stringify(connectQuery)};
 const accessQuery = ${JSON.stringify(accessQuery)};
 const connectOrigins = ${JSON.stringify(appOrigins)};
 const capabilityPhrases = {"capture.screen":"record your screen","capture.mic":"use your microphone","capture.audio.system":"hear your computer's audio","storage.persist":"keep saved files",connect:"use other websites"};
+const actionsMenu = document.getElementById("app-actions");
+actionsMenu?.addEventListener("click", (event) => {
+  if (event.target.closest("button")) actionsMenu.open = false;
+});
 const editDialog = document.getElementById("edit-dialog");
 document.getElementById("edit-this-app")?.addEventListener("click", () => { if (editDialog && !editDialog.open) editDialog.showModal(); });
 document.getElementById("edit-close")?.addEventListener("click", () => editDialog?.close());
@@ -904,6 +926,7 @@ function clearTabState() { try { sessionStorage.removeItem(tabKey); } catch {} }
 let state = {};
 if (anonymous) {
   state = readTabState();
+  if (Object.keys(state).length) document.getElementById("progress-notice").hidden = false;
 } else {
   try {
     const response = await fetch("/api/apps/" + id + "/state");
@@ -1056,7 +1079,10 @@ const host = {
   setState: (key, value) => {
     state[key] = value;
     if (anonymous) {
-      try { sessionStorage.setItem(tabKey, JSON.stringify(state)); } catch {}
+      try {
+        sessionStorage.setItem(tabKey, JSON.stringify(state));
+        document.getElementById("progress-notice").hidden = false;
+      } catch {}
     } else {
       fetch("/api/apps/" + id + "/state", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ state }) }).catch(() => {});
     }
@@ -1134,40 +1160,36 @@ start().catch((error) => console.error(String(error)));
         const backlink = mentionedBy.length
           ? `<p class="rivet-note">Rivet wrote about this: ${mentionedBy.map((candidate) => `<a href="/posts/${candidate.slug}">${escapeHtml(candidate.title)}</a>`).join(", ")}</p>`
           : "";
-        const bar = `<header class="bar">
+        const owner = user?.username === appMeta.owner;
+        const editLabel = owner ? "Edit this app" : "Remix this app";
+        const bar = `<header class="bar game-bar">
   <a class="home-link" href="/">← Arcade</a>
-  <span class="app-name">${appMeta.name.replace(/[<>&]/g, "")}</span>
-  <span class="badge">Hosted</span>
+  <span class="app-name">${escapeHtml(appMeta.name)}</span>
   <a class="app-by" href="/by/${escapeHtml(appMeta.owner)}">by ${escapeHtml(appMeta.owner)}</a>
-  <a id="edit-this-app" class="edit-app" href="${escapeHtml(openInHomestead)}">Edit this app</a>
-  ${user ? `<button id="permissions" class="permissions" type="button" title="Permissions">🔑</button>` : ""}
-  ${hideControl(user, Boolean(appMeta.hidden))}
   ${clapControl(user, clapCount, clapped)}
-  ${user ? `<span class="who">${user.username}</span>` : `<a class="keep-progress" href="/signin?next=${encodeURIComponent(`/a/${id}`)}">Sign in to keep your progress</a>`}
+  <button id="edit-this-app" class="edit-app" type="button">${editLabel}</button>
+  ${user ? `<details id="app-actions" class="app-actions"><summary aria-label="More actions">⋯</summary><div>
+    <button id="permissions" type="button">Permissions</button>
+    ${hideControl(user, Boolean(appMeta.hidden))}
+  </div></details>` : ""}
 </header>`;
-        const editPanel = `<dialog id="edit-dialog" class="edit-dialog">
-  <h2>Edit this app</h2>
-  <p>Open it in Homestead on your computer. Publishing it again updates this live app.</p>
-  <p><a id="open-in-homestead" class="button" href="${escapeHtml(openInHomestead)}">Open in Homestead</a></p>
-  <p>Nothing happened? Copy this app link and paste it into Homestead's Import app card.</p>
-  <p><code id="edit-app-url">${escapeHtml(eggUrl)}</code> <button id="copy-edit-url" type="button">Copy link</button></p>
-  <p><a id="download-egg" href="${escapeHtml(eggUrl)}">Download .egg</a> · <a id="download-homestead" href="/make#download">Download Homestead</a></p>
-  <p>Open the downloaded .egg file, or paste the link above into Import app. Edit with your AI, then publish again.</p>
-  <button id="edit-close" type="button">Close</button>
-</dialog>`;
+        const progressNotice = user ? "" : `<p id="progress-notice" hidden><a class="keep-progress" href="/signin?next=${encodeURIComponent(`/a/${id}`)}">Sign in to keep your progress</a></p>`;
+        const editPanel = editAppPanel({ eggUrl, handoffUrl: openInHomestead, owner: appMeta.owner, viewer: user?.username });
         const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${appMeta.name.replace(/[<>&]/g, "")}</title><link rel="stylesheet" href="/theme.css"><style>
 html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font-family:system-ui,sans-serif}
 body{display:flex;flex-direction:column}
-.app-name{font-weight:600}
-.who{margin-left:auto;font-size:12px;color:var(--muted)}
+.game-bar{flex-wrap:nowrap}
+.game-bar .app-name{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-bar .home-link,.edit-app{white-space:nowrap}
+.app-actions{position:relative}
+.app-actions summary{list-style:none;cursor:pointer;padding:2px 9px;border:1px solid var(--border-soft);border-radius:8px}
+.app-actions > div{position:absolute;right:0;top:100%;z-index:5;display:grid;min-width:max-content;padding:.35rem;background:var(--surface-2);border:1px solid var(--border-soft);border-radius:8px}
+.app-actions button{padding:.4rem .6rem;text-align:left;color:var(--ink);background:transparent;border:0;cursor:pointer}
+@media(max-width:520px){.game-bar .app-by,.game-bar .clap,.game-bar .clap-count{display:none}}
+#progress-notice{margin:0;padding:.35rem 14px;background:var(--surface-2)}
 .edit-app{padding:2px 10px;font-family:inherit;font-size:12px;color:var(--ink);background:var(--surface-2);border:1px solid var(--border-soft);border-radius:8px;text-decoration:none}
 .edit-app:hover{border-color:var(--accent)}
-.edit-dialog{max-width:42rem;width:90vw;padding:1.25rem 1.5rem;border:0;border-radius:16px;background:#161b22;color:#e6edf3;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-.edit-dialog::backdrop{background:rgba(0,0,0,.55)}
-.edit-dialog h2{margin:0 0 .75rem;font-size:1.1rem}
-.edit-dialog p{color:#9da7b3;font-size:.9rem;line-height:1.5}
-.edit-dialog code{display:block;margin:.35rem 0;padding:.5rem;border-radius:8px;background:#0d1117;color:#e6edf3;overflow-wrap:anywhere;font-size:.82rem}
-.edit-dialog button{padding:.5rem .9rem;border:0;border-radius:8px;background:#21262d;color:#e6edf3;font:inherit;cursor:pointer}
+${EDIT_PANEL_CSS}
 .keep-progress{margin-left:auto;font-size:12px;color:var(--accent)}
 .hide-app{padding:2px 10px;font-family:inherit;font-size:12px;color:var(--muted);background:transparent;border:1px solid var(--border-soft);border-radius:8px;cursor:pointer}
 .hide-app:hover{color:var(--danger);border-color:var(--danger)}
@@ -1179,7 +1201,7 @@ body{display:flex;flex-direction:column}
 .rivet-note{margin:0;padding:.5rem 14px;background:#0d1f33;color:#9cc7ff;font-size:.82rem;border-bottom:1px solid var(--border)}
 .rivet-note a{color:#9cc7ff}
 iframe{display:block}
-</style></head><body>${bar}${backlink}${hiddenNotice(Boolean(appMeta.hidden))}${frame}${editPanel}${script}</body></html>`;
+</style></head><body>${bar}${progressNotice}${backlink}${hiddenNotice(Boolean(appMeta.hidden))}${frame}${editPanel}${script}</body></html>`;
         const htmlBody = html;
         const pageCsp = cspWithInlineScripts(
           `default-src 'none'; script-src 'self'; connect-src 'self'; frame-src ${origin}; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'`,

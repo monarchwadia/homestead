@@ -2,6 +2,9 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("homestead", {
   goHome: () => ipcRenderer.send("homestead:go-home"),
+  // d~start(+desktop_first_edit_agent, :manage-apps.desktop_first_edit)
+  agentInfo: () => ipcRenderer.invoke("homestead:agent-info"),
+  // d~end(+desktop_first_edit_agent)
   toggleDevTools: () => ipcRenderer.send("homestead:toggle-devtools"),
   openPermissions: () => ipcRenderer.invoke("homestead:open-permissions"),
   onRecording: (handler) => {

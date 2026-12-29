@@ -141,6 +141,20 @@ app.whenReady().then(async () => {
     };
     out.deepLinkedId = linked.id;
     out.deepLinkedPublishedId = linkedManifest.publishedId;
+    const agent = await homestead.startAgentServerOn(0);
+    homestead.openApp(linked.id);
+    const shell = await waitFor("the imported app window", () => BrowserWindow.getAllWindows().find((win) => {
+      const url = win.webContents.getURL();
+      return url.startsWith("homestead://shell/") && new URL(url).searchParams.get("app") === linked.id;
+    }));
+    const shellJS = (code: string) => shell.webContents.executeJavaScript(code, true);
+    await waitFor("the first-edit action", () => shellJS('Boolean(document.getElementById("first-edit"))'));
+    await shellJS(`Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => { window.__copied = text; } } }); document.getElementById("first-edit").click(); true`);
+    await waitFor("the local connection instructions", () => shellJS(`document.querySelector("#first-edit-guide")?.textContent.includes(${JSON.stringify(agent.url)})`));
+    out.guideKeepsAppOpen = await shellJS('document.getElementById("first-edit-guide").open && !!document.getElementById("app-frame").src');
+    await shellJS('document.getElementById("copy-first-edit").click(); true');
+    out.copiedFirstEdit = await waitFor("the copied first edit prompt", () => shellJS('window.__copied'));
+    out.desktopActions = await shellJS('Array.from(document.querySelectorAll("#desktop-app-actions button")).map((button) => button.textContent)');
     out.rejectedPath = await homestead
       .importAppFromUrl(`${SITE}/make`)
       .then(() => "allowed", (error: Error) => error.message);

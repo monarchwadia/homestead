@@ -42,37 +42,52 @@ body {
   border-color: var(--accent);
 }
 
+/* d~start(+desktop_first_edit_style, :manage-apps.desktop_first_edit) */
 .app-name {
+  flex: 1;
+  min-width: 0;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.badge {
-  margin-left: auto;
-  padding: 2px 10px;
-  font-size: 12px;
-  color: #4cc38a;
-  background: #10241a;
-  border: 1px solid #1f3b2e;
-  border-radius: 999px;
-}
-
-.devtools,
-.permissions {
-  padding: 2px 8px;
-  font-family: ui-monospace, monospace;
-  font-size: 12px;
-  color: var(--muted);
-  background: transparent;
+.bar .home, #first-edit { white-space: nowrap; }
+.app-actions { position: relative; }
+.app-actions > div {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  display: grid;
+  min-width: max-content;
+  padding: 4px;
+  background: var(--surface);
   border: 1px solid var(--border-soft);
   border-radius: 8px;
-  cursor: pointer;
 }
 
-.devtools:hover,
-.permissions:hover {
+.app-actions summary, #first-edit, #first-edit-guide button, .app-actions button {
+  cursor: pointer;
+  list-style: none;
+  padding: 6px 10px;
   color: var(--ink);
-  border-color: var(--accent);
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
 }
+
+#first-edit-guide {
+  width: min(34rem, 90vw);
+  padding: 1rem 1.5rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+#first-edit-prompt { padding: .75rem; background: var(--surface-2); }
+#first-edit-guide form { display: inline; }
+/* d~end(+desktop_first_edit_style) */
 
 .frame {
   width: 100%;

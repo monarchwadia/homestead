@@ -348,6 +348,13 @@ homestead.onReady(async () => {
     const appPage = new BrowserWindow({ show: false, width: 900, height: 700 });
     await appPage.loadURL(info.url);
     await waitFor("app page permissions button", () => appPage.webContents.executeJavaScript('Boolean(document.getElementById("permissions"))'));
+    result.permissionInMenu = await appPage.webContents.executeJavaScript(`(() => {
+      const action = document.getElementById("permissions");
+      const menu = action.closest("details");
+      if (!menu || menu.open) return false;
+      menu.querySelector("summary").click();
+      return menu.open && action.getClientRects().length > 0;
+    })()`);
     await appPage.webContents.executeJavaScript('document.getElementById("permissions").click(); true');
     await waitFor("app permissions sheet", () => appPage.webContents.executeJavaScript('document.body.textContent.includes("Permissions —")'));
     result.appPermissionSheet = true;
@@ -369,8 +376,27 @@ homestead.onReady(async () => {
     result.editOpenHref = await appPage.webContents.executeJavaScript('document.getElementById("open-in-homestead")?.getAttribute("href") ?? ""');
     result.editDownloadAction = await appPage.webContents.executeJavaScript('document.getElementById("download-egg")?.textContent ?? ""');
     result.editDownloadHref = await appPage.webContents.executeJavaScript('document.getElementById("download-egg")?.getAttribute("href") ?? ""');
-    result.editHomesteadAction = await appPage.webContents.executeJavaScript('document.getElementById("download-homestead")?.textContent ?? ""');
-    result.editHomesteadHref = await appPage.webContents.executeJavaScript('document.getElementById("download-homestead")?.getAttribute("href") ?? ""');
+    result.editPlatformActions = await appPage.webContents.executeJavaScript('Array.from(document.querySelectorAll("#edit-dialog a[href^=\\"/api/download/\\"]")).map((a) => a.textContent)');
+    result.editSteps = await appPage.webContents.executeJavaScript('Array.from(document.querySelectorAll("#edit-dialog h3")).map((h) => h.textContent)');
+    result.editInstallHelp = await appPage.webContents.executeJavaScript(`Array.from(document.querySelectorAll("#edit-dialog details")).map((details) => {
+      const summary = details.querySelector("summary");
+      summary.click();
+      const shown = details.open && details.querySelector("p").getBoundingClientRect().height > 0;
+      summary.click();
+      return shown ? summary.textContent : null;
+    })`);
+    const [appPageWidth, appPageHeight] = appPage.getContentSize();
+    appPage.setContentSize(390, 640);
+    await waitFor("narrow viewport", () => appPage.webContents.executeJavaScript("innerWidth === 390 && innerHeight === 640"));
+    result.editFitsNarrow = await appPage.webContents.executeJavaScript(`(() => {
+      const box = document.getElementById("edit-dialog");
+      const rect = box.getBoundingClientRect();
+      box.scrollTop = box.scrollHeight;
+      const close = document.getElementById("edit-close").getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth &&
+        box.scrollWidth <= box.clientWidth && box.scrollTop > 0 && close.bottom <= rect.bottom;
+    })()`);
+    appPage.setContentSize(appPageWidth, appPageHeight);
     await appPage.webContents.executeJavaScript('document.getElementById("copy-edit-url").click(); true');
     await waitFor("edit app copy", () => appPage.webContents.executeJavaScript('Boolean(window.__copied)'));
     result.editCopied = await appPage.webContents.executeJavaScript('window.__copied');
@@ -433,9 +459,14 @@ homestead.onReady(() => {
         return candidate ? candidate : undefined;
       });
       await waitFor("tab counter ready", () => frame.executeJavaScript('Boolean(document.getElementById("bump"))').catch(() => false));
-      result.keepProgressLink = await win.webContents.executeJavaScript('document.querySelector(".keep-progress")?.textContent ?? ""');
+      result.noProgressPromptInitially = await win.webContents.executeJavaScript('!document.querySelector(".keep-progress")?.getClientRects().length');
       await frame.executeJavaScript('document.getElementById("bump").click(); true');
       await waitFor("tab progress count", async () => (await frame.executeJavaScript('document.getElementById("count").textContent').catch(() => "")) === "1");
+      await waitFor("progress prompt outside bar", () => win.webContents.executeJavaScript(`(() => {
+        const link = document.querySelector(".keep-progress");
+        return !!link?.getClientRects().length && !link.closest("header");
+      })()`));
+      result.keepProgressLink = await win.webContents.executeJavaScript('document.querySelector(".keep-progress").textContent');
       await win.webContents.executeJavaScript('document.querySelector(".keep-progress").click(); true');
       await waitFor("signin page", () => win.webContents.executeJavaScript('location.pathname === "/signin"'));
       await win.webContents.executeJavaScript(`

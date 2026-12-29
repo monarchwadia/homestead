@@ -18,7 +18,7 @@ app's declared capabilities with Reset and an Allowed/Off toggle, saved for the
 signed-in account.
 Import app opens a sheet to choose an `.egg` file or paste an app link from the
 site, and Homestead also imports an `.egg` opened from the operating system and
-the site's one-click Edit this app handoff. Archives lists archived apps and restores
+the site's one-click Open in Homestead handoff. Archives lists archived apps and restores
 them. Connect helper shows the MCP endpoint and its port. The header shows the
 account — Sign in when signed out, or the username when signed in, which opens
 an account sheet with Sign out. The sign-in sheet offers Create account, which
@@ -32,19 +32,20 @@ Spec: `splash.drift.md#launch_menu`, `#account_control`, `#publish_sheet`,
 
 ## Application window
 
-The window for one application. A bar at the top shows "← Homestead", the app's
-name, a "Sandboxed" badge, a Recording badge while it captures, a Permissions
-button, and developer tools. Below the bar is the application's own page, inside
-a sandboxed frame.
+The top bar shows “← Homestead”, the app name, and a Recording badge while
+it captures. Edit with AI opens a guide with the local MCP address and a
+copyable starter prompt. Permissions and Developer tools are under More actions.
+Below the bar is the app's own page inside a sandboxed frame.
 
-Spec: `sandbox.drift.md#recording_indicator`, `#capture_iframe`.
+Spec: `manage-apps.drift.md#desktop_first_edit`, `sandbox.drift.md#recording_indicator`, `#capture_iframe`.
 
 ## Website
 
 geekandrobot.com is a public blog; `/make` is the Homestead making and publishing
-publish page. `/a/<id>` is the full web app page. Every visible app page has
-Edit this app with an Open in Homestead handoff, a copyable app link, and a
-Download .egg link, plus download-Homestead instructions. Signed-in viewers get the same permission
+publish page. `/a/<id>` is the full web app page. Its bar shows Edit this app
+for the owner and Remix this app for everyone else. Both open a guide with
+Open in Homestead, install and edit instructions, a copyable app link, and a
+Download .egg link. Permissions is under More actions. Signed-in viewers get the same permission
 rows and four choices as desktop; signed-out viewers get visit-only choices with
 a warning that they are not saved. Every declared capability is resolved in a
 preflight sheet before the app loads. The app `description` from `homestead.json`

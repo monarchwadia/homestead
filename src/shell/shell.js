@@ -140,5 +140,37 @@ window.homestead.onRecording((message) => {
 // d~end(+recording_indicator)
 
 document.getElementById("home").addEventListener("click", () => window.homestead.goHome());
-document.getElementById("permissions").addEventListener("click", () => window.homestead.openPermissions());
-document.getElementById("devtools").addEventListener("click", () => window.homestead.toggleDevTools());
+// d~start(+desktop_first_edit_guide, :manage-apps.desktop_first_edit)
+const appActions = document.getElementById("desktop-app-actions");
+document.getElementById("permissions").addEventListener("click", () => {
+  appActions.open = false;
+  window.homestead.openPermissions();
+});
+document.getElementById("devtools").addEventListener("click", () => {
+  appActions.open = false;
+  window.homestead.toggleDevTools();
+});
+
+const editGuide = document.getElementById("first-edit-guide");
+const connection = document.getElementById("first-edit-connection");
+const copyPrompt = document.getElementById("copy-first-edit");
+const prompt = `In the open Homestead app ${JSON.stringify(appName)}, change the colors to a theme I choose. Ask me which colors first.`;
+document.getElementById("first-edit-prompt").textContent = prompt;
+document.getElementById("first-edit").addEventListener("click", async () => {
+  connection.textContent = "Checking the local AI connection…";
+  copyPrompt.textContent = "Copy prompt";
+  if (!editGuide.open) editGuide.showModal();
+  const info = await window.homestead.agentInfo().catch(() => null);
+  connection.textContent = info?.url
+    ? `If your AI isn’t set up yet, add ${info.url} as a local HTTP MCP server in your AI app.`
+    : "The local AI server is unavailable. Check Connect helper in the Homestead window before trying again.";
+});
+copyPrompt.addEventListener("click", async () => {
+  try {
+    await window.navigator.clipboard.writeText(prompt);
+    copyPrompt.textContent = "Copied!";
+  } catch {
+    copyPrompt.textContent = "Could not copy. Select the prompt to copy it.";
+  }
+});
+// d~end(+desktop_first_edit_guide)

@@ -36,20 +36,43 @@ declared capability says `This app has not asked for any permissions.` The
 choices are saved on the site for the signed-in account and apply when that
 account plays the published app.
 
+## desktop_first_edit
+
+The desktop app window keeps Back to Homestead, the app name, and the active
+recording indicator in its bar. Permissions and Developer tools sit in More
+actions. Edit with AI opens a guide without closing the app or requiring
+sign-in. The guide gives the local MCP address if the server is available,
+with instructions for adding it to an AI client, and a copyable starter prompt
+that names the open app. If the MCP server is unavailable it tells the user to
+check Connect helper in Homestead. The bar does not assume an AI client is
+connected just because the local server is listening.
+
 ## edit_app
 
-Every hosted app page visible to a viewer shows Edit this app. Its link is a
-`homestead://import?url=<encoded egg URL>` handoff, so one click asks the
-computer to open Homestead and import the app. The same click opens an
-instructions panel with:
+Every visible hosted app page offers its owner Edit this app and everyone else
+Remix this app. The button opens a matching instructions panel without trying
+to launch Homestead. Remix explains that it makes a copy without changing the
+original. Open in Homestead is the explicit one-click handoff at the top of
+the panel, before installation and fallback help. The panel is self-contained: it holds every explanation a
+newcomer needs, and none of its links opens another page or names another site.
+Its links are only the handoff and downloads from the site's own address. It
+says what Homestead is and that it needs a computer. It stays within the
+viewport and scrolls on narrow and short screens. It gives four steps:
 
-- an Open in Homestead link with the same handoff;
-- the app link URL shown as text, with Copy link copying it;
-- a Download .egg link to that URL;
-- a Download Homestead link to `/make#download`;
-- the steps: open the link in Homestead or paste it into Import app, edit the
-  imported app with your AI, then publish it from Homestead, which updates the
-  same live app.
+1. Get Homestead: a download for Windows, macOS, and Linux through
+   [releases](../src/server/server.drift.md#releases), each with its own install
+   steps, including how to pass the first-run warning for unsigned builds. Open
+   Homestead once before continuing.
+2. Open this app in Homestead: if the `homestead://import?url=<encoded egg URL>`
+   handoff does not work, the app link URL is shown as text with Copy link, to
+   paste into Import app; or a Download .egg link gives the file to choose there.
+3. Edit it with your AI: what kind of AI app works, how to connect it with
+   Connect helper, and that the app must be open while the AI changes it.
+4. Publish it: Publish to site in the app card's More actions menu, then
+   Publish for a new app or Update for an existing one. The owner reads that
+   using the owner's account in Homestead updates the live app at the same
+   address. Another signed-in viewer reads that publishing under their account
+   leaves the original unchanged. A signed-out viewer reads both cases.
 
 The app link's egg URL is
 `<site>/<owner>/<manifest id>/egg`. Following the same visibility rule as the

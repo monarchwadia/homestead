@@ -11,14 +11,29 @@
     <link rel="stylesheet" href="./shell.css" />
   </head>
   <body>
+    <!-- d~start(+desktop_first_edit_bar, :manage-apps.desktop_first_edit, :sandbox.recording_indicator) -->
     <header class="bar">
       <button id="home" type="button" class="home">← Homestead</button>
       <span class="app-name" id="app-name"></span>
-      <span class="badge" title="This application cannot reach your local machine.">Sandboxed</span>
       <span id="recording" class="recording" hidden><span class="dot"></span>Recording</span>
-      <button id="permissions" type="button" class="permissions" title="Permissions">🔑</button>
-      <button id="devtools" type="button" class="devtools" title="Developer tools">{ }</button>
+      <button id="first-edit" type="button">Edit with AI</button>
+      <details id="desktop-app-actions" class="app-actions">
+        <summary aria-label="More actions">⋯</summary>
+        <div>
+          <button id="permissions" type="button">Permissions</button>
+          <button id="devtools" type="button">Developer tools</button>
+        </div>
+      </details>
     </header>
+    <dialog id="first-edit-guide" aria-labelledby="first-edit-title">
+      <h2 id="first-edit-title">Make your first change</h2>
+      <p id="first-edit-connection">Checking the local AI connection…</p>
+      <p>Keep this app open and paste this prompt into your AI:</p>
+      <p id="first-edit-prompt"></p>
+      <button id="copy-first-edit" type="button">Copy prompt</button>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </dialog>
+    <!-- d~end(+desktop_first_edit_bar) -->
     <iframe
       id="app-frame"
       class="frame"
