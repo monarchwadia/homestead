@@ -23,6 +23,38 @@ body {
 }
 button, input, select { font: inherit; }
 
+/* d~start(+app_bar_cta_style, :manage-apps.app_bar_cta) */
+.app-cta {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--cta-border);
+  border-radius: 12px;
+  background: var(--cta-fill);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.app-cta--remix {
+  --cta-fill: linear-gradient(115deg, #6035bc, #9c286f);
+  --cta-border: #c58aee;
+  box-shadow: 0 2px 12px #a65fe044;
+}
+.app-cta--edit {
+  --cta-fill: #1d4e9b;
+  --cta-border: #6497e3;
+}
+.app-cta--ai {
+  --cta-fill: #253b51;
+  --cta-border: #587c9b;
+}
+.app-cta:hover { filter: brightness(1.12); }
+.app-cta:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* d~end(+app_bar_cta_style) */
+
 .sheet {
   width: min(430px, 90vw);
   padding: 1.25rem 1.5rem;

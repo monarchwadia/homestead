@@ -149,6 +149,11 @@ app.whenReady().then(async () => {
     }));
     const shellJS = (code: string) => shell.webContents.executeJavaScript(code, true);
     await waitFor("the first-edit action", () => shellJS('Boolean(document.getElementById("first-edit"))'));
+    out.desktopCTA = await shellJS(`(() => {
+      const button = document.getElementById("first-edit");
+      const style = getComputedStyle(button);
+      return { height: button.getBoundingClientRect().height, fill: style.backgroundColor, gradient: style.backgroundImage };
+    })()`);
     await shellJS(`Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => { window.__copied = text; } } }); document.getElementById("first-edit").click(); true`);
     await waitFor("the local connection instructions", () => shellJS(`document.querySelector("#first-edit-guide")?.textContent.includes(${JSON.stringify(agent.url)})`));
     out.guideKeepsAppOpen = await shellJS('document.getElementById("first-edit-guide").open && !!document.getElementById("app-frame").src');

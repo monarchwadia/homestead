@@ -388,6 +388,12 @@ homestead.onReady(async () => {
     const [appPageWidth, appPageHeight] = appPage.getContentSize();
     appPage.setContentSize(390, 640);
     await waitFor("narrow viewport", () => appPage.webContents.executeJavaScript("innerWidth === 390 && innerHeight === 640"));
+    const ctaAppearance = `(() => {
+      const button = document.getElementById("edit-this-app");
+      const style = getComputedStyle(button);
+      return { height: button.getBoundingClientRect().height, fill: style.backgroundColor, gradient: style.backgroundImage };
+    })()`;
+    result.editCTA = await appPage.webContents.executeJavaScript(ctaAppearance);
     result.editFitsNarrow = await appPage.webContents.executeJavaScript(`(() => {
       const box = document.getElementById("edit-dialog");
       const rect = box.getBoundingClientRect();
@@ -459,6 +465,7 @@ homestead.onReady(() => {
         return candidate ? candidate : undefined;
       });
       await waitFor("tab counter ready", () => frame.executeJavaScript('Boolean(document.getElementById("bump"))').catch(() => false));
+      result.remixCTA = await win.webContents.executeJavaScript(ctaAppearance);
       result.noProgressPromptInitially = await win.webContents.executeJavaScript('!document.querySelector(".keep-progress")?.getClientRects().length');
       await frame.executeJavaScript('document.getElementById("bump").click(); true');
       await waitFor("tab progress count", async () => (await frame.executeJavaScript('document.getElementById("count").textContent').catch(() => "")) === "1");

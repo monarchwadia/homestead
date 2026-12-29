@@ -34,7 +34,7 @@ import {
 // d~start(+server_browser_test, :server.homepage_state, :server.homepage_capabilities,
 // d~      :server.homepage, :server.delete, :server.visibility, :server.make, :server.makers,
 // d~      :manage-apps.own_published_apps, :manage-apps.published_permissions,
-// d~      :manage-apps.edit_app, :server.app_egg, :manage-account.account_access)
+// d~      :manage-apps.edit_app, :manage-apps.app_bar_cta, :server.app_egg, :manage-account.account_access)
 test("server: a published app saves on the homepage and resolves permissions", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-it-"));
   try {
@@ -79,6 +79,8 @@ test("server: a published app saves on the homepage and resolves permissions", {
       editSteps?: string[];
       editInstallHelp?: string[];
       editFitsNarrow?: boolean;
+      editCTA?: { height: number; fill: string; gradient: string };
+      remixCTA?: { height: number; fill: string; gradient: string };
       editHref?: string;
       editTitle?: string;
       editUrl?: string;
@@ -182,6 +184,11 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.deepEqual(result.editSteps, EDIT_APP_STEPS);
     assert.deepEqual(result.editInstallHelp, ["Windows", "macOS (Apple Silicon)", "Linux"]);
     assert.equal(result.editFitsNarrow, true);
+    assert.ok((result.editCTA?.height ?? 0) >= 44, "owner edit button stays large at 390px");
+    assert.equal(result.editCTA?.fill, "rgb(29, 78, 155)");
+    assert.equal(result.editCTA?.gradient, "none");
+    assert.ok((result.remixCTA?.height ?? 0) >= 44, "remix button is large");
+    assert.match(result.remixCTA?.gradient ?? "", /linear-gradient.*rgb\(96, 53, 188\).*rgb\(156, 40, 111\)/);
     const eggUrl = `${result.publishedAppUrl}/egg`;
     assert.equal(result.editUrl, eggUrl);
     assert.equal(result.editHref, "");

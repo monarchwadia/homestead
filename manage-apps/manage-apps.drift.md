@@ -36,6 +36,15 @@ declared capability says `This app has not asked for any permissions.` The
 choices are saved on the site for the signed-in account and apply when that
 account plays the published app.
 
+## app_bar_cta
+
+The primary action in a web or desktop app bar stays at least 44 CSS pixels
+high, with a bold, single-line label. Its treatment reflects the action:
+Remix this app uses a vivid violet-to-berry gradient, Edit this app uses a
+solid blue, and Edit with AI uses a quieter blue-gray. All three have light
+text and a visible keyboard focus outline. The web action keeps its size on
+narrow screens.
+
 ## desktop_first_edit
 
 The desktop app window keeps Back to Homestead, the app name, and the active

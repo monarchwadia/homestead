@@ -869,7 +869,7 @@ export function createServer(options: ServerOptions): http.Server {
         if (!appMeta || !canSeeApp(appMeta, userForApp)) return siteNotFound();
         const id = appMeta.id;
         // d~start(+server_app_page, :server.homepage_state, :server.makers, :server.posts, :server.claps,
-        // d~      :server.app_egg, :manage-apps.edit_app)
+        // d~      :server.app_egg, :manage-apps.edit_app, :manage-apps.app_bar_cta)
         const origin = appOrigin(id);
         const frame = `<iframe id="app" class="frame" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" allowfullscreen allow="display-capture; microphone" style="flex:1;min-height:0;width:100%;border:0"></iframe>`;
         const accessQuery = needsAccessToken(appMeta) ? `?__access=${encodeURIComponent(signAccessToken(id, secret))}` : "";
@@ -1167,7 +1167,7 @@ start().catch((error) => console.error(String(error)));
   <span class="app-name">${escapeHtml(appMeta.name)}</span>
   <a class="app-by" href="/by/${escapeHtml(appMeta.owner)}">by ${escapeHtml(appMeta.owner)}</a>
   ${clapControl(user, clapCount, clapped)}
-  <button id="edit-this-app" class="edit-app" type="button">${editLabel}</button>
+  <button id="edit-this-app" class="app-cta ${owner ? "app-cta--edit" : "app-cta--remix"}" type="button">${editLabel}</button>
   ${user ? `<details id="app-actions" class="app-actions"><summary aria-label="More actions">⋯</summary><div>
     <button id="permissions" type="button">Permissions</button>
     ${hideControl(user, Boolean(appMeta.hidden))}
@@ -1180,15 +1180,13 @@ html,body{margin:0;height:100%;background:#0b0f14;color:#e6edf3;font-family:syst
 body{display:flex;flex-direction:column}
 .game-bar{flex-wrap:nowrap}
 .game-bar .app-name{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.game-bar .home-link,.edit-app{white-space:nowrap}
+.game-bar .home-link{white-space:nowrap}
 .app-actions{position:relative}
 .app-actions summary{list-style:none;cursor:pointer;padding:2px 9px;border:1px solid var(--border-soft);border-radius:8px}
 .app-actions > div{position:absolute;right:0;top:100%;z-index:5;display:grid;min-width:max-content;padding:.35rem;background:var(--surface-2);border:1px solid var(--border-soft);border-radius:8px}
 .app-actions button{padding:.4rem .6rem;text-align:left;color:var(--ink);background:transparent;border:0;cursor:pointer}
 @media(max-width:520px){.game-bar .app-by,.game-bar .clap,.game-bar .clap-count{display:none}}
 #progress-notice{margin:0;padding:.35rem 14px;background:var(--surface-2)}
-.edit-app{padding:2px 10px;font-family:inherit;font-size:12px;color:var(--ink);background:var(--surface-2);border:1px solid var(--border-soft);border-radius:8px;text-decoration:none}
-.edit-app:hover{border-color:var(--accent)}
 ${EDIT_PANEL_CSS}
 .keep-progress{margin-left:auto;font-size:12px;color:var(--accent)}
 .hide-app{padding:2px 10px;font-family:inherit;font-size:12px;color:var(--muted);background:transparent;border:1px solid var(--border-soft);border-radius:8px;cursor:pointer}

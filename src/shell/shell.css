@@ -42,7 +42,7 @@ body {
   border-color: var(--accent);
 }
 
-/* d~start(+desktop_first_edit_style, :manage-apps.desktop_first_edit) */
+/* d~start(+desktop_first_edit_style, :manage-apps.desktop_first_edit, :manage-apps.app_bar_cta) */
 .app-name {
   flex: 1;
   min-width: 0;
@@ -52,7 +52,7 @@ body {
   white-space: nowrap;
 }
 
-.bar .home, #first-edit { white-space: nowrap; }
+.bar .home { white-space: nowrap; }
 .app-actions { position: relative; }
 .app-actions > div {
   position: absolute;
@@ -66,7 +66,7 @@ body {
   border-radius: 8px;
 }
 
-.app-actions summary, #first-edit, #first-edit-guide button, .app-actions button {
+.app-actions summary, #first-edit-guide button, .app-actions button {
   cursor: pointer;
   list-style: none;
   padding: 6px 10px;
