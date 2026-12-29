@@ -4,8 +4,17 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import {
+  COPY_LINK_SUCCESS,
+  OWN_APP_ACTIONS,
+  VISIBILITY_LABELS,
+  clapLabel,
+  deletePrompt,
+  deleteSuccess,
+} from "../../manage-apps/expectations.ts";
 
-// d~start(+account_desktop_test, :main.account_session, :splash.account_control, :splash.publish_sheet)
+// d~start(+account_desktop_test, :main.account_session, :splash.account_control, :splash.publish_sheet,
+// d~      :manage-apps.own_published_apps)
 test("tray: signing in remembers the account and rejects a wrong password", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-account-it-"));
   try {
@@ -47,6 +56,30 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
       expiredHeaderBefore?: string;
       expiredReason?: string;
       expiredHeaderAfter?: string;
+      signedOutPublishedNote?: string;
+      signedOutPublishedCards?: number;
+      publishedTitle?: string;
+      publishedVisibility?: string;
+      publishedClapsBefore?: string;
+      publishedActions?: string[];
+      publishedOpened?: string;
+      publishedCopied?: string;
+      publishedCopyToast?: string;
+      publishedClaps?: string;
+      deletePrompt?: string;
+      deleteCancelledCards?: number;
+      deleteToast?: string;
+      deletedRemotely?: boolean;
+      deleteFailedToast?: string;
+      deleteFailedKeepsCard?: boolean;
+      expiredPublishedNote?: string;
+      forgedPublishedList?: string;
+      forgedPublishedDelete?: string;
+      forgedPublishedOpen?: string;
+      forgedOpenedNothing?: boolean;
+      invalidOpenUrl?: string;
+      invalidDeleteId?: string;
+      publishedStillThere?: boolean;
     };
     assert.equal(result.error, undefined);
     assert.equal(result.startsSignedOut, "Sign in");
@@ -75,6 +108,30 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
     assert.equal(result.expiredHeaderBefore, "alice");
     assert.equal(result.expiredReason, "Your sign-in expired. Sign in again to continue.");
     assert.equal(result.expiredHeaderAfter, "Sign in");
+    assert.equal(result.signedOutPublishedNote, "Sign in to see your published apps.");
+    assert.equal(result.signedOutPublishedCards, 0);
+    assert.equal(result.publishedTitle, "Alpha");
+    assert.equal(result.publishedVisibility, VISIBILITY_LABELS.link);
+    assert.equal(result.publishedClapsBefore, clapLabel(0));
+    for (const action of OWN_APP_ACTIONS) assert.ok(result.publishedActions?.includes(action), action);
+    assert.match(String(result.publishedOpened), /\/alice\/alpha$/);
+    assert.match(String(result.publishedCopied), /\/alice\/alpha$/);
+    assert.equal(result.publishedCopyToast, COPY_LINK_SUCCESS);
+    assert.equal(result.publishedClaps, clapLabel(1));
+    assert.equal(result.deletePrompt, deletePrompt("Alpha"));
+    assert.equal(result.deleteCancelledCards, 1);
+    assert.equal(result.deleteToast, deleteSuccess("Alpha"));
+    assert.equal(result.deletedRemotely, true);
+    assert.match(String(result.deleteFailedToast), /^Could not delete Doomed: /);
+    assert.equal(result.deleteFailedKeepsCard, true);
+    assert.equal(result.expiredPublishedNote, "Sign in to see your published apps.");
+    assert.equal(result.forgedPublishedList, "rejected");
+    assert.equal(result.forgedPublishedDelete, "rejected");
+    assert.equal(result.forgedPublishedOpen, "rejected");
+    assert.equal(result.forgedOpenedNothing, true);
+    assert.equal(result.invalidOpenUrl, "The app's address is invalid.");
+    assert.equal(result.invalidDeleteId, "Unknown application.");
+    assert.equal(result.publishedStillThere, true);
   } finally {
     fs.rmSync(testRoot, { recursive: true, force: true });
   }

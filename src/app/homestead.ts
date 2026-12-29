@@ -54,6 +54,7 @@ import { startMcpHost } from "../mcp/host.ts";
 import { loadPort, savePort } from "../mcp/port.ts";
 import { deriveAgentState } from "../mcp/status.ts";
 import type { AgentState } from "../mcp/status.ts";
+import { normalizeCardPatch, resolveCard } from "../store/card.ts";
 import type { AppCard } from "../store/card.ts";
 import type { AppRecord } from "../store/index.ts";
 
@@ -75,6 +76,16 @@ type SaveDialogOptions = {
 type SaveDialogResult = { canceled: boolean; filePath?: string };
 type SaveDialog = (win: BrowserWindow | null, options: SaveDialogOptions) => Promise<SaveDialogResult>;
 type HomesteadOptions = { saveDialog?: SaveDialog };
+type PublishedApp = {
+  id: string;
+  name: string;
+  url: string;
+  card: AppCard;
+  description: string;
+  visibility: "public" | "link" | "private";
+  claps: number;
+  hidden: boolean;
+};
 
 export class Homestead {
   private readonly registry = new CapabilityRegistry();
@@ -141,6 +152,13 @@ export class Homestead {
       this.publishApp(event.sender, id, visibility),
     );
     // d~end(+publish_ipc)
+    // d~start(+published_ipc, :manage-apps.own_published_apps, :splash.published_apps)
+    ipcMain.handle("homestead:published-apps", (event) => this.publishedApps(event.sender));
+    ipcMain.handle("homestead:delete-published", (event, id: unknown) =>
+      this.deletePublished(event.sender, id),
+    );
+    ipcMain.handle("homestead:open-published", (event, url: unknown) => this.openPublished(event.sender, url));
+    // d~end(+published_ipc)
     ipcMain.handle("homestead:import-app", (event) => this.importApp(BrowserWindow.fromWebContents(event.sender)));
     ipcMain.handle("homestead:archive-app", (_event, id: string, archived: boolean) => this.archiveApp(id, archived));
     ipcMain.handle("homestead:sign-in", (event, username: unknown, password: unknown) =>
@@ -656,6 +674,79 @@ export class Homestead {
     return response;
   }
   // d~end(+publish_app_host)
+
+  // d~start(+published_apps_host, :manage-apps.own_published_apps, :main.account_session, :server.delete)
+  async publishedApps(sender: WebContents): Promise<PublishedApp[]> {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can list published apps.");
+    const account = this.account;
+    if (!account) throw new Error("Sign in to see your published apps.");
+    const response = await this.requestForPublish(account, "/api/apps");
+    if (!response.ok) throw new Error(`Could not load published apps (${response.status}). Try again.`);
+    const list: unknown = await response.json();
+    if (!Array.isArray(list)) throw new Error("The site sent an invalid app list. Try again.");
+    const siteOrigin = new URL(siteBaseUrl()).origin;
+    return list.map((raw): PublishedApp => {
+      const invalid = () => new Error("The site sent an invalid app entry. Try again.");
+      if (!raw || typeof raw !== "object") throw invalid();
+      const entry = raw as Record<string, unknown>;
+      if (typeof entry.id !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(entry.id)) throw invalid();
+      if (typeof entry.name !== "string" || !entry.name.trim()) throw invalid();
+      if (typeof entry.url !== "string") throw invalid();
+      let url: URL;
+      try {
+        url = new URL(entry.url);
+      } catch {
+        throw invalid();
+      }
+      if (url.origin !== siteOrigin) throw invalid();
+      if (entry.visibility !== "public" && entry.visibility !== "link" && entry.visibility !== "private") throw invalid();
+      if (typeof entry.claps !== "number" || !Number.isInteger(entry.claps) || entry.claps < 0) throw invalid();
+      if (entry.description !== undefined && typeof entry.description !== "string") throw invalid();
+      if (entry.hidden !== undefined && typeof entry.hidden !== "boolean") throw invalid();
+      if (entry.card !== undefined && (typeof entry.card !== "object" || entry.card === null || Array.isArray(entry.card))) throw invalid();
+      const parsedCard = normalizeCardPatch((entry.card as Partial<AppCard> | undefined) ?? {});
+      if (parsedCard.error) throw invalid();
+      return {
+        id: entry.id,
+        name: entry.name,
+        url: url.href,
+        card: resolveCard({ name: entry.name, card: parsedCard.card }),
+        description: (entry.description as string | undefined) ?? "",
+        visibility: entry.visibility,
+        claps: entry.claps,
+        hidden: entry.hidden === true,
+      };
+    });
+  }
+
+  async deletePublished(sender: WebContents, id: unknown): Promise<{ ok: true }> {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can delete a published app.");
+    if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Error("Unknown application.");
+    const account = this.account;
+    if (!account) throw new Error("Sign in to delete a published app.");
+    const response = await this.requestForPublish(account, `/api/apps/${id}`, { method: "DELETE" });
+    if (!response.ok) {
+      const data = (await response.json().catch(() => ({}))) as { error?: unknown };
+      const reason = typeof data.error === "string" && data.error ? data.error : `The site rejected the delete (${response.status}).`;
+      throw new Error(reason);
+    }
+    return { ok: true };
+  }
+
+  async openPublished(sender: WebContents, rawUrl: unknown): Promise<{ url: string }> {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can open a published app.");
+    if (typeof rawUrl !== "string") throw new Error("The app's address is invalid.");
+    let url: URL;
+    try {
+      url = new URL(rawUrl);
+    } catch {
+      throw new Error("The app's address is invalid.");
+    }
+    if (url.origin !== new URL(siteBaseUrl()).origin) throw new Error("The app's address is invalid.");
+    await shell.openExternal(url.href);
+    return { url: url.href };
+  }
+  // d~end(+published_apps_host)
 
   async exportApp(win: BrowserWindow | null, id: string): Promise<{ canceled: boolean; filePath?: string }> {
     const record = storeGetApp(id);

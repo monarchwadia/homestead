@@ -10,6 +10,7 @@
 - [web](./src/web/web.drift.md)
 - [server](./src/server/server.drift.md)
 - [app contract](./app-contract/app-contract.drift.md)
+- [manage apps](./manage-apps/manage-apps.drift.md)
 - [splash](./src/splash/splash.drift.md)
 - [mcp](./src/mcp/mcp.drift.md)
 
@@ -68,8 +69,8 @@ rejects, or a site Homestead cannot reach leaves any saved account unchanged and
 reports a plain reason. The site address is HTTPS, or local HTTP for
 development.
 
-Checking an app's published status and publishing reuse the saved session
-token. Only the tray can call these operations. With no account signed in,
+Checking an app's published status, listing or deleting the maker's published
+apps, and publishing reuse the saved session token. Only the tray can call these operations. With no account signed in,
 Homestead refuses the operation and asks the human to sign in. A site 401 clears
 that session and tells the human to sign in again, unless a newer session has
 replaced it; then the newer session stays and the human is asked to try again.

@@ -241,7 +241,9 @@ from Homestead), the latest release's three download links, and a note visible
 on a phone that Homestead needs a computer. Signed out, it links to
 `/signin?next=/make` and shows no forms. Signed in, it shows the upload form
 with the visibility selector and notice, the maker's own apps with a visibility
-label and Permissions and Delete controls, and the publish result. Publishing a
+label and Open, Copy link, Permissions, and Delete controls, following
+[own_published_apps](../../manage-apps/manage-apps.drift.md#own_published_apps),
+and the publish result. Publishing a
 public app shows "Your app is in the arcade!" with a Play link and a Copy link
 button; link-only and private publishes get wording that fits them. `GET
 /homestead` redirects to `/make`.

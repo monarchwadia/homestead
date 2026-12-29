@@ -150,13 +150,12 @@ function appCard(app) {
   row.style.color = card.textColor;
   row.style.background = card.bgColor;
   row.style.borderColor = card.borderColor;
-  const play = document.createElement("a");
-  play.href = app.url;
-  play.textContent = card.title || app.name;
+  const title = document.createElement("strong");
+  title.textContent = card.title || app.name;
   const description = document.createElement("p");
   description.className = "app-description";
   description.textContent = app.description || "";
-  return { row, parts: [emoji, play, description] };
+  return { row, parts: [emoji, title, description] };
 }
 
 async function refresh() {
@@ -176,6 +175,21 @@ async function refresh() {
     }
     for (const app of list) {
       const { row, parts } = appCard(app);
+      const open = document.createElement("a");
+      open.className = "button";
+      open.href = app.url;
+      open.textContent = "Open";
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.textContent = "Copy link";
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(app.url);
+          show("Link copied.");
+        } catch {
+          show(app.url);
+        }
+      });
       const permissions = document.createElement("button");
       permissions.type = "button";
       permissions.textContent = "Permissions";
@@ -202,7 +216,10 @@ async function refresh() {
       const claps = document.createElement("span");
       claps.className = "claps";
       claps.textContent = app.claps > 0 ? `👏 ${app.claps}` : "";
-      row.append(...parts, visibility, claps, permissions, remove);
+      const actions = document.createElement("div");
+      actions.className = "app-actions";
+      actions.append(open, copy, permissions, remove);
+      row.append(...parts, visibility, claps, actions);
       $("apps").append(row);
     }
   } catch {

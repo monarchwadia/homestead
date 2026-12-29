@@ -41,6 +41,7 @@ async function renderAccount() {
   accountButton.hidden = false;
   accountButton.textContent = account ? account.username : "Sign in";
   accountButton.title = account ? `Signed in as ${account.username}` : "Sign in to geekandrobot";
+  await renderPublished(account);
   return account;
 }
 
@@ -102,6 +103,87 @@ function openSignOut(account) {
 
 accountButton.addEventListener("click", () => openAccount());
 // d~end(+splash_account_control)
+
+// d~start(+splash_published_apps, :splash.published_apps, :manage-apps.own_published_apps)
+const PUBLISHED_VISIBILITY_LABELS = {
+  public: "Public",
+  link: "Private link",
+  private: "Private only",
+};
+
+let publishedRenderCount = 0;
+
+function publishedCard(app) {
+  const card = app.card;
+  const title = card.title || app.name;
+  const node = el("article", { className: "published-card" });
+  node.style.background = card.bgColor;
+  node.style.color = card.textColor;
+  node.style.borderColor = card.borderColor;
+  node.append(el("span", { className: "published-emoji", textContent: card.emoji }));
+  node.append(el("strong", { className: "published-title", textContent: title }));
+  if (app.description) node.append(el("p", { className: "published-description", textContent: app.description }));
+  const visibility = app.hidden ? "Hidden from the arcade" : PUBLISHED_VISIBILITY_LABELS[app.visibility] || "Public";
+  node.append(el("span", { className: "published-visibility", textContent: visibility }));
+  if (app.claps > 0) node.append(el("span", { className: "published-claps", textContent: `👏 ${app.claps}` }));
+  else node.append(el("span", { className: "published-claps", textContent: "" }));
+  const actions = el("div", { className: "published-actions" });
+  const open = el("button", { type: "button", textContent: "Open" });
+  open.addEventListener("click", async () => {
+    try {
+      await window.homestead.openPublished(app.url);
+    } catch (caught) {
+      toast(ipcErrorMessage(caught, "Could not open the app."));
+    }
+  });
+  const copy = el("button", { type: "button", textContent: "Copy link" });
+  copy.addEventListener("click", async () => {
+    await window.homestead.copy(app.url);
+    toast("Link copied.");
+  });
+  const remove = el("button", { type: "button", textContent: "Delete" });
+  remove.addEventListener("click", async () => {
+    if (!window.confirm(`Delete "${title}" for everyone? This removes its saved data and permissions and cannot be undone.`)) return;
+    try {
+      await window.homestead.deletePublished(app.id);
+      toast(`Deleted ${title}.`);
+      await renderPublished();
+    } catch (caught) {
+      toast(`Could not delete ${title}: ${ipcErrorMessage(caught, "Could not delete.")}`);
+    }
+  });
+  actions.append(open, copy, remove);
+  node.append(actions);
+  return node;
+}
+
+async function renderPublished(account) {
+  const renderId = ++publishedRenderCount;
+  const note = document.getElementById("published-note");
+  const list = document.getElementById("published-apps");
+  const current = account === undefined ? await window.homestead.account() : account;
+  if (renderId !== publishedRenderCount) return;
+  list.replaceChildren();
+  if (!current) {
+    note.textContent = "Sign in to see your published apps.";
+    return;
+  }
+  note.textContent = "Loading published apps…";
+  let apps;
+  try {
+    apps = await window.homestead.publishedApps();
+  } catch (caught) {
+    if (renderId !== publishedRenderCount) return;
+    const message = ipcErrorMessage(caught, "Could not load published apps. Try again.");
+    note.textContent = message;
+    if (message === "Your sign-in expired. Sign in again to continue.") await renderAccount();
+    return;
+  }
+  if (renderId !== publishedRenderCount) return;
+  note.textContent = apps.length ? "" : "No published apps yet. Publish an app from its card menu.";
+  list.replaceChildren(...apps.map(publishedCard));
+}
+// d~end(+splash_published_apps)
 
 // d~start(+splash_tray, :splash.launch_menu)
 const appCards = new Map();
@@ -360,6 +442,7 @@ async function openPublish(id, name) {
           await window.homestead.copy(result.url);
           if (isOpen()) close();
           toast(`Published and link copied: ${result.url}`);
+          await renderPublished();
         } catch (caught) {
           status.hidden = true;
           await showFailure(caught, "Could not publish. Try again.");

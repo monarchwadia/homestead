@@ -11,6 +11,9 @@ publish, export, archive, and Permissions. Publish uses the saved geekandrobot
 sign-in. The first publish offers Public, Private link, and Private only.
 Update replaces the live version at the same URL and keeps its visibility.
 Publish opens the sign-in sheet if signed out or the sign-in has expired.
+Below the local cards, a Published section lists the signed-in account's own
+published apps with Open, Copy link, and Delete, matching the website's list;
+signed out it asks the human to sign in.
 Import also handles an `.egg` opened from
 the operating system. Archives lists archived apps and restores
 them. Connect helper shows the MCP endpoint and its port. The header shows the
@@ -19,7 +22,7 @@ an account sheet with Sign out — and a recording chip appears while any app is
 capturing and opens Privacy. The tray is never empty.
 
 Spec: `splash.drift.md#launch_menu`, `#account_control`, `#publish_sheet`,
-`#capability_tags`, `#privacy_dashboard`.
+`#published_apps`, `#capability_tags`, `#privacy_dashboard`.
 
 ## Application window
 

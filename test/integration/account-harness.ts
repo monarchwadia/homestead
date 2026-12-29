@@ -1,5 +1,5 @@
 // Integration harness for signing in to a geekandrobot account from the tray.
-import { app, protocol, shell } from "electron";
+import { app, BrowserWindow, clipboard, protocol, shell } from "electron";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -66,6 +66,9 @@ app.whenReady().then(async () => {
 
     await waitFor("the account control", () => js('document.getElementById("account-button").textContent === "Sign in"'));
     out.startsSignedOut = await js('document.getElementById("account-button").textContent');
+    await waitFor("the Published heading", () => js('document.getElementById("published-heading")?.textContent === "Published"'));
+    out.signedOutPublishedNote = await js('document.getElementById("published-note").textContent');
+    out.signedOutPublishedCards = await js('document.querySelectorAll("#published-apps .published-card").length');
 
     homestead.createApp("Alpha");
     await waitFor("the app card", () => js('document.querySelectorAll(".card.app").length === 1'));
@@ -135,7 +138,56 @@ app.whenReady().then(async () => {
     await waitFor("the publish to finish", () => js('document.getElementById("dialog").open === false'));
     const token = signToken({ username: "alice" }, "account-secret");
     const remote = await fetch(`http://127.0.0.1:${PORT}/api/apps`, { headers: { authorization: `Bearer ${token}` } });
-    out.remoteVisibility = ((await remote.json()) as Array<{ visibility: string }>).map((entry) => entry.visibility);
+    const remoteList = (await remote.json()) as Array<{ id: string; url: string; visibility: string }>;
+    out.remoteVisibility = remoteList.map((entry) => entry.visibility);
+
+    await waitFor("the Published card", () => js('document.querySelectorAll("#published-apps .published-card").length === 1'));
+    out.publishedTitle = await js('document.querySelector("#published-apps .published-title").textContent');
+    out.publishedVisibility = await js('document.querySelector("#published-apps .published-visibility").textContent');
+    out.publishedClapsBefore = await js('document.querySelector("#published-apps .published-claps").textContent');
+    out.publishedActions = await js('Array.from(document.querySelectorAll("#published-apps .published-card button")).map((b) => b.textContent)');
+    const openBefore = opened.length;
+    await js('Array.from(document.querySelectorAll("#published-apps .published-card button")).find((b) => b.textContent === "Open").click(); true');
+    await waitFor("the published app to open", async () => opened.length > openBefore);
+    out.publishedOpened = opened[opened.length - 1];
+    await js('Array.from(document.querySelectorAll("#published-apps .published-card button")).find((b) => b.textContent === "Copy link").click(); true');
+    const copiedText = async () => String(await clipboard.readText());
+    await waitFor("the published link to be copied", async () => (await copiedText()).endsWith("/alice/alpha"));
+    out.publishedCopied = await copiedText();
+    out.publishedCopyToast = await js('Array.from(document.querySelectorAll(".toast")).map((e) => e.textContent).at(-1) ?? ""');
+    await fetch(`http://127.0.0.1:${PORT}/api/apps/${remoteList[0].id}/clap`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    await js("renderPublished().then(() => true)");
+    out.publishedClaps = await js('document.querySelector("#published-apps .published-claps").textContent');
+    const forged = new BrowserWindow({
+      show: false,
+      webPreferences: {
+        preload: path.join(import.meta.dirname, "forged-preload.cjs"),
+        contextIsolation: true,
+        sandbox: true,
+      },
+    });
+    await forged.loadURL("data:text/html,<title>forged</title>");
+    const forgedInvoke = (channel: string, ...args: unknown[]) =>
+      forged.webContents.executeJavaScript(
+        `window.forge.invoke(${JSON.stringify(channel)}, ...${JSON.stringify(args)}).then(() => "allowed", () => "rejected")`,
+        true,
+      );
+    out.forgedPublishedList = await forgedInvoke("homestead:published-apps");
+    out.forgedPublishedDelete = await forgedInvoke("homestead:delete-published", remoteList[0].id);
+    const openedBeforeForged = opened.length;
+    out.forgedPublishedOpen = await forgedInvoke("homestead:open-published", remoteList[0].url);
+    out.forgedOpenedNothing = opened.length === openedBeforeForged;
+    forged.destroy();
+    out.invalidOpenUrl = await homestead
+      .openPublished(splash.webContents, "https://example.com/alice/alpha")
+      .then(() => "allowed", (error: Error) => error.message);
+    out.invalidDeleteId = await homestead
+      .deletePublished(splash.webContents, "../alpha")
+      .then(() => "allowed", (error: Error) => error.message);
+    out.publishedStillThere = await js('document.querySelectorAll("#published-apps .published-card").length === 1');
 
     await clickPublish();
     await waitFor("the update sheet", () => js('document.querySelector("#dialog h2")?.textContent === "Update · Alpha"'));
@@ -143,6 +195,34 @@ app.whenReady().then(async () => {
     out.updateHasChoice = await js('Boolean(document.querySelector("#dialog select"))');
     await clickButton("Update");
     await waitFor("the update to finish", () => js('document.getElementById("dialog").open === false'));
+    await waitFor("the updated Published card", () => js('document.querySelectorAll("#published-apps .published-card").length === 1'));
+
+    await js('window.__deletePrompt = ""; window.confirm = (message) => { window.__deletePrompt = message; return false; }; true');
+    await js('Array.from(document.querySelectorAll("#published-apps .published-card button")).find((b) => b.textContent === "Delete").click(); true');
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    out.deletePrompt = await js('window.__deletePrompt');
+    out.deleteCancelledCards = await js('document.querySelectorAll("#published-apps .published-card").length');
+    await js('window.confirm = () => true; true');
+    await js('Array.from(document.querySelectorAll("#published-apps .published-card button")).find((b) => b.textContent === "Delete").click(); true');
+    await waitFor("the Published card to be deleted", () => js('document.querySelectorAll("#published-apps .published-card").length === 0'));
+    out.deleteToast = await js('Array.from(document.querySelectorAll(".toast")).map((e) => e.textContent).at(-1) ?? ""');
+    const afterDelete = await fetch(`http://127.0.0.1:${PORT}/api/apps`, { headers: { authorization: `Bearer ${token}` } });
+    out.deletedRemotely = ((await afterDelete.json()) as unknown[]).length === 0;
+
+    const doomed = homestead.createApp("Doomed");
+    await homestead.publishApp(splash.webContents, doomed.id, "public");
+    await js("renderPublished().then(() => true)");
+    await waitFor("the second Published card", () => js('document.querySelectorAll("#published-apps .published-card").length === 1'));
+    const doomedList = (await (await fetch(`http://127.0.0.1:${PORT}/api/apps`, { headers: { authorization: `Bearer ${token}` } })).json()) as Array<{ id: string }>;
+    await fetch(`http://127.0.0.1:${PORT}/api/apps/${doomedList[0].id}`, { method: "DELETE", headers: { authorization: `Bearer ${token}` } });
+    await js('window.confirm = () => true; true');
+    await js('Array.from(document.querySelectorAll("#published-apps .published-card button")).find((b) => b.textContent === "Delete").click(); true');
+    out.deleteFailedToast = await waitFor("the failed delete message", () =>
+      js('(() => { const text = Array.from(document.querySelectorAll(".toast")).map((e) => e.textContent).at(-1) ?? ""; return text.startsWith("Could not delete Doomed:") ? text : ""; })()'),
+    );
+    out.deleteFailedKeepsCard = await js('document.querySelectorAll("#published-apps .published-card").length === 1');
+    await js('renderPublished().then(() => true)');
+    await waitFor("the empty Published list", () => js('document.getElementById("published-note").textContent === "No published apps yet. Publish an app from its card menu."'));
 
     await js('document.getElementById("account-button").click(); true');
     await waitFor("the account sheet", () =>
@@ -163,14 +243,14 @@ app.whenReady().then(async () => {
       username: "alice",
       token: signToken({ username: "alice" }, "account-secret", -10),
     };
-    await js("renderAccount().then(() => true)");
-    out.expiredHeaderBefore = await js('document.getElementById("account-button").textContent');
+    out.expiredHeaderBefore = await js('(() => { const button = document.getElementById("account-button"); button.textContent = "alice"; return button.textContent; })()');
     await clickPublish();
     await waitFor("the sign-in sheet after expiry", () =>
       js('document.getElementById("dialog").open && document.querySelector("#dialog h2")?.textContent === "Sign in"'),
     );
     out.expiredReason = await js('document.querySelector("#dialog .error").textContent');
     out.expiredHeaderAfter = await js('document.getElementById("account-button").textContent');
+    out.expiredPublishedNote = await js('document.getElementById("published-note").textContent');
   } catch (error) {
     out.error = String((error && (error as Error).stack) || error);
   }

@@ -51,6 +51,16 @@ the sign-in has expired, it opens the sign-in sheet with that reason, and the
 header shows Sign in. Sign-in and publish failures show the reason alone,
 without Electron's wrapper text.
 
+## published_apps
+
+Below the local app grid, the tray has a Published section. It lists the
+signed-in maker's own published apps as cards, following
+[own_published_apps](../../manage-apps/manage-apps.drift.md#own_published_apps).
+Signed out it shows the heading and asks the human to sign in; signed in with
+no apps it says "No published apps yet. Publish an app from its card menu."
+The list refreshes after signing in or out, after publishing, and after a
+delete.
+
 ## card_editor
 
 Edit card in an application card's menu opens an editor for its title, emoji,

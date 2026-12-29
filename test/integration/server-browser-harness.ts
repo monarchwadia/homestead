@@ -143,12 +143,28 @@ async function sitePages(result: Record<string, unknown>): Promise<void> {
   } true`);
   for (let i = 0; i < 40 && !(await text(signup, "apps")).includes("Probe"); i += 1) await sleep(150);
   result.formPublishedApps = await text(signup, "apps");
+  result.ownActions = await signup.webContents.executeJavaScript('Array.from(document.querySelectorAll("#apps li a, #apps li button")).map((el) => el.textContent)');
+  result.ownOpenHref = await signup.webContents.executeJavaScript('document.querySelector("#apps li a")?.getAttribute("href") ?? ""');
+  result.ownVisibility = await signup.webContents.executeJavaScript('document.querySelector("#apps .visibility")?.textContent ?? ""');
+  result.ownClapsBefore = await signup.webContents.executeJavaScript('document.querySelector("#apps .claps")?.textContent ?? ""');
+  result.ownCopy = await signup.webContents.executeJavaScript(`(async () => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (value) => { window.__copied = value; } } });
+    Array.from(document.querySelectorAll("#apps li button")).find((b) => b.textContent === "Copy link").click();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    return { copied: window.__copied, message: document.getElementById("message").textContent };
+  })()`);
+  await signup.webContents.executeJavaScript(`fetch("/api/apps").then((r) => r.json()).then((list) => {
+    const app = list.find((entry) => entry.url.endsWith("/bob/probe"));
+    return fetch("/api/apps/" + app.id + "/clap", { method: "POST" });
+  }).then(() => refresh()).then(() => true)`);
+  result.ownClaps = await signup.webContents.executeJavaScript('document.querySelector("#apps .claps")?.textContent ?? ""');
   result.privatePublishHeading = await signup.webContents.executeJavaScript('document.querySelector("#publish-result h3")?.textContent ?? ""');
   const publishedUrl = await signup.webContents.executeJavaScript('document.querySelector("#publish-result a.button")?.getAttribute("href") ?? ""');
   result.privateHidden = await signup.webContents.executeJavaScript(`fetch("/api/explore").then((r) => r.json()).then((a) => !a.some((x) => x.url === ${JSON.stringify(publishedUrl)}))`);
   const deleteButton = `Array.from(document.querySelectorAll("#apps li button")).find((b) => b.textContent === "Delete")`;
-  await signup.webContents.executeJavaScript(`window.confirm = () => false; ${deleteButton}.click(); true`);
+  await signup.webContents.executeJavaScript(`window.__deletePrompt = ""; window.confirm = (message) => { window.__deletePrompt = message; return false; }; ${deleteButton}.click(); true`);
   await sleep(400);
+  result.deletePrompt = await signup.webContents.executeJavaScript('window.__deletePrompt');
   result.deleteCancelled = (await text(signup, "apps")).includes("Probe");
   await signup.webContents.executeJavaScript(`window.confirm = () => true; ${deleteButton}.click(); true`);
   for (let i = 0; i < 40 && (await text(signup, "apps")).includes("Probe"); i += 1) await sleep(150);
@@ -295,7 +311,7 @@ homestead.onReady(async () => {
     });
     result.permissionGranted = true;
     await site.webContents.executeJavaScript('document.getElementById("capabilities-close").click(); true');
-    await site.webContents.executeJavaScript('Array.from(document.querySelectorAll("#apps li a")).find((a) => a.textContent === "Probe").click(); true');
+    await site.webContents.executeJavaScript('Array.from(document.querySelectorAll("#apps li a")).find((a) => a.textContent === "Open").click(); true');
     await sleep(300);
     // app page permissions button opens the same sheet
     const appPage = new BrowserWindow({ show: false, width: 900, height: 700 });

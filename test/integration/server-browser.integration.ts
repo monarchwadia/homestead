@@ -4,9 +4,17 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import {
+  COPY_LINK_SUCCESS,
+  OWN_APP_ACTIONS,
+  VISIBILITY_LABELS,
+  clapLabel,
+  deletePrompt,
+} from "../../manage-apps/expectations.ts";
 
 // d~start(+server_browser_test, :server.homepage_state, :server.homepage_capabilities,
-// d~      :server.homepage, :server.delete, :server.visibility, :server.make, :server.makers)
+// d~      :server.homepage, :server.delete, :server.visibility, :server.make, :server.makers,
+// d~      :manage-apps.own_published_apps)
 test("server: a published app saves on the homepage and resolves permissions", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-it-"));
   try {
@@ -84,6 +92,13 @@ test("server: a published app saves on the homepage and resolves permissions", {
       signupName?: string;
       signupMessage?: string;
       formPublishedApps?: string;
+      ownActions?: string[];
+      ownOpenHref?: string;
+      ownVisibility?: string;
+      ownClapsBefore?: string;
+      ownCopy?: { copied?: string; message?: string };
+      ownClaps?: string;
+      deletePrompt?: string;
       loginName?: string;
       legacyLoginName?: string;
       legacyApp?: string;
@@ -145,6 +160,14 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.match(result.signupError ?? "", /at least 8 characters/);
     assert.equal(result.signupName, "bob");
     assert.match(result.formPublishedApps ?? "", /Probe/);
+    for (const action of OWN_APP_ACTIONS) assert.ok(result.ownActions?.includes(action), action);
+    assert.match(result.ownOpenHref ?? "", /\/bob\/probe$/);
+    assert.equal(result.ownVisibility, VISIBILITY_LABELS.private);
+    assert.equal(result.ownClapsBefore, clapLabel(0));
+    assert.match(result.ownCopy?.copied ?? "", /\/bob\/probe$/);
+    assert.equal(result.ownCopy?.message, COPY_LINK_SUCCESS);
+    assert.equal(result.ownClaps, clapLabel(1));
+    assert.equal(result.deletePrompt, deletePrompt("Probe"));
     assert.deepEqual(result.publishModes, ["public", "link", "private"]);
     assert.equal(result.privateHidden, true);
     assert.equal(result.deleteCancelled, true);

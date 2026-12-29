@@ -51,6 +51,87 @@ body {
   gap: 1rem;
 }
 
+/* d~start(+published_apps_style, :manage-apps.own_published_apps, :splash.published_apps) */
+.published {
+  margin-top: 2rem;
+}
+
+.published h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+.published-note {
+  margin: 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.published-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.published-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-height: 150px;
+  padding: 1rem;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.published-emoji {
+  font-size: 1.8rem;
+  line-height: 1;
+  margin-bottom: auto;
+}
+
+.published-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.published-description {
+  margin: 0;
+  opacity: 0.8;
+  font-size: 0.88rem;
+}
+
+.published-visibility,
+.published-claps {
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+
+.published-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.published-card button {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.published-card button:hover,
+.published-card button:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+/* d~end(+published_apps_style) */
+
 .card {
   position: relative;
   min-height: 136px;
