@@ -89,20 +89,74 @@ app.whenReady().then(async () => {
     out.signedOutPublishTitle = await js('document.querySelector("#dialog h2").textContent');
     await js('Array.from(document.querySelectorAll("#dialog button")).find((b) => b.textContent === "Cancel").click(); true');
 
+    const accountFile = path.join(userData, "account.json");
+    const dialogButton = (label: string) =>
+      js(`Array.from(document.querySelectorAll("#dialog button")).find((b) => b.textContent === ${JSON.stringify(label)}).click(); true`);
+    const waitDialogError = (expected: string) =>
+      waitFor(`the error ${expected}`, () =>
+        js(`(() => { const value = document.querySelector("#dialog .error")?.textContent ?? ""; return value === ${JSON.stringify(expected)} ? value : ""; })()`),
+      );
+    const fillDialogInputs = (username: string, password: string) =>
+      js(`(() => {
+        const inputs = document.querySelectorAll("#dialog input");
+        inputs[0].value = ${JSON.stringify(username)};
+        inputs[1].value = ${JSON.stringify(password)};
+        return true;
+      })()`);
+
     await js('document.getElementById("account-button").click(); true');
     await waitFor("the sign-in sheet", () => js('document.getElementById("dialog").open === true'));
     out.sheetTitle = await js('document.querySelector("#dialog h2")?.textContent ?? ""');
-    await js('Array.from(document.querySelectorAll("#dialog button")).find((b) => b.textContent === "Create an account").click(); true');
-    await waitFor("the create-account link", async () => opened.length > 0);
-    out.signupUrl = opened[0] ?? "";
+    out.createAccountAction = await js('Array.from(document.querySelectorAll("#dialog button")).find((b) => b.textContent === "Create account")?.textContent ?? ""');
+    await dialogButton("Create account");
+    await waitFor("the Create account sheet", () => js('document.querySelector("#dialog h2")?.textContent === "Create account"'));
+    out.signupTitle = await js('document.querySelector("#dialog h2")?.textContent ?? ""');
+    out.signupNotice = await js('document.querySelector("#dialog p")?.textContent ?? ""');
+    out.signupButtons = await js('Array.from(document.querySelectorAll("#dialog button")).map((b) => b.textContent)');
+    out.signupPasswordType = await js('document.querySelectorAll("#dialog input")[1].type');
+    out.signupAutocompletes = await js('Array.from(document.querySelectorAll("#dialog input")).map((input) => input.autocomplete)');
+    await dialogButton("Cancel");
+    await waitFor("the signup Cancel to close", () => js('document.getElementById("dialog").open === false'));
+    out.signupCancelCloses = true;
+    out.signupCancelSignedOut = await js('document.getElementById("account-button").textContent');
+    out.signupCancelSaved = fs.existsSync(accountFile);
 
-    await js(`(() => {
-      const inputs = document.querySelectorAll("#dialog input");
-      inputs[0].value = "alice";
-      inputs[1].value = "wrong";
-      Array.from(document.querySelectorAll("#dialog button")).find((b) => b.textContent === "Sign in").click();
-      return true;
-    })()`);
+    await js('document.getElementById("account-button").click(); true');
+    await waitFor("the sign-in sheet again", () => js('document.querySelector("#dialog h2")?.textContent === "Sign in"'));
+    await dialogButton("Create account");
+    await waitFor("the Create account sheet again", () => js('document.querySelector("#dialog h2")?.textContent === "Create account"'));
+    await fillDialogInputs("Bad!", "password123");
+    await dialogButton("Sign up");
+    out.signupUsernameError = await waitDialogError("Username must be 3-32 lowercase letters, digits, or _, and not a reserved word.");
+    await fillDialogInputs("carol", "short");
+    await dialogButton("Sign up");
+    out.signupPasswordError = await waitDialogError("Password must be at least 8 characters.");
+    await fillDialogInputs("alice", "password123");
+    await dialogButton("Sign up");
+    out.signupTakenError = await waitDialogError("That username is taken.");
+    out.signupRejectedSignedOut = await js('document.getElementById("account-button").textContent');
+    out.signupRejectedNoFile = !fs.existsSync(accountFile);
+    await fillDialogInputs("carol", "password123");
+    await dialogButton("Sign up");
+    await waitFor("the created account", () => js('document.getElementById("account-button").textContent === "carol"'));
+    out.signupName = await js('document.getElementById("account-button").textContent');
+    out.signupSheetClosed = await js('document.getElementById("dialog").open === false');
+    out.signupSavedFile = fs.existsSync(accountFile);
+    out.signupSavedPassword = fs.readFileSync(accountFile, "utf-8").includes("password123");
+    const signupToken = (JSON.parse(fs.readFileSync(accountFile, "utf-8")) as { token: string }).token;
+    const meResponse = await fetch(`http://127.0.0.1:${PORT}/api/me`, { headers: { authorization: `Bearer ${signupToken}` } });
+    out.signupRemoteName = ((await meResponse.json()) as { username?: string }).username;
+    await js('document.getElementById("account-button").click(); true');
+    await waitFor("carol's account sheet", () => js('document.querySelector("#dialog h2")?.textContent === "Account"'));
+    await dialogButton("Sign out");
+    await waitFor("carol signed out", () => js('document.getElementById("account-button").textContent === "Sign in"'));
+    out.signupSignedOut = await js('document.getElementById("account-button").textContent');
+    out.signupSignedOutFileGone = !fs.existsSync(accountFile);
+
+    await js('document.getElementById("account-button").click(); true');
+    await waitFor("the sign-in sheet for alice", () => js('document.querySelector("#dialog h2")?.textContent === "Sign in"'));
+    await fillDialogInputs("alice", "wrong");
+    await js('Array.from(document.querySelectorAll("#dialog button")).find((b) => b.textContent === "Sign in").click(); true');
     out.wrongError = await waitFor("a failed sign-in message", () =>
       js('(() => { const e = document.querySelector("#dialog .error"); return e && e.textContent && e.textContent !== "Signing in…" ? e.textContent : ""; })()'),
     );
@@ -212,6 +266,14 @@ app.whenReady().then(async () => {
     out.forgedPublishedDelete = await forgedInvoke("homestead:delete-published", remoteList[0].id);
     out.forgedPublishedPermissions = await forgedInvoke("homestead:published-permissions", remoteList[0].id);
     out.forgedSetPublishedPermission = await forgedInvoke("homestead:set-published-permission", remoteList[0].id, "capture.mic", "grant");
+    out.forgedSignUp = await forgedInvoke("homestead:sign-up", "mallory", "password123");
+    const forgedLogin = await fetch(`http://127.0.0.1:${PORT}/api/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username: "mallory", password: "password123" }),
+    });
+    out.forgedSignUpCreatedNothing = forgedLogin.status === 401;
+    out.forgedSignUpKeptAccount = homestead.accountInfo()?.username;
     const openedBeforeForged = opened.length;
     out.forgedPublishedOpen = await forgedInvoke("homestead:open-published", remoteList[0].url);
     out.forgedOpenedNothing = opened.length === openedBeforeForged;

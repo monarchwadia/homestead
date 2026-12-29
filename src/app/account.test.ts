@@ -5,7 +5,7 @@ import path from "node:path";
 import type { AddressInfo } from "node:net";
 import { createServer } from "../server/server.ts";
 import { tempDir } from "../testing/temp.ts";
-import { readAccount, saveAccount, clearAccount, signInToSite } from "./account.ts";
+import { readAccount, saveAccount, clearAccount, signInToSite, createAccountOnSite } from "./account.ts";
 
 // d~start(+account_session_store_test, :main.account_session)
 test("account: saves and reloads the signed-in account", () => {
@@ -71,3 +71,18 @@ test("account: refuses a site that is not HTTPS or local, or cannot be reached",
   await assert.rejects(() => signInToSite("http://127.0.0.1:1", "alice", "password123"), /reach/);
 });
 // d~end(+account_session_signin_test)
+
+// d~start(+account_creation_test, :main.account_session, :manage-account.account_access)
+test("account: creates an account and reports site rejections", async () => {
+  await withLoginServer(async (site) => {
+    const account = await createAccountOnSite(site, "carol", "password123");
+    assert.equal(account.username, "carol");
+    assert.ok(account.token.length > 0);
+    await assert.rejects(() => createAccountOnSite(site, "carol", "password123"), /That username is taken\./);
+    await assert.rejects(() => createAccountOnSite(site, "Bad!", "password123"), /Username must be/);
+    await assert.rejects(() => createAccountOnSite(site, "dave", "short"), /at least 8 characters/);
+  });
+  await assert.rejects(() => createAccountOnSite("http://example.com", "alice", "password123"), /HTTPS/);
+  await assert.rejects(() => createAccountOnSite("http://127.0.0.1:1", "alice", "password123"), /reach/);
+});
+// d~end(+account_creation_test)

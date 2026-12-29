@@ -11,6 +11,7 @@
 - [server](./src/server/server.drift.md)
 - [app contract](./app-contract/app-contract.drift.md)
 - [manage apps](./manage-apps/manage-apps.drift.md)
+- [manage account](./manage-account/manage-account.drift.md)
 - [splash](./src/splash/splash.drift.md)
 - [mcp](./src/mcp/mcp.drift.md)
 
@@ -80,6 +81,12 @@ Homestead checks published status in the signed-in owner's app list, matching
 the canonical address by account and manifest ID, not the display name. A
 publish must name a [visibility](./src/server/server.drift.md#visibility).
 Homestead rejects an invalid visibility before it contacts the site.
+
+Homestead can also create an account from the launcher, following
+[account_access](./manage-account/manage-account.drift.md#account_access). It
+posts the username and password to `/api/signup`, and on success keeps the
+returned username and session as signing in does. A rejected signup reports the
+site's reason and leaves any saved account unchanged.
 
 Signing out forgets the account: Homestead clears it from memory and removes
 `account.json`, so Homestead is signed out again after a restart.

@@ -69,3 +69,36 @@ export async function signInToSite(site: string, username: unknown, password: un
   return { username, token: data.token };
 }
 // d~end(+account_session_signin)
+
+// d~start(+account_session_signup, :main.account_session, :manage-account.account_access)
+export async function createAccountOnSite(site: string, username: unknown, password: unknown): Promise<Account> {
+  if (typeof username !== "string" || typeof password !== "string") {
+    throw new Error("Enter a username and password.");
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(site);
+  } catch {
+    throw new Error("The site address is invalid.");
+  }
+  if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
+    throw new Error("Creating an account requires an HTTPS site address.");
+  }
+  let response: Response;
+  try {
+    response = await fetch(`${site}/api/signup`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+  } catch {
+    throw new Error("Could not reach the site.");
+  }
+  const data = (await response.json().catch(() => ({}))) as { username?: unknown; token?: unknown; error?: unknown };
+  if (!response.ok) {
+    throw new Error(typeof data.error === "string" && data.error ? data.error : "Could not create the account.");
+  }
+  if (typeof data.token !== "string" || !data.token) throw new Error("The site did not return a session.");
+  return { username: typeof data.username === "string" && data.username ? data.username : username, token: data.token };
+}
+// d~end(+account_session_signup)

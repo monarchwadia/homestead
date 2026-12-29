@@ -28,8 +28,11 @@ with username and password fields and a Sign in button. The sheet reports a
 failure in place and stays open; on success it closes and the header shows the
 username. Choosing the signed-in username opens a sheet naming the account and
 offering Sign out; signing out closes the sheet and the header shows Sign in.
-The sign-in sheet also offers Create an account, which opens the site's sign-in
-page in the human's browser.
+The sign-in sheet also offers Create account, which opens a Create account sheet
+following [account_access](../../manage-account/manage-account.drift.md#account_access).
+It has username and password fields, the shared signup notice, a Sign up button,
+and Cancel. The sheet reports a rejection in place and stays open; on success it
+closes, signs the human in, and the header shows the username.
 
 ## publish_sheet
 

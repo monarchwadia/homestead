@@ -20,7 +20,9 @@ Import also handles an `.egg` opened from
 the operating system. Archives lists archived apps and restores
 them. Connect helper shows the MCP endpoint and its port. The header shows the
 account — Sign in when signed out, or the username when signed in, which opens
-an account sheet with Sign out — and a recording chip appears while any app is
+an account sheet with Sign out. The sign-in sheet offers Create account, which
+opens a Create account sheet with the site's signup notice and Sign up button
+and signs the human in on success — and a recording chip appears while any app is
 capturing and opens Privacy. The tray is never empty.
 
 Spec: `splash.drift.md#launch_menu`, `#account_control`, `#publish_sheet`,

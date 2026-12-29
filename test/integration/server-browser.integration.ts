@@ -15,10 +15,19 @@ import {
   deletePrompt,
   permissionsTitle,
 } from "../../manage-apps/expectations.ts";
+import {
+  SIGNUP_BUTTON,
+  SIGNUP_NOTICE,
+  SIGNUP_PASSWORD_ERROR,
+  SIGNUP_TAKEN_ERROR,
+  SIGNUP_TITLE,
+  SIGNUP_USERNAME_ERROR,
+} from "../../manage-account/expectations.ts";
 
 // d~start(+server_browser_test, :server.homepage_state, :server.homepage_capabilities,
 // d~      :server.homepage, :server.delete, :server.visibility, :server.make, :server.makers,
-// d~      :manage-apps.own_published_apps, :manage-apps.published_permissions)
+// d~      :manage-apps.own_published_apps, :manage-apps.published_permissions,
+// d~      :manage-account.account_access)
 test("server: a published app saves on the homepage and resolves permissions", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-server-it-"));
   try {
@@ -98,7 +107,13 @@ test("server: a published app saves on the homepage and resolves permissions", {
       curatorHiddenFromArcade?: boolean;
       ownerSeesHiddenNotice?: boolean;
       visitorHiddenPageText?: string;
+      signupTitle?: string;
+      signupNotice?: string;
+      signupButton?: string;
+      signupUsernameError?: string;
+      signupTakenError?: string;
       signupError?: string;
+      signupStillSignedOut?: boolean;
       signupName?: string;
       signupMessage?: string;
       formPublishedApps?: string;
@@ -173,7 +188,13 @@ test("server: a published app saves on the homepage and resolves permissions", {
     assert.equal(result.curatorHiddenFromArcade, true);
     assert.equal(result.ownerSeesHiddenNotice, true);
     assert.match(result.visitorHiddenPageText ?? "", /Back to the arcade/);
-    assert.match(result.signupError ?? "", /at least 8 characters/);
+    assert.equal(result.signupTitle, SIGNUP_TITLE);
+    assert.equal(result.signupNotice, SIGNUP_NOTICE);
+    assert.equal(result.signupButton, SIGNUP_BUTTON);
+    assert.equal(result.signupUsernameError, SIGNUP_USERNAME_ERROR);
+    assert.equal(result.signupTakenError, SIGNUP_TAKEN_ERROR);
+    assert.equal(result.signupError, SIGNUP_PASSWORD_ERROR);
+    assert.equal(result.signupStillSignedOut, true);
     assert.equal(result.signupName, "bob");
     assert.match(result.formPublishedApps ?? "", /Probe/);
     for (const action of OWN_APP_ACTIONS) assert.ok(result.ownActions?.includes(action), action);

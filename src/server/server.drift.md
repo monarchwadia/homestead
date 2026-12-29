@@ -15,7 +15,9 @@ says usernames are public and a lost password cannot be reset, and shows: Be
 kind, and do not publish spam, malware, or apps that collect data about
 visitors. A signed-in visitor signs out with `POST /signout`, which clears the
 session cookie and answers a 303 redirect to `/`. The token itself stays valid
-until it expires; signing out only forgets it in the browser.
+until it expires; signing out only forgets it in the browser. The signup and
+sign-in forms and Homestead's account actions follow
+[account_access](../../manage-account/manage-account.drift.md#account_access).
 
 ## publish
 

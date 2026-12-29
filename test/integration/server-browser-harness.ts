@@ -126,8 +126,20 @@ async function sitePages(result: Record<string, unknown>): Promise<void> {
   phone.destroy();
 
   const signup = await open("signup", "/signin?next=/make");
+  result.signupTitle = await signup.webContents.executeJavaScript('document.querySelector("#signup-form h2")?.textContent ?? ""');
+  result.signupNotice = await signup.webContents.executeJavaScript('document.querySelector("#signup-form .form-note")?.textContent ?? ""');
+  result.signupButton = await signup.webContents.executeJavaScript('document.querySelector("#signup-form button")?.textContent ?? ""');
+  const signupMessage = async (expected: string) => {
+    await waitFor("signup message", () => signup.webContents.executeJavaScript(`document.getElementById("message").textContent === ${JSON.stringify(expected)}`));
+    return text(signup, "message");
+  };
+  await submitForm(signup, "signup", "Bad!", "password123");
+  result.signupUsernameError = await signupMessage("Username must be 3-32 lowercase letters, digits, or _, and not a reserved word.");
+  await submitForm(signup, "signup", "alice", "password123");
+  result.signupTakenError = await signupMessage("That username is taken.");
   await submitForm(signup, "signup", "bob", "short");
-  result.signupError = await settled(signup, "message");
+  result.signupError = await signupMessage("Password must be at least 8 characters.");
+  result.signupStillSignedOut = await signup.webContents.executeJavaScript('location.pathname === "/signin" && Boolean(document.getElementById("signup-form"))');
   await submitForm(signup, "signup", "bob", "password123");
   result.signupName = await settled(signup, "who");
   result.homesteadReleases = await settled(signup, "releases");

@@ -17,9 +17,19 @@ import {
   deleteSuccess,
   permissionsTitle,
 } from "../../manage-apps/expectations.ts";
+import {
+  SIGNUP_ACTION,
+  SIGNUP_BUTTON,
+  SIGNUP_NOTICE,
+  SIGNUP_PASSWORD_ERROR,
+  SIGNUP_TAKEN_ERROR,
+  SIGNUP_TITLE,
+  SIGNUP_USERNAME_ERROR,
+} from "../../manage-account/expectations.ts";
 
 // d~start(+account_desktop_test, :main.account_session, :splash.account_control, :splash.publish_sheet,
-// d~      :manage-apps.own_published_apps, :manage-apps.published_permissions)
+// d~      :manage-apps.own_published_apps, :manage-apps.published_permissions,
+// d~      :manage-account.account_access)
 test("tray: signing in remembers the account and rejects a wrong password", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-account-it-"));
   try {
@@ -40,7 +50,27 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
       startsSignedOut?: string;
       signedOutPublishTitle?: string;
       sheetTitle?: string;
-      signupUrl?: string;
+      createAccountAction?: string;
+      signupTitle?: string;
+      signupNotice?: string;
+      signupButtons?: string[];
+      signupPasswordType?: string;
+      signupAutocompletes?: string[];
+      signupCancelCloses?: boolean;
+      signupCancelSignedOut?: string;
+      signupCancelSaved?: boolean;
+      signupUsernameError?: string;
+      signupPasswordError?: string;
+      signupTakenError?: string;
+      signupRejectedSignedOut?: string;
+      signupRejectedNoFile?: boolean;
+      signupName?: string;
+      signupSheetClosed?: boolean;
+      signupSavedFile?: boolean;
+      signupSavedPassword?: boolean;
+      signupRemoteName?: string;
+      signupSignedOut?: string;
+      signupSignedOutFileGone?: boolean;
       wrongError?: string;
       stillSignedOut?: string;
       headerAfter?: string;
@@ -96,6 +126,9 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
       permissionResetRemote?: boolean;
       forgedPublishedPermissions?: string;
       forgedSetPublishedPermission?: string;
+      forgedSignUp?: string;
+      forgedSignUpCreatedNothing?: boolean;
+      forgedSignUpKeptAccount?: string;
       invalidPermissionId?: string;
       invalidPermissionCapability?: string;
       invalidPermissionAction?: string;
@@ -106,7 +139,27 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
     assert.equal(result.startsSignedOut, "Sign in");
     assert.equal(result.signedOutPublishTitle, "Sign in");
     assert.equal(result.sheetTitle, "Sign in");
-    assert.match(String(result.signupUrl), /\/signin$/);
+    assert.equal(result.createAccountAction, SIGNUP_ACTION);
+    assert.equal(result.signupTitle, SIGNUP_TITLE);
+    assert.equal(result.signupNotice, SIGNUP_NOTICE);
+    assert.deepEqual(result.signupButtons, ["Cancel", SIGNUP_BUTTON]);
+    assert.equal(result.signupPasswordType, "password");
+    assert.deepEqual(result.signupAutocompletes, ["username", "new-password"]);
+    assert.equal(result.signupCancelCloses, true);
+    assert.equal(result.signupCancelSignedOut, "Sign in");
+    assert.equal(result.signupCancelSaved, false);
+    assert.equal(result.signupUsernameError, SIGNUP_USERNAME_ERROR);
+    assert.equal(result.signupPasswordError, SIGNUP_PASSWORD_ERROR);
+    assert.equal(result.signupTakenError, SIGNUP_TAKEN_ERROR);
+    assert.equal(result.signupRejectedSignedOut, "Sign in");
+    assert.equal(result.signupRejectedNoFile, true);
+    assert.equal(result.signupName, "carol");
+    assert.equal(result.signupSheetClosed, true);
+    assert.equal(result.signupSavedFile, true);
+    assert.equal(result.signupSavedPassword, false);
+    assert.equal(result.signupRemoteName, "carol");
+    assert.equal(result.signupSignedOut, "Sign in");
+    assert.equal(result.signupSignedOutFileGone, true);
     assert.equal(result.wrongError, "Could not sign in. Check your username and password.");
     assert.equal(result.stillSignedOut, "Sign in");
     assert.equal(result.headerAfter, "alice");
@@ -164,6 +217,9 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
     assert.deepEqual(result.permissionActionsReset, [PERMISSION_RESET, PERMISSION_OFF]);
     assert.equal(result.forgedPublishedPermissions, "rejected");
     assert.equal(result.forgedSetPublishedPermission, "rejected");
+    assert.equal(result.forgedSignUp, "rejected");
+    assert.equal(result.forgedSignUpCreatedNothing, true);
+    assert.equal(result.forgedSignUpKeptAccount, "alice");
     assert.equal(result.invalidPermissionId, "Unknown application.");
     assert.equal(result.invalidPermissionCapability, "Unknown capability.");
     assert.equal(result.invalidPermissionAction, "Unknown permission action.");

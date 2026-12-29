@@ -73,8 +73,8 @@ function openSignIn(reason = "") {
     });
     const cancel = el("button", { type: "button", textContent: "Cancel" });
     cancel.addEventListener("click", close);
-    const createAccount = el("button", { type: "button", textContent: "Create an account" });
-    createAccount.addEventListener("click", () => window.homestead.openSignup());
+    const createAccount = el("button", { type: "button", textContent: "Create account" });
+    createAccount.addEventListener("click", () => openSignUp());
     sheet.append(userLabel, passLabel, error, el("div", { className: "row" }, [cancel, signIn]), createAccount);
     setTimeout(() => user.focus(), 0);
   });
@@ -98,6 +98,39 @@ function openSignOut(account) {
     const closeButton = el("button", { type: "button", textContent: "Close" });
     closeButton.addEventListener("click", close);
     sheet.append(el("div", { className: "row" }, [closeButton, signOut]));
+  });
+}
+
+function openSignUp() {
+  openSheet("Create account", (sheet, close) => {
+    const notice = el("p", {
+      textContent:
+        "Usernames are public, and a lost password cannot be reset. Be kind, and do not publish spam, malware, or apps that collect data about visitors.",
+    });
+    const user = el("input", { type: "text", placeholder: "username", autocomplete: "username", spellcheck: false });
+    const userLabel = el("label", { textContent: "Username" });
+    userLabel.append(user);
+    const pass = el("input", { type: "password", placeholder: "password", autocomplete: "new-password" });
+    const passLabel = el("label", { textContent: "Password" });
+    passLabel.append(pass);
+    const error = el("p", { className: "error" });
+    const signUp = el("button", { className: "primary", type: "button", textContent: "Sign up" });
+    signUp.addEventListener("click", async () => {
+      signUp.disabled = true;
+      error.textContent = "Creating account…";
+      try {
+        await window.homestead.signUp(user.value, pass.value);
+        close();
+        await renderAccount();
+      } catch (caught) {
+        error.textContent = ipcErrorMessage(caught, "Could not create the account.");
+        signUp.disabled = false;
+      }
+    });
+    const cancel = el("button", { type: "button", textContent: "Cancel" });
+    cancel.addEventListener("click", close);
+    sheet.append(notice, userLabel, passLabel, error, el("div", { className: "row" }, [cancel, signUp]));
+    setTimeout(() => user.focus(), 0);
   });
 }
 

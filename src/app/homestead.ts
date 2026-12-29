@@ -44,7 +44,7 @@ import {
   codeDir,
 } from "../store/index.ts";
 import { readState } from "../store/state.ts";
-import { readAccount, saveAccount, clearAccount, signInToSite, siteBaseUrl } from "./account.ts";
+import { readAccount, saveAccount, clearAccount, signInToSite, createAccountOnSite, siteBaseUrl } from "./account.ts";
 import type { Account } from "./account.ts";
 import { exportApp as storeExportApp, importApp as storeImportApp } from "../store/archive.ts";
 import { createSplashWindow } from "../splash/window.ts";
@@ -190,7 +190,11 @@ export class Homestead {
       this.signIn(event.sender, username, password),
     );
     ipcMain.handle("homestead:sign-out", (event) => this.signOut(event.sender));
-    ipcMain.handle("homestead:open-signup", (event) => this.openSignUpPage(event.sender));
+    // d~start(+account_signup_ipc, :main.account_session, :manage-account.account_access, :splash.account_control)
+    ipcMain.handle("homestead:sign-up", (event, username: unknown, password: unknown) =>
+      this.signUp(event.sender, username, password),
+    );
+    // d~end(+account_signup_ipc)
     ipcMain.handle("homestead:account", () => this.accountInfo());
     ipcMain.handle("homestead:open-app", (_event, id: string) => this.openApp(id));
     ipcMain.handle("homestead:request-capability", (event, name: unknown) =>
@@ -629,14 +633,15 @@ export class Homestead {
   }
   // d~end(+account_session_host)
 
-  // d~start(+account_signup_link, :splash.account_control)
-  async openSignUpPage(sender: WebContents): Promise<{ url: string }> {
-    if (!this.isLauncher(sender)) throw new Error("Only Homestead can open the account page.");
-    const url = `${siteBaseUrl()}/signin`;
-    await shell.openExternal(url);
-    return { url };
+  // d~start(+account_signup_host, :main.account_session, :manage-account.account_access, :splash.account_control)
+  async signUp(sender: WebContents, username: unknown, password: unknown): Promise<{ username: string }> {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can create an account.");
+    const account = await createAccountOnSite(siteBaseUrl(), username, password);
+    this.account = account;
+    saveAccount(this.accountFile(), account);
+    return { username: account.username };
   }
-  // d~end(+account_signup_link)
+  // d~end(+account_signup_host)
 
   // d~start(+publish_app_host, :server.publish, :main.account_session)
   async publishStatus(sender: WebContents, id: unknown): Promise<"public" | "link" | "private" | null> {

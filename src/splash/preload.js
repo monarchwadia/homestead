@@ -24,7 +24,9 @@ contextBridge.exposeInMainWorld("homestead", {
   // d~end(+published_permissions_preload)
   signIn: (username, password) => ipcRenderer.invoke("homestead:sign-in", username, password),
   signOut: () => ipcRenderer.invoke("homestead:sign-out"),
-  openSignup: () => ipcRenderer.invoke("homestead:open-signup"),
+  // d~start(+account_signup_preload, :main.account_session, :manage-account.account_access, :splash.account_control)
+  signUp: (username, password) => ipcRenderer.invoke("homestead:sign-up", username, password),
+  // d~end(+account_signup_preload)
   account: () => ipcRenderer.invoke("homestead:account"),
   importApp: () => ipcRenderer.invoke("homestead:import-app"),
   onAppsChanged: (handler) => {
