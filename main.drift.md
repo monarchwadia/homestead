@@ -68,6 +68,10 @@ rejects, or a site Homestead cannot reach leaves any saved account unchanged and
 reports a plain reason. The site address is HTTPS, or local HTTP for
 development.
 
+Publishing an app reuses the saved session token, so the human does not sign in
+again. With no account signed in, publishing is refused and asks the human to
+sign in.
+
 ## main_window
 
 The first step toward [purpose](#purpose): it starts the local Homestead window.

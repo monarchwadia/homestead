@@ -7,15 +7,18 @@ app, Import app, Connect helper, Help, Archives, and Privacy — and a card for
 each application. New app asks for a name; Import app creates a new application
 from an `.egg` file. An application card shows tags for the capabilities it
 declares (a filled dot means allowed), opens that application, and offers edit,
-publish, export, archive, and Permissions. Publish signs in to
-geekandrobot.com and updates the existing published copy in place when there is
-one; otherwise it creates a new URL. Import also handles an `.egg` opened from
+publish, export, archive, and Permissions. Publish uses the saved geekandrobot
+sign-in and updates the existing published copy in place when there is one;
+otherwise it creates a new URL. Signed out, Publish opens the sign-in sheet.
+Import also handles an `.egg` opened from
 the operating system. Archives lists archived apps and restores
-them. Connect helper shows the MCP endpoint and its port. A recording chip in
-the header appears while any app is capturing and opens Privacy. The tray is
+them. Connect helper shows the MCP endpoint and its port. The header shows the
+account — Sign in when signed out, or the username when signed in — and a
+recording chip appears while any app is capturing and opens Privacy. The tray is
 never empty.
 
-Spec: `splash.drift.md#launch_menu`, `#capability_tags`, `#privacy_dashboard`.
+Spec: `splash.drift.md#launch_menu`, `#account_control`, `#publish_sheet`,
+`#capability_tags`, `#privacy_dashboard`.
 
 ## Application window
 

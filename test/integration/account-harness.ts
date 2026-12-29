@@ -61,6 +61,20 @@ app.whenReady().then(async () => {
     await waitFor("the account control", () => js('document.getElementById("account-button").textContent === "Sign in"'));
     out.startsSignedOut = await js('document.getElementById("account-button").textContent');
 
+    homestead.createApp("Alpha");
+    await waitFor("the app card", () => js('document.querySelectorAll(".card.app").length === 1'));
+    await js(`(() => {
+      const card = document.querySelector(".card.app");
+      card.querySelector(".card-menu-button").click();
+      Array.from(card.querySelectorAll(".card-menu-item")).find((b) => b.querySelector(".card-menu-label").textContent === "Publish to site").click();
+      return true;
+    })()`);
+    await waitFor("the sign-in sheet from Publish", () =>
+      js('document.getElementById("dialog").open && document.querySelector("#dialog h2")?.textContent === "Sign in"'),
+    );
+    out.signedOutPublishTitle = await js('document.querySelector("#dialog h2").textContent');
+    await js('Array.from(document.querySelectorAll("#dialog button")).find((b) => b.textContent === "Cancel").click(); true');
+
     await js('document.getElementById("account-button").click(); true');
     await waitFor("the sign-in sheet", () => js('document.getElementById("dialog").open === true'));
     out.sheetTitle = await js('document.querySelector("#dialog h2")?.textContent ?? ""');

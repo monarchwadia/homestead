@@ -271,23 +271,22 @@ function applyPermissions(node, rows) {
 }
 // d~end(+splash_capability_tags)
 
-// d~start(+splash_new_app, :splash.launch_menu)
-function openPublish(id, name) {
+// d~start(+splash_publish_sheet, :splash.publish_sheet)
+async function openPublish(id, name) {
+  const account = await window.homestead.account();
+  if (!account) {
+    openSignIn();
+    return;
+  }
   openSheet(`Publish · ${name}`, (sheet, close) => {
-    const user = el("input", { type: "text", placeholder: "username", autocomplete: "username", spellcheck: false });
-    const userLabel = el("label", { textContent: "Site username" });
-    userLabel.append(user);
-    const pass = el("input", { type: "password", placeholder: "password", autocomplete: "current-password" });
-    const passLabel = el("label", { textContent: "Site password" });
-    passLabel.append(pass);
-    const note = el("p", { className: "error", textContent: "Publishes to geekandrobot.com. Existing published copies update in place." });
+    const note = el("p", { textContent: `Publishes to geekandrobot.com as ${account.username}. Existing published copies update in place.` });
     const error = el("p", { className: "error" });
     const publish = el("button", { className: "primary", type: "button", textContent: "Publish" });
     publish.addEventListener("click", async () => {
       publish.disabled = true;
       error.textContent = "Publishing…";
       try {
-        const result = await window.homestead.publishApp(id, user.value, pass.value);
+        const result = await window.homestead.publishApp(id);
         await window.homestead.copy(result.url);
         close();
         toast(`Published and link copied: ${result.url}`);
@@ -298,11 +297,12 @@ function openPublish(id, name) {
     });
     const cancel = el("button", { type: "button", textContent: "Cancel" });
     cancel.addEventListener("click", close);
-    sheet.append(userLabel, passLabel, note, error, el("div", { className: "row" }, [cancel, publish]));
-    setTimeout(() => user.focus(), 0);
+    sheet.append(note, error, el("div", { className: "row" }, [cancel, publish]));
   });
 }
+// d~end(+splash_publish_sheet)
 
+// d~start(+splash_new_app, :splash.launch_menu)
 function openNewApp() {
   openSheet("New app", (sheet, close) => {
     const name = el("input", { type: "text", placeholder: "e.g. Garden Planner", autocomplete: "off", spellcheck: false });

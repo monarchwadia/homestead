@@ -74,7 +74,11 @@ app.whenReady().then(async () => {
     const record = homestead.createApp("Publish Probe");
     const indexFile = path.join(userData, "apps", record.id, "app", "index.html");
     fs.writeFileSync(indexFile, "<h1>Publish v1</h1>");
-    const first = await homestead.publishApp(splash.webContents, record.id, "alice", "password123");
+    out.publishNeedsSignIn = await homestead
+      .publishApp(splash.webContents, record.id)
+      .then(() => false, () => true);
+    await homestead.signIn(splash.webContents, "alice", "password123");
+    const first = await homestead.publishApp(splash.webContents, record.id);
     out.firstUrl = first.url;
     out.firstAddress = new URL(first.url).pathname;
     const remoteId = await internalId();
@@ -82,12 +86,9 @@ app.whenReady().then(async () => {
     const v1 = await fetchApp(appHost, "/index.html");
     out.v1 = v1.includes("Publish v1");
     fs.writeFileSync(indexFile, "<h1>Publish v2</h1>");
-    const second = await homestead.publishApp(splash.webContents, record.id, "alice", "password123");
+    const second = await homestead.publishApp(splash.webContents, record.id);
     out.sameUrl = second.url === first.url;
     out.v2 = (await fetchApp(appHost, "/index.html")).includes("Publish v2");
-    out.wrongPasswordRejected = await homestead
-      .publishApp(splash.webContents, record.id, "alice", "wrong")
-      .then(() => false, () => true);
   } catch (error) {
     out.error = String((error && (error as Error).stack) || error);
   }

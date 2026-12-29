@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-// d~start(+account_desktop_test, :main.account_session, :splash.account_control)
+// d~start(+account_desktop_test, :main.account_session, :splash.account_control, :splash.publish_sheet)
 test("tray: signing in remembers the account and rejects a wrong password", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-account-it-"));
   try {
@@ -24,6 +24,7 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
     const result = JSON.parse(line.slice("ACCOUNT_RESULT=".length)) as {
       error?: string;
       startsSignedOut?: string;
+      signedOutPublishTitle?: string;
       sheetTitle?: string;
       wrongError?: string;
       stillSignedOut?: string;
@@ -34,6 +35,7 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
     };
     assert.equal(result.error, undefined);
     assert.equal(result.startsSignedOut, "Sign in");
+    assert.equal(result.signedOutPublishTitle, "Sign in");
     assert.equal(result.sheetTitle, "Sign in");
     assert.match(String(result.wrongError), /Could not sign in/);
     assert.equal(result.stillSignedOut, "Sign in");

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-// d~start(+splash_menu_test, :splash.launch_menu, :splash.card_editor, :splash.permissions_sheet)
+// d~start(+splash_menu_test, :splash.launch_menu, :splash.card_editor, :splash.permissions_sheet, :splash.publish_sheet)
 test("tray: an app card's More actions menu opens its labelled actions", { timeout: 60000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-menu-it-"));
   try {
@@ -40,6 +40,8 @@ test("tray: an app card's More actions menu opens its labelled actions", { timeo
     assert.equal(result.menuClosedAfterAction, true);
     assert.equal(result.permissionsOpens, "Permissions · Alpha");
     assert.equal(result.publishOpens, "Publish · Alpha");
+    assert.equal(result.publishFields, 0);
+    assert.match(String(result.publishNamesAccount), /alice/);
     assert.deepEqual(result.archiveRemoves, ["Alpha"]);
     assert.equal(result.exportItemPresent, true);
   } finally {

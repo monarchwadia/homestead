@@ -134,9 +134,7 @@ export class Homestead {
     ipcMain.handle("homestead:export-app", (event, id: string) =>
       this.exportApp(BrowserWindow.fromWebContents(event.sender), id),
     );
-    ipcMain.handle("homestead:publish-app", (event, id: string, username: unknown, password: unknown) =>
-      this.publishApp(event.sender, id, username, password),
-    );
+    ipcMain.handle("homestead:publish-app", (event, id: string) => this.publishApp(event.sender, id));
     ipcMain.handle("homestead:import-app", (event) => this.importApp(BrowserWindow.fromWebContents(event.sender)));
     ipcMain.handle("homestead:archive-app", (_event, id: string, archived: boolean) => this.archiveApp(id, archived));
     ipcMain.handle("homestead:sign-in", (event, username: unknown, password: unknown) =>
@@ -569,35 +567,18 @@ export class Homestead {
   }
   // d~end(+account_session_host)
 
-  // d~start(+publish_app_host, :server.publish)
-  async publishApp(sender: WebContents, id: string, username: unknown, password: unknown): Promise<{ url: string }> {
+  // d~start(+publish_app_host, :server.publish, :main.account_session)
+  async publishApp(sender: WebContents, id: string): Promise<{ url: string }> {
     if (!this.isLauncher(sender)) throw new Error("Only Homestead can publish an application.");
     if (typeof id !== "string" || !storeGetApp(id)) throw new Error("Unknown application.");
-    if (typeof username !== "string" || typeof password !== "string" || !username || !password) {
-      throw new Error("Enter your site username and password.");
-    }
-    const site = String(process.env.HOMESTEAD_SITE_URL || "https://geekandrobot.com").replace(/\/$/, "");
-    let parsedSite: URL;
-    try {
-      parsedSite = new URL(site);
-    } catch {
-      throw new Error("The site address is invalid.");
-    }
-    if (parsedSite.protocol !== "https:" && parsedSite.hostname !== "localhost" && parsedSite.hostname !== "127.0.0.1") {
-      throw new Error("Publishing requires an HTTPS site address.");
-    }
-    const login = await fetch(`${site}/api/login`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
-    if (!login.ok) throw new Error("Could not sign in to the site. Check your username and password.");
-    const loginData = (await login.json()) as { token?: unknown };
-    if (typeof loginData.token !== "string") throw new Error("The site did not return a session.");
-    const token = loginData.token;
+    if (!this.account) throw new Error("Sign in to publish.");
     const egg = storeExportApp(rootDir(), id);
-    const auth = { Authorization: `Bearer ${token}` };
-    const post = await fetch(`${site}/api/apps`, { method: "POST", headers: { ...auth, "content-type": "application/octet-stream" }, body: egg });
+    const auth = { Authorization: `Bearer ${this.account.token}` };
+    const post = await fetch(`${siteBaseUrl()}/api/apps`, {
+      method: "POST",
+      headers: { ...auth, "content-type": "application/octet-stream" },
+      body: egg,
+    });
     if (!post.ok) {
       const data = (await post.json().catch(() => ({}))) as { error?: string };
       throw new Error(data.error || `The site rejected the upload (${post.status}).`);

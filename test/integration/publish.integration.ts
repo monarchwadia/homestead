@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-// d~start(+publish_desktop_test, :server.publish)
+// d~start(+publish_desktop_test, :server.publish, :main.account_session)
 test("desktop publish: signs in, publishes, and updates the same URL", { timeout: 90000 }, async () => {
   const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), "homestead-publish-it-"));
   try {
@@ -27,14 +27,14 @@ test("desktop publish: signs in, publishes, and updates the same URL", { timeout
       v2?: boolean;
       sameUrl?: boolean;
       firstAddress?: string;
-      wrongPasswordRejected?: boolean;
+      publishNeedsSignIn?: boolean;
     };
     assert.equal(result.error, undefined);
     assert.equal(result.v1, true);
     assert.equal(result.v2, true);
     assert.equal(result.sameUrl, true);
     assert.equal(result.firstAddress, "/alice/publish-probe");
-    assert.equal(result.wrongPasswordRejected, true);
+    assert.equal(result.publishNeedsSignIn, true);
   } finally {
     fs.rmSync(testRoot, { recursive: true, force: true });
   }

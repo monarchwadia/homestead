@@ -28,6 +28,13 @@ with username and password fields and a Sign in button. The sheet reports a
 failure in place and stays open; on success it closes and the header shows the
 username.
 
+## publish_sheet
+
+Publish to site in an app card's menu publishes that app to the site. When
+signed in, it opens a sheet naming the account it publishes as and a Publish
+button; on success it closes, copies the app's URL, and reports it. When signed
+out, it opens the sign-in sheet instead and publishes nothing.
+
 ## card_editor
 
 Edit card in an application card's menu opens an editor for its title, emoji,

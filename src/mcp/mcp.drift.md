@@ -112,6 +112,8 @@ The guide names the leaf sections it describes, following
 `homestead_docs` returns Homestead's own documentation: a description of every
 screen, so the agent can reason about what the user sees. The documentation
 follows [launch_menu](../splash/splash.drift.md#launch_menu),
+[account_control](../splash/splash.drift.md#account_control),
+[publish_sheet](../splash/splash.drift.md#publish_sheet),
 [main_window](../../main.drift.md#main_window),
 [confirmation](../sandbox/sandbox.drift.md#confirmation), and
 [broken](../store/store.drift.md#broken), so a screen change surfaces the docs.

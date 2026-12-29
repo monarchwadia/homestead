@@ -15,6 +15,10 @@ const testRoot = process.env.HOMESTEAD_TEST_DIR || fs.mkdtempSync(path.join(os.t
 const userData = path.join(testRoot, "userdata");
 fs.mkdirSync(userData, { recursive: true });
 app.setPath("userData", userData);
+fs.writeFileSync(
+  path.join(userData, "account.json"),
+  `${JSON.stringify({ username: "alice", token: "token-alice" })}\n`,
+);
 const homestead = createHomestead();
 
 function sleep(ms: number): Promise<void> {
@@ -86,8 +90,12 @@ async function main() {
 
   await clickMenu("Alpha");
   await clickItem("Alpha", "Publish to site");
-  await waitFor("publish sheet", () => js('document.getElementById("dialog").open === true'));
+  await waitFor("publish sheet", () =>
+    js('document.getElementById("dialog").open && document.querySelector("#dialog h2")?.textContent === "Publish · Alpha"'),
+  );
   out.publishOpens = await js('document.querySelector("#dialog h2")?.textContent ?? ""');
+  out.publishFields = await js('document.querySelectorAll("#dialog input").length');
+  out.publishNamesAccount = await js('document.querySelector("#dialog p")?.textContent ?? ""');
   await js('Array.from(document.querySelectorAll("#dialog button")).find((b) => b.textContent === "Cancel").click(); true');
 
   await clickMenu("Beta");
