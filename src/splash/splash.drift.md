@@ -20,6 +20,14 @@ is open at a time; a click outside closes the open menu, and Escape closes it an
 returns focus to its button. Export .egg writes the app as one `.egg` file and reports
 success, or the reason it failed.
 
+## account_control
+
+The tray header shows the account at its right: a "Sign in" button when signed
+out, and the signed-in username when signed in. Choosing Sign in opens a sheet
+with username and password fields and a Sign in button. The sheet reports a
+failure in place and stays open; on success it closes and the header shows the
+username.
+
 ## card_editor
 
 Edit card in an application card's menu opens an editor for its title, emoji,

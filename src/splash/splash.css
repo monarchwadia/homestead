@@ -493,8 +493,25 @@ dialog::backdrop {
   outline: 1px solid #f0883e;
 }
 
-.recording-chip {
+.account-button {
   margin-left: auto;
+  align-self: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.account-button[hidden] {
+  display: none;
+}
+
+.recording-chip {
+  margin-left: 0.5rem;
   align-self: center;
   border: 1px solid #5a1e22;
   border-radius: 999px;

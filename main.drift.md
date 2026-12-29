@@ -55,6 +55,19 @@ an application. Homestead never exposes these to an LLM agent. The agent can
 change what is inside an application, but the human decides which applications
 exist and which one is open. This is part of [purpose](#purpose).
 
+## account_session
+
+Homestead holds one geekandrobot account. The human signs in from the launcher
+with a username and password, and Homestead verifies them with the site at
+`HOMESTEAD_SITE_URL` (default `https://geekandrobot.com`) by calling `POST
+/api/login`. On success Homestead keeps the account's username and the returned
+session token in memory and writes them to `account.json` under Homestead's data
+folder, so the account is still signed in after Homestead restarts. Homestead
+never writes the password. A missing username or password, credentials the site
+rejects, or a site Homestead cannot reach leaves any saved account unchanged and
+reports a plain reason. The site address is HTTPS, or local HTTP for
+development.
+
 ## main_window
 
 The first step toward [purpose](#purpose): it starts the local Homestead window.

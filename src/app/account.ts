@@ -1,0 +1,67 @@
+import fs from "node:fs";
+import path from "node:path";
+
+export type Account = { username: string; token: string };
+
+// d~start(+account_session_store, :main.account_session)
+export function readAccount(file: string): Account | null {
+  try {
+    const saved = JSON.parse(fs.readFileSync(file, "utf-8"));
+    if (
+      saved &&
+      typeof saved.username === "string" &&
+      saved.username &&
+      typeof saved.token === "string" &&
+      saved.token
+    ) {
+      return { username: saved.username, token: saved.token };
+    }
+  } catch {
+    // No saved account, or the file is unreadable.
+  }
+  return null;
+}
+
+export function saveAccount(file: string, account: Account): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(
+    file,
+    `${JSON.stringify({ username: account.username, token: account.token }, null, 2)}\n`,
+  );
+}
+
+export function siteBaseUrl(): string {
+  return String(process.env.HOMESTEAD_SITE_URL || "https://geekandrobot.com").replace(/\/+$/, "");
+}
+// d~end(+account_session_store)
+
+// d~start(+account_session_signin, :main.account_session)
+export async function signInToSite(site: string, username: unknown, password: unknown): Promise<Account> {
+  if (typeof username !== "string" || typeof password !== "string" || !username || !password) {
+    throw new Error("Enter your site username and password.");
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(site);
+  } catch {
+    throw new Error("The site address is invalid.");
+  }
+  if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
+    throw new Error("Signing in requires an HTTPS site address.");
+  }
+  let response: Response;
+  try {
+    response = await fetch(`${site}/api/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+  } catch {
+    throw new Error("Could not reach the site.");
+  }
+  if (!response.ok) throw new Error("Could not sign in. Check your username and password.");
+  const data = (await response.json()) as { token?: unknown };
+  if (typeof data.token !== "string" || !data.token) throw new Error("The site did not return a session.");
+  return { username, token: data.token };
+}
+// d~end(+account_session_signin)

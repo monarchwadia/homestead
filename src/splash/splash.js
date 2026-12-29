@@ -33,6 +33,48 @@ function openSheet(title, build) {
   dialog.showModal();
 }
 
+// d~start(+splash_account_control, :splash.account_control)
+const accountButton = document.getElementById("account-button");
+
+async function renderAccount() {
+  const account = await window.homestead.account();
+  accountButton.hidden = false;
+  accountButton.textContent = account ? account.username : "Sign in";
+  accountButton.title = account ? `Signed in as ${account.username}` : "Sign in to geekandrobot";
+}
+
+function openSignIn() {
+  openSheet("Sign in", (sheet, close) => {
+    const user = el("input", { type: "text", placeholder: "username", autocomplete: "username", spellcheck: false });
+    const userLabel = el("label", { textContent: "Site username" });
+    userLabel.append(user);
+    const pass = el("input", { type: "password", placeholder: "password", autocomplete: "current-password" });
+    const passLabel = el("label", { textContent: "Site password" });
+    passLabel.append(pass);
+    const error = el("p", { className: "error" });
+    const signIn = el("button", { className: "primary", type: "button", textContent: "Sign in" });
+    signIn.addEventListener("click", async () => {
+      signIn.disabled = true;
+      error.textContent = "Signing in…";
+      try {
+        await window.homestead.signIn(user.value, pass.value);
+        close();
+        await renderAccount();
+      } catch (caught) {
+        error.textContent = caught?.message || "Could not sign in.";
+        signIn.disabled = false;
+      }
+    });
+    const cancel = el("button", { type: "button", textContent: "Cancel" });
+    cancel.addEventListener("click", close);
+    sheet.append(userLabel, passLabel, error, el("div", { className: "row" }, [cancel, signIn]));
+    setTimeout(() => user.focus(), 0);
+  });
+}
+
+accountButton.addEventListener("click", () => openSignIn());
+// d~end(+splash_account_control)
+
 // d~start(+splash_tray, :splash.launch_menu)
 const appCards = new Map();
 
@@ -743,3 +785,4 @@ window.homestead.onAgentChanged(() => {
 });
 
 render();
+renderAccount();

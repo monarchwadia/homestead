@@ -43,6 +43,8 @@ import {
   codeDir,
 } from "../store/index.ts";
 import { readState } from "../store/state.ts";
+import { readAccount, saveAccount, signInToSite, siteBaseUrl } from "./account.ts";
+import type { Account } from "./account.ts";
 import { exportApp as storeExportApp, importApp as storeImportApp } from "../store/archive.ts";
 import { createSplashWindow } from "../splash/window.ts";
 import { printLaunchBanner } from "../dev/index.ts";
@@ -77,6 +79,7 @@ export class Homestead {
   private readonly registry = new CapabilityRegistry();
   private readonly apps = new Map<string, App>();
   private readonly recording = new Set<string>();
+  private account: Account | null = null;
 
   private agentHost: AgentHost | null = null;
   private agentError: { message: string } | null = null;
@@ -102,10 +105,15 @@ export class Homestead {
 
   start(): void {
     this.registry.restore(readCapabilities(this.capabilityFile()));
+    this.account = readAccount(this.accountFile());
   }
 
   private capabilityFile(): string {
     return path.join(electronApp.getPath("userData"), "capabilities.json");
+  }
+
+  private accountFile(): string {
+    return path.join(electronApp.getPath("userData"), "account.json");
   }
 
   private saveGrants(): void {
@@ -131,6 +139,10 @@ export class Homestead {
     );
     ipcMain.handle("homestead:import-app", (event) => this.importApp(BrowserWindow.fromWebContents(event.sender)));
     ipcMain.handle("homestead:archive-app", (_event, id: string, archived: boolean) => this.archiveApp(id, archived));
+    ipcMain.handle("homestead:sign-in", (event, username: unknown, password: unknown) =>
+      this.signIn(event.sender, username, password),
+    );
+    ipcMain.handle("homestead:account", () => this.accountInfo());
     ipcMain.handle("homestead:open-app", (_event, id: string) => this.openApp(id));
     ipcMain.handle("homestead:request-capability", (event, name: unknown) =>
       this.requestCapability(event.sender, name),
@@ -542,6 +554,20 @@ export class Homestead {
     this.broadcastAppsChanged();
     return record;
   }
+
+  // d~start(+account_session_host, :main.account_session)
+  async signIn(sender: WebContents, username: unknown, password: unknown): Promise<{ username: string }> {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can sign in.");
+    const account = await signInToSite(siteBaseUrl(), username, password);
+    this.account = account;
+    saveAccount(this.accountFile(), account);
+    return { username: account.username };
+  }
+
+  accountInfo(): { username: string } | null {
+    return this.account ? { username: this.account.username } : null;
+  }
+  // d~end(+account_session_host)
 
   // d~start(+publish_app_host, :server.publish)
   async publishApp(sender: WebContents, id: string, username: unknown, password: unknown): Promise<{ url: string }> {
