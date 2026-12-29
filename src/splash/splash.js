@@ -72,7 +72,28 @@ function openSignIn() {
   });
 }
 
-accountButton.addEventListener("click", () => openSignIn());
+async function openAccount() {
+  const account = await window.homestead.account();
+  if (account) openSignOut(account);
+  else openSignIn();
+}
+
+function openSignOut(account) {
+  openSheet("Account", (sheet, close) => {
+    sheet.append(el("p", { textContent: `Signed in as ${account.username}.` }));
+    const signOut = el("button", { className: "primary", type: "button", textContent: "Sign out" });
+    signOut.addEventListener("click", async () => {
+      await window.homestead.signOut();
+      close();
+      await renderAccount();
+    });
+    const closeButton = el("button", { type: "button", textContent: "Close" });
+    closeButton.addEventListener("click", close);
+    sheet.append(el("div", { className: "row" }, [closeButton, signOut]));
+  });
+}
+
+accountButton.addEventListener("click", () => openAccount());
 // d~end(+splash_account_control)
 
 // d~start(+splash_tray, :splash.launch_menu)

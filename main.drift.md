@@ -72,6 +72,9 @@ Publishing an app reuses the saved session token, so the human does not sign in
 again. With no account signed in, publishing is refused and asks the human to
 sign in.
 
+Signing out forgets the account: Homestead clears it from memory and removes
+`account.json`, so Homestead is signed out again after a restart.
+
 ## main_window
 
 The first step toward [purpose](#purpose): it starts the local Homestead window.

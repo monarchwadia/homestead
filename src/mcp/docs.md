@@ -13,9 +13,9 @@ otherwise it creates a new URL. Signed out, Publish opens the sign-in sheet.
 Import also handles an `.egg` opened from
 the operating system. Archives lists archived apps and restores
 them. Connect helper shows the MCP endpoint and its port. The header shows the
-account — Sign in when signed out, or the username when signed in — and a
-recording chip appears while any app is capturing and opens Privacy. The tray is
-never empty.
+account — Sign in when signed out, or the username when signed in, which opens
+an account sheet with Sign out — and a recording chip appears while any app is
+capturing and opens Privacy. The tray is never empty.
 
 Spec: `splash.drift.md#launch_menu`, `#account_control`, `#publish_sheet`,
 `#capability_tags`, `#privacy_dashboard`.

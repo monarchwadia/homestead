@@ -30,6 +30,10 @@ export function saveAccount(file: string, account: Account): void {
   );
 }
 
+export function clearAccount(file: string): void {
+  fs.rmSync(file, { force: true });
+}
+
 export function siteBaseUrl(): string {
   return String(process.env.HOMESTEAD_SITE_URL || "https://geekandrobot.com").replace(/\/+$/, "");
 }

@@ -43,7 +43,7 @@ import {
   codeDir,
 } from "../store/index.ts";
 import { readState } from "../store/state.ts";
-import { readAccount, saveAccount, signInToSite, siteBaseUrl } from "./account.ts";
+import { readAccount, saveAccount, clearAccount, signInToSite, siteBaseUrl } from "./account.ts";
 import type { Account } from "./account.ts";
 import { exportApp as storeExportApp, importApp as storeImportApp } from "../store/archive.ts";
 import { createSplashWindow } from "../splash/window.ts";
@@ -140,6 +140,7 @@ export class Homestead {
     ipcMain.handle("homestead:sign-in", (event, username: unknown, password: unknown) =>
       this.signIn(event.sender, username, password),
     );
+    ipcMain.handle("homestead:sign-out", (event) => this.signOut(event.sender));
     ipcMain.handle("homestead:account", () => this.accountInfo());
     ipcMain.handle("homestead:open-app", (_event, id: string) => this.openApp(id));
     ipcMain.handle("homestead:request-capability", (event, name: unknown) =>
@@ -564,6 +565,13 @@ export class Homestead {
 
   accountInfo(): { username: string } | null {
     return this.account ? { username: this.account.username } : null;
+  }
+
+  signOut(sender: WebContents): { username: null } {
+    if (!this.isLauncher(sender)) throw new Error("Only Homestead can sign out.");
+    this.account = null;
+    clearAccount(this.accountFile());
+    return { username: null };
   }
   // d~end(+account_session_host)
 

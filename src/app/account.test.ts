@@ -5,7 +5,7 @@ import path from "node:path";
 import type { AddressInfo } from "node:net";
 import { createServer } from "../server/server.ts";
 import { tempDir } from "../testing/temp.ts";
-import { readAccount, saveAccount, signInToSite } from "./account.ts";
+import { readAccount, saveAccount, clearAccount, signInToSite } from "./account.ts";
 
 // d~start(+account_session_store_test, :main.account_session)
 test("account: saves and reloads the signed-in account", () => {
@@ -13,6 +13,13 @@ test("account: saves and reloads the signed-in account", () => {
   assert.equal(readAccount(file), null);
   saveAccount(file, { username: "alice", token: "token-1" });
   assert.deepEqual(readAccount(file), { username: "alice", token: "token-1" });
+});
+
+test("account: clears the saved account", () => {
+  const file = path.join(tempDir("homestead-account-"), "account.json");
+  saveAccount(file, { username: "alice", token: "token-1" });
+  clearAccount(file);
+  assert.equal(readAccount(file), null);
 });
 
 test("account: rejects a malformed saved file", () => {

@@ -104,6 +104,20 @@ app.whenReady().then(async () => {
     const restarted = createHomestead();
     restarted.start();
     out.afterRestart = restarted.accountInfo()?.username ?? null;
+
+    await js('document.getElementById("account-button").click(); true');
+    await waitFor("the account sheet", () =>
+      js('document.getElementById("dialog").open && document.querySelector("#dialog h2")?.textContent === "Account"'),
+    );
+    out.accountSheet = await js('document.querySelector("#dialog h2").textContent');
+    await js('Array.from(document.querySelectorAll("#dialog button")).find((b) => b.textContent === "Sign out").click(); true');
+    await waitFor("signed out", () => js('document.getElementById("account-button").textContent === "Sign in"'));
+    out.headerAfterSignOut = await js('document.getElementById("account-button").textContent');
+    out.fileGone = !fs.existsSync(path.join(userData, "account.json"));
+
+    const signedOutAgain = createHomestead();
+    signedOutAgain.start();
+    out.afterSignOutRestart = signedOutAgain.accountInfo()?.username ?? null;
   } catch (error) {
     out.error = String((error && (error as Error).stack) || error);
   }

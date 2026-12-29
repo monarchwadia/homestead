@@ -26,7 +26,8 @@ The tray header shows the account at its right: a "Sign in" button when signed
 out, and the signed-in username when signed in. Choosing Sign in opens a sheet
 with username and password fields and a Sign in button. The sheet reports a
 failure in place and stays open; on success it closes and the header shows the
-username.
+username. Choosing the signed-in username opens a sheet naming the account and
+offering Sign out; signing out closes the sheet and the header shows Sign in.
 
 ## publish_sheet
 

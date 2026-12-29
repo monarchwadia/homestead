@@ -32,6 +32,10 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
       sheetClosed?: boolean;
       savedFile?: boolean;
       afterRestart?: string | null;
+      accountSheet?: string;
+      headerAfterSignOut?: string;
+      fileGone?: boolean;
+      afterSignOutRestart?: string | null;
     };
     assert.equal(result.error, undefined);
     assert.equal(result.startsSignedOut, "Sign in");
@@ -43,6 +47,10 @@ test("tray: signing in remembers the account and rejects a wrong password", { ti
     assert.equal(result.sheetClosed, true);
     assert.equal(result.savedFile, true);
     assert.equal(result.afterRestart, "alice");
+    assert.equal(result.accountSheet, "Account");
+    assert.equal(result.headerAfterSignOut, "Sign in");
+    assert.equal(result.fileGone, true);
+    assert.equal(result.afterSignOutRestart, null);
   } finally {
     fs.rmSync(testRoot, { recursive: true, force: true });
   }
